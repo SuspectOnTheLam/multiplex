@@ -2183,7 +2183,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
             status = "unconfirmed";
           }
           setThreadRuntimeConfig(threadId, {
-            ...currentConfig,
+            ...(threadRuntimeConfigs.get(threadId) ?? currentConfig),
             additionalDirectories,
             additionalWorkspaceWriteRoots,
             contributedEnv: resolvedContributedEnv,
@@ -2309,7 +2309,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
               turnState.noteActiveTurnRequest(threadId, clientRequestId);
             }
             setThreadRuntimeConfig(threadId, {
-              ...currentConfig,
+              ...(threadRuntimeConfigs.get(threadId) ?? currentConfig),
               additionalDirectories,
               additionalWorkspaceWriteRoots,
               contributedEnv: resolvedContributedEnv,
