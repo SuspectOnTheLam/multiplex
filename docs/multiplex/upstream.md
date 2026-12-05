@@ -27,6 +27,10 @@ Multiplex:
   runners (`ubuntu-24.04`, `ubuntu-22.04`, `windows-2025`, `macos-15`): a public repository runs them
   for free. After a merge, re-apply the runner swap to any `blacksmith-*` label upstream adds:
   `sed -i '' -E -e 's/blacksmith-[0-9]+vcpu-ubuntu-2404/ubuntu-24.04/g' -e 's/blacksmith-[0-9]+vcpu-ubuntu-2204/ubuntu-22.04/g' -e 's/blacksmith-[0-9]+vcpu-windows-2025/windows-2025/g' -e 's/blacksmith-[0-9]+vcpu-macos-15/macos-15/g' .github/workflows/{ci,build-desktop,version-lockstep,query-plan-audit}.yml`.
+- Sized for four-vCPU runners: Windows app shards use `VITEST_MAX_WORKERS=4`, `scripts/ci-test-shards.json`
+  runs plugins-2 and packages-other at concurrency 2 (bb's sizing before #6981), the Windows dependency
+  image save may take 10 minutes, the plugin SDK npm version guard runs only in `get-bb/bb`, and two slow
+  tests have longer timeouts (`plugins/git/vitest.config.ts` 30 s, the bb-guide SDK typecheck example 30 s).
 - The `Provider Model Listing` job runs only when the repository variable `MX_PROVIDER_PROBE` is `true`
   (it needs a `CLAUDE_CODE_OAUTH_TOKEN` secret).
 - bb's operations workflows stay in the tree unchanged (bb's own tests read some of them) but are

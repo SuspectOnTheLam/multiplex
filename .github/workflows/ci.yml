@@ -131,7 +131,7 @@ jobs:
         run: ./.github/actions/windows-dependency-cache/disk.ps1 detach
       - name: Save dependency image before builds modify it
         if: steps.dependencies.outputs.active == 'true'
-        timeout-minutes: 1
+        timeout-minutes: 10
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ runner.temp }}/bb-dependencies.vhdx

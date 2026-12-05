@@ -154,7 +154,7 @@ describe("bb-plugin-authoring skill", () => {
           ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
         ),
     ).toEqual([]);
-  });
+  }, 30_000);
 
   it("documents every BbPluginApi property", () => {
     const undocumented = sdk
