@@ -23,6 +23,7 @@ type ExpectedBbPluginApiKey =
   | "events"
   | "experimental_aiServices"
   | "experimental_environments"
+  | "experimental_experiment"
   | "experimental_hooks"
   | "experimental_machines"
   | "onInstall"
@@ -109,6 +110,7 @@ const EXPECTED_BACKEND_ROOT_TYPE_EXPORTS = [
   "ExperimentalPluginMentionImage",
   "PluginProviderCapabilities",
   "PluginProviderComposerAction",
+  "PluginProviderActiveTurnDisplay",
   "PluginProviderCompletedTurnDisplay",
   "PluginProviderDeclaration",
   "ExperimentalPluginProviderEnvContext",

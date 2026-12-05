@@ -643,7 +643,13 @@ it("keeps renamed files compact when comparing squash patches", async () => {
   });
   await runGit(["checkout", "--force", "feature"], { cwd: repo });
 
-  const status = await readUntilSquashChecked(repo);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  let status: Awaited<ReturnType<typeof readUntilSquashChecked>>;
+  try {
+    status = await readUntilSquashChecked(repo);
+  } finally {
+    vi.useRealTimers();
+  }
 
   expect(status.mergeBase).toMatchObject({
     squashMergeCheckComplete: true,

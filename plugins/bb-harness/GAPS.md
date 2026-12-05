@@ -1,0 +1,136 @@
+# bb harness: what is not built yet
+
+bb harness is the provider this plugin registers: an agent that runs inside the bb server,
+needs no project or machine to start, and reaches machines only through tool calls. This file is
+the inventory of what it still lacks, measured against Do Code's agent, which it is modelled on.
+
+Last updated 2026-12-05. Keep it current: move an item when its state changes, and delete it
+when it ships.
+
+## Not yet proven
+
+| Item                                                                          | State                                        |
+| ----------------------------------------------------------------------------- | -------------------------------------------- |
+| A first run against a real model provider (sign-in, a request, token renewal) | not done; every proof so far used a stand-in |
+| A real model reading a picture, searching the web, describing a script        | not done                                     |
+| A thread making a machine with a real machine provider                        | not done; proven with stand-in providers     |
+
+## Follow-ups
+
+Agreed as later work, in rough order of value.
+
+- **Pictures in the agent's replies.** The agent cannot show a picture to the person. Farther:
+  it needs a way to put bytes into bb's attachment store from the server and a reply item that
+  shows one; a server bridge has neither.
+- **Resizing pictures.** A picture `read` from a machine is made smaller on that machine (PNG
+  and JPEG, with `jpeg-js` and `pngjs`, as Do Code does). A picture a person attaches is not: one
+  over 3.5 MB is not shown and the model is told. Doing it in the server would mean decoding on
+  the server's event loop and keeping the smaller copy somewhere, since the conversation keeps
+  only a reference to an attachment. A PNG or JPEG over 25 megapixels, and a GIF or WebP over
+  3.5 MB, are refused by `read`; Do Code asks ImageMagick, `sips` or `ffmpeg` on the machine for
+  the first, bb harness does not.
+- **PDFs as documents.** pi-ai takes only text and pictures, so a PDF is named, not read; the
+  agent can put it on a machine with `save_attachment` and read it there.
+- **The slash-command menu with no machine.** Typing `/` in the composer of a bb-harness
+  thread on a server with no machine says "Failed to load commands" (the commands route asks a
+  machine).
+- **Background commands.** `bash` blocks until the command ends or times out. Do Code's agent
+  can start a command, carry on, and be told when it ends. The machine side already keeps a
+  command running without the server (`src/command-runner.ts`, `src/command-store.ts`), so this
+  is mostly a tool and a wake.
+- **Compaction at rest.** Only the threshold is ported (400,000 tokens on a window of 1M or
+  more, `src/compact-at.ts`). Do Code also summarises a large thread about ten minutes after it
+  goes quiet, while the provider's cache is still warm. Compaction on request is missing too.
+- **Web search: what is left.** `web_search` is built (`src/web-search.ts`). Not built: reading
+  one page the agent names (a fetch tool); searching with an API key sign-in to OpenAI or
+  Anthropic (only their subscriptions, as in Do Code; it would take a route per provider for its
+  API's own search tool and a test of each); showing a search's cost in bb (pi-durable counts it
+  in the conversation's ledger and its tokens reach bb's thread usage, but bb's usage has no
+  cost). The Claude route sends a fixed Claude Code version that will need raising by hand.
+- **A tool for plugins' CLI commands** (`bb <name> ...`). The `bb` tool reaches SDK methods
+  only, and a plugin's CLI runs through `POST /plugins/:id/cli`, which is not one. Memory and
+  MCP connectors exist in bb only as plugin CLIs, so they wait on this. Read from the 27 bundled
+  plugins that register a CLI: 22 never read the working directory, 5 use it only to resolve a
+  relative file path, and 9 read the calling thread or project. A tool that takes an argv and
+  sends the thread and project itself would cover most of them. The file-taking commands read
+  on the calling thread's host, which a server thread does not have. Until then the agent can
+  run such a command with `bash` on a connected machine that has the `bb` CLI, which is how
+  bb's tasks, memory, automations, secrets and browser plugins are reached; nobody has tried
+  that with this agent, and the command is not told which thread called it.
+- **Secrets.** `bb secret request` needs the calling thread to have a host and a working
+  directory. No design yet for a thread with neither.
+- **Attaching an environment to a thread.** A server thread has no diff, terminal or files
+  view, and no commit, push or pull request tied to it. The environment calls are reachable
+  through the `bb` tool, but nothing binds an environment to the thread.
+- **Machines and environments of its own.** A script can start a machine
+  (`hosts.experimental_create`) and make an environment of a project on a machine
+  (`environments.experimental_create`, also on a new machine in the same call). The `bb` tool
+  makes the calling thread their owner, bb removes them after the thread is archived or
+  deleted as it does for a thread's own environment, and the `thread_environments`
+  tool lists what the thread made: its machines, and its environments with their machine and
+  path (`bb-harness-thread-made.test.ts`, with stand-in providers). Not done: a
+  first run against a real machine provider, binding one of these environments to the thread
+  (the item above), showing them in the app, asking for a machine, previewing a port.
+- **Timers and schedules.** None of its own. bb's automations plugin has them, reached through
+  its CLI (the item above) and perhaps its RPC through `plugins.callRpc`; neither is tried, and
+  a timer waking a thread after a restart is unproven.
+- **A to-do list** the person can see. bb's tasks plugin has one, reached through its CLI (the
+  item above); untried.
+- **Approvals.** Full access only. `bash`, `write` and `edit` are refused on a machine capped
+  below full access; the plugin enforces that cap itself, where core should.
+- **Fork** of a thread.
+- **Pages drawn in the conversation.** bb's inline-vis plugin is expected to be enough; nobody
+  has tried it with this agent.
+- **Search tools.** Only `bash` and `read`; no `find`, `grep`, `glob` or `ls` of their own.
+- **Remaining restart cases.** A thread in `starting` when the server goes down. A question open
+  at a restart is closed and the agent is told at the first sweep after the restart; that is
+  proven with a stand-in for the notice, not yet with the real ask-user-question plugin.
+- **A steer in the middle of a script.** In code mode one script is one model round, so a message
+  sent while a script runs is read when the whole script has ended, however long it is. Nothing
+  interrupts a script for a steer, and the model cannot check for one from inside a script.
+- **What a closed stretch of scripts says.** While a turn runs the rolled-up line reads the
+  current script's description; once closed, several scripts read "Ran N tools" and the
+  descriptions are seen only by opening it.
+- **Sub-threads from direct tools.** In the mode with direct tools only there is no `bb` tool, so
+  the agent cannot start a thread and is told nothing about it. A thread started for it by
+  something else still reports to it.
+- **Waiting for a child inside a turn.** The agent is told to end its turn or go on with other
+  work; there is no tool that blocks until a child reports.
+- **Mobile and desktop apps, macOS and Windows.** Only the web app on Linux has been looked at.
+- **The last piece of a command's live output.** It can arrive only with the result: the row's final output is always whole, but the live deltas before it may stop one piece short.
+- **Windows machines.** The tests that run a shell command on a machine use POSIX commands and are skipped on Windows (`command-store.test.ts`, and the command tests of `bb-harness-machines`, `bb-harness-code-mode`, `bb-harness-code-mode-restart`, `bb-harness-thread-environments` and `bb-harness-thread-made`), so `bash` on a Windows machine is unproven. The sign-in files are not owner-only there: Windows has no file mode to set.
+- **Deleting a conversation.** pi-durable cannot, so a deleted thread's rows stay in the
+  harness file.
+
+## Decided against
+
+- **A watchdog for a stuck run.** Not needed for now.
+- **Sign-ins per person.** One set per server is right: bb has no real multi-user mode.
+
+## Open decisions
+
+- Whether Exa's free search is the last resort by default, as built: it sends the query to a
+  third party with no account.
+- Whether a search may use an API key sign-in to OpenAI or Anthropic (see web search above).
+- Whether a script's SDK calls, and the threads an agent starts, are attributed to the thread
+  and not to the plugin (a generic caller-thread header, about 30 core lines).
+- The default tool mode: scripts only, as built, or scripts and direct calls.
+- Whether deletes, access changes and plugin installs made from a script should ask first.
+- Where the key that seals the sign-ins lives: a file beside them, as built, or the keychain.
+- Whether API keys are checked when saved, and whether sign-out revokes at the provider.
+- Which project skill folders are read: `.bb/skills` only, as built, or also `.claude/skills`
+  and `.agents/skills`.
+- A steer that the model had not read when the thread was stopped: kept and given to the model
+  with the next message, as built, or dropped.
+- Whether a message sent with "steer" in code mode should say on its bubble that it waits for the
+  script.
+- The machine shown as a prefix on a command row (`bee$ command`), and missing from a file
+  change row.
+
+## Run J: the experiment gate
+
+- The plugin reads the `bbHarness` experiment in its factory and registers nothing while it is off, except one `bb.agents.configure` rule that keeps its `bb-sdk` skill out of every thread. bb loads the plugin again when the experiment's value changes.
+- Open: turning the experiment off while a bb harness turn is running. Observed once in a test harness: the thread stayed shown as working through a sweep and through turning the experiment on again. Not fixed, and no test covers it.
+- Open: with the experiment off, a bb harness thread shows no provider name (the name comes from the plugin's registration), and a message to it is refused with core's general words, which cannot name the experiment.
+- Open: the generated `bb-sdk` skill does not meet the rules bb checks for the skills it ships (a flat `references` folder, kebab-case names, every page named in `SKILL.md`, 500 lines a page at most). It has a `full` folder, dotted names and five pages over 500 lines, the longest 1,024. `shipped-skills-quality.test.ts` exempts it by name; the generator should be changed to meet the rules and the exemption removed.
+- Ships as a built-in: installed with bb and enabled, and it registers nothing until the `bbHarness` experiment is on. Its plugin id is `bb--harness`; the provider id stays `bb-harness`.

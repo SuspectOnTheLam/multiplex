@@ -12,6 +12,7 @@ import {
   dropQueuedMessageDeliveryColumns,
   dropPluginFailureLabelColumns,
   dropAccessCredentialsTable,
+  rewindPluginSourceInstalls,
   dropPluginMarketplaceEnabledColumn,
   rewindMachineTeardownRecoveryColumns,
   dropEnvironmentHoldColumns,
@@ -20,6 +21,7 @@ import {
   dropProjectFolderSchema,
   dropThreadSearchOrderIndex,
   rewindThreadFailureKindColumn,
+  rewindHostOwnerThreadColumn,
   rewindThreadPurgeStartedColumn,
   dropQueuedMessageSourcesAndCompactFirstColumns,
   dropThreadRunStateTables,
@@ -79,6 +81,7 @@ function rewoundDatabase(): { db: DbConnection; threadId: string } {
   dropServerAccessRouteTables(db);
   dropPluginFailureLabelColumns(db);
   rewindMachineTeardownRecoveryColumns(db);
+  rewindPluginSourceInstalls(db);
   dropAccessCredentialsTable(db);
   dropPluginMarketplaceEnabledColumn(db);
   dropQueuedMessageRecheckAtColumn(db);
@@ -87,6 +90,7 @@ function rewoundDatabase(): { db: DbConnection; threadId: string } {
   dropEnvironmentHoldColumns(db);
   dropThreadSearchOrderIndex(db);
   rewindThreadFailureKindColumn(db);
+  rewindHostOwnerThreadColumn(db);
   rewindThreadPurgeStartedColumn(db);
   dropQueuedMessageSourcesAndCompactFirstColumns(db);
   return { db, threadId: thread.id };

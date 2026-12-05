@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildPluginEditThreadPrompt,
-  buildSkillEditThreadPrompt,
-} from "@/lib/resource-edit-prompt";
+import { buildPluginEditThreadPrompt } from "@/lib/resource-edit-prompt";
 import { initialPromptSeedFromComposer } from "@/lib/initial-prompt-seed";
 
 describe("resource edit thread prompts", () => {
@@ -27,31 +24,6 @@ describe("resource edit thread prompts", () => {
             entryKind: "directory",
             path: "/Users/me/plugins/pattern-atlas",
             label: "pattern-atlas",
-          },
-        },
-      ],
-    });
-    expect(
-      initialPromptSeedFromComposer(
-        buildSkillEditThreadPrompt({
-          id: "skill_abc123",
-          name: "Review PR",
-          path: "/Users/me/.bb/skills/review-pr/SKILL.md",
-        }),
-        null,
-      ),
-    ).toEqual({
-      text: 'Edit the Multiplex skill "Review PR" (ID skill_abc123) at @/Users/me/.bb/skills/review-pr/SKILL.md. Inspect it with multiplex skill show skill_abc123 --json and pass that revision to multiplex skill update when saving. I want to ',
-      mentions: [
-        {
-          start: 58,
-          end: 98,
-          resource: {
-            kind: "path",
-            source: "workspace",
-            entryKind: "file",
-            path: "/Users/me/.bb/skills/review-pr/SKILL.md",
-            label: "SKILL.md",
           },
         },
       ],

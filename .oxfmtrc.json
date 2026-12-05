@@ -34,6 +34,8 @@
     "apps/mobile/.expo/",
     "apps/mobile/expo-env.d.ts",
     "apps/mobile/build-output/",
-    "packages/templates/src/templates/"
+    "packages/templates/src/templates/",
+    "bb-box/apps/*/api.json",
+    "bb-box/agents/apps/web/src/routeTree.gen.ts"
   ]
 }

@@ -41,7 +41,7 @@ const updateEnvironmentDirectoryInputSchema = z
 
 export const UPDATE_ENVIRONMENT_DIRECTORY_TOOL: DynamicTool = {
   name: UPDATE_ENVIRONMENT_DIRECTORY_TOOL_NAME,
-  description: `Move this ${BRAND.productName} thread to a different working directory for subsequent turns. Use this when the user asks to switch to a new checkout, worktree, or local directory. The path must be an absolute existing directory on the current host. The tool reuses this project's existing ${BRAND.cliName} environment for that host/path, otherwise it creates an unmanaged environment after validating the path. Another project may hold its own environment for the same directory; that is allowed, except for a bb-managed worktree owned by another project, which this tool refuses. After a successful switch, end the current turn because the running provider cwd will not change until the next turn; ${BRAND.productName} then starts the next turn in the new directory automatically so you can continue the task there.`,
+  description: `Move this ${BRAND.productName} thread to a different working directory for subsequent turns. Use this when the user asks to switch directories, or when you create a worktree or center this task's work in a different checkout or repository so ${BRAND.productName}'s working directory and Changes view match where you are working. The path must be an absolute existing directory on the current host. The tool reuses this project's existing ${BRAND.cliName} environment for that host/path, otherwise it creates an unmanaged environment after validating the path. Another project may hold its own environment for the same directory; that is allowed, except for a bb-managed worktree owned by another project, which this tool refuses. After a successful switch, end the current turn because the running provider cwd will not change until the next turn; ${BRAND.productName} then starts the next turn in the new directory automatically so you can continue the task there.`,
   inputSchema: {
     type: "object",
     properties: {
@@ -318,7 +318,7 @@ export async function handleUpdateEnvironmentDirectoryToolCall(
   if (existingEnvironment) {
     if (
       existingEnvironment.heldBy !== null &&
-      existingEnvironment.heldBy !== "user"
+      existingEnvironment.heldBy.startsWith("plugin:")
     ) {
       return toolCallFailure(
         `${normalizedPath} belongs to environment ${existingEnvironment.id}, which is held by ${existingEnvironment.heldBy.slice("plugin:".length)}. Use a different directory.`,

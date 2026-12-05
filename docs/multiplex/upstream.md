@@ -5,7 +5,10 @@ changes as few upstream files as it can, so `upstream/main` merges stay small. T
 procedure for a merge, the list of upstream files we patch (the patch queue), where conflicts land,
 and how to re-run the compatibility checks.
 
-Fork point: bb `41ff00070` (2026-12-03). Work happens on `main` (before publication: branch `fork`).
+Fork point: bb `41ff00070` (2026-12-03). Last upstream merge: bb `2073deb79d` (2026-12-04, 72 commits,
+merged 2026-12-05 on `merge/upstream-20261205`). Work happens on `main` (before publication: branch
+`fork`). Since `fork` is archived, read `fork` as `main` in the commands below, and take the merge base
+with `git merge-base main upstream/main`.
 
 ## Remotes
 
@@ -31,13 +34,36 @@ Multiplex:
   runs plugins-2 and packages-other at concurrency 2 (bb's sizing before #6981), the Windows dependency
   image save may take 10 minutes, the plugin SDK npm version guard runs only in `get-bb/bb`, and two slow
   tests have longer timeouts (`plugins/git/vitest.config.ts` 30 s, the bb-guide SDK typecheck example 30 s).
+- Slow-runner adjustments from the 2026-12-05 merge (PR #2; that run also missed the Windows dependency
+  image, so dependencies sat on C: instead of the dev drive and the Windows plugins-2 shard took 7m18s
+  against 5m on `main`):
+  - `plugins/bb-harness/src/pictures.test.ts`: the "preparing a picture for a model" tests encode
+    multi-megapixel pictures in JavaScript (2-6 s each on ubuntu-24.04) and get 30 s.
+  - `plugins/git/host/workspace-status-cache.test.ts` "keeps renamed files compact when comparing squash
+    patches": the squash check has a fixed 1 s budget per refresh (`SQUASH_MERGE_TIMEOUT_MS`, no knob)
+    and work is cached only per finished git step. When one step (diffing the two 600,000-line files)
+    takes over 1 s on a loaded Windows runner, every refresh aborts at the same step and the test sees
+    `squashMergeCheckComplete: false` (reproduced on macOS by setting the budget to 40 ms). The test
+    checks the patch byte budget, so it holds `setTimeout` with fake timers while reading, as
+    upstream's "cancels an over-budget squash command" test does; that test still covers the time
+    budget. Not the fork: `plugins/git` and its dependencies are identical to `main`, and the Windows
+    test jobs do not build `@multiplex/native`, so `withNativeGitReads` falls back to bb's `runGit`.
+  - `packages/bb-app/scripts/smoke-boot.mjs`: the data-dir cleanup waits like `smoke-tarball.mjs`
+    (`rm` with `maxRetries: 20`, `retryDelay: 250`, about 50 s) instead of a flat 5 s. Provider
+    maintenance bridges run probes and provider CLIs in `<data dir>/provider-maintenance-workspace`;
+    one started after `taskkill /T`'s snapshot of the tree (or, on macOS, a provider CLI in its own
+    process group) outlives the forced stop until it exits by itself, and Windows refuses to remove a
+    directory that is a process's working directory (`EBUSY`).
 - The `Provider Model Listing` job runs only when the repository variable `MX_PROVIDER_PROBE` is `true`
   (it needs a `CLAUDE_CODE_OAUTH_TOKEN` secret).
 - bb's operations workflows stay in the tree unchanged (bb's own tests read some of them) but are
   disabled in the repository settings with `gh workflow disable`: `deploy-*`, `publish-bb-app`,
   `marketplace-v2-live`, `telemetry-db-health`, `ci-health`, `ci-cache-maintenance`, `mobile-*`,
-  `approve-contributor`, `pr-gate`, `close-stale-prs`. A workflow upstream adds later is enabled by
-  default: check it after each merge and disable it if it deploys or publishes bb.
+  `approve-contributor`, `pr-gate`, `close-stale-prs`, and `bb-box` (arrived with the 2026-12-05
+  merge: bb box checks on Blacksmith runners plus a job that publishes the `bb-box-main` pre-release;
+  disable it once that merge is on `main`). A
+  workflow upstream adds later is enabled by default: check it after each merge and disable it if it
+  deploys or publishes bb.
 - `native.yml` (the add-on for five targets) and `native-fallback.yml` (the add-on's dependents with and
   without it on Linux and Windows) are Multiplex's own.
 
@@ -355,6 +381,43 @@ Hooks into upstream files (each keeps bb's code as the fallback; `MX_NATIVE=0` f
   prebuilds in `node_modules/@multiplex/native`); `@multiplex/native` added to the
   `package.json` of `apps/host-daemon`, `packages/host-watcher`, `packages/environment-provider-host`,
   `plugins/git`.
+
+**8f. Upstream merge 2026-12-05 (bb `2073deb79d`)**
+
+Upstream c1df1e32eb moved the Skills and Marketplace UI from `apps/app` into the bundled plugins
+`plugins/skills` (`bb--skills`) and `plugins/marketplace` (`bb--marketplace`); the browse-hero
+archetypes moved to `packages/client-core/src/prompt/plugin-create-templates.ts`. Both plugins depend on
+`@bb/domain` (they are not forkable), so they import `BRAND` from `"@bb/domain/brand"`, not
+`@bb/config/brand`. Branding re-applied there:
+- `plugins/skills/{SkillsBrowse,SkillsCollection,create-skill,edit-prompt,skill-taxonomy,skills-registry}.ts(x)`,
+  `package.json` (description), and the new `plugins/skills/product-logo.tsx` (ours: an inline-SVG
+  Multiplex mark, because the plugin bundle cannot import the app's `assets/multiplex-logo.svg`; it stands
+  in for `BbLogo` on app-owned skills).
+- `plugins/marketplace/{CatalogInstallDialog,CatalogPluginDetail,PluginCatalogInstallControl,plugins-collection-copy}.ts(x)`,
+  `browse-hero/BrowseHeroCarousel.tsx`, `package.json` (description). `BbLogo` on the bb-official shelf
+  and author avatar stays: it names stock bb's publisher.
+- `packages/client-core/src/prompt/plugin-create-templates.ts` (archetype hooks and briefs).
+
+New upstream plugin `plugins/bb-harness` (id `bb-harness`, experiment `bbHarness`): display name and
+description in `package.json` ("Multiplex harness"), `src/declaration.ts` (provider display name and
+sign-in hints), `src/ai-service.ts`, `src/models.ts` (`WHERE_TO_SIGN_IN`), `app.tsx` and
+`settings-section.tsx` (settings copy); the experiment label in `apps/app/src/views/SettingsView.tsx`.
+Its system prompt, tool descriptions and tool results are agent-facing and keep "bb" (the `bb` tool
+name is protocol); its provider icon is still `icons/bb.svg`. Its generated SDK catalog
+(`src/generated/sdk-catalog.snapshot.json`, `skills/bb-sdk/references/system.md`) includes our optional
+`aliasPath` on the CLI-command results: after a merge that changes `@bb/sdk` or the server contract, run
+`pnpm --filter bb-plugin-bb--harness generate:sdk` (its `sdk-catalog.test.ts` fails until you do).
+
+Query-cost coverage: upstream's `@bb/db#check:query-costs` now requires a case for every exported
+query function, so `packages/db/scripts/query-costs/settings-maintenance-cases.ts` has one for our
+`forgetServerIdInDatabaseFile` (it stages a scratch copy of the history's `app_settings_values` table,
+with a server id, as the file Import from bb would hand it). CI timing fixes in upstream tests and
+scripts are listed under "CI on GitHub-hosted runners".
+
+Other new upstream strings swept: `apps/server/src/services/threads/{lifecycle/machine,lifecycle/run,child-thread-notifications,dispatch-attempt,thread-create,thread-runtime-config}.ts`,
+`apps/server/src/services/plugins/plugin-list-plan.ts`, `packages/thread-view/src/parse-operation-message.ts`
+("the Multiplex server restarted" and similar). `apps/server/src/internal/events.ts`: the F2
+timeline-sequence hook now sits in upstream's new `ingestThreadEvents`.
 
 **9. Tests that assert the values above**
 - Updated expectations in `packages/config/test`, `packages/bb-app/test`, `apps/cli/src/__tests__`,

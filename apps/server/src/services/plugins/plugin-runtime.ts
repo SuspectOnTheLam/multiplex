@@ -448,6 +448,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
     deps.serviceRestartBaseMs ?? DEFAULT_SERVICE_RESTART_BASE_MS;
 
   const loaded = new Map<string, LoadedPlugin>();
+  let serverBridgesHeldForLoadPass: string[] | null = null;
   const initializedSourceBuiltinIds = new Set<string>();
   deps.pendingInteractions?.setPluginDirectory({
     isLoaded: (pluginId) => loaded.has(pluginId),
@@ -1412,7 +1413,15 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
         artifact: "server",
       })
     ) {
-      if (initializedSourceBuiltinIds.has(row.id)) return buildSource();
+      if (
+        initializedSourceBuiltinIds.has(row.id) ||
+        BUNDLED_PLUGINS.some(
+          (plugin) =>
+            plugin.name === row.sourceBuiltinName && plugin.buildsFromSource,
+        )
+      ) {
+        return buildSource();
+      }
       initializedSourceBuiltinIds.add(row.id);
       const { digest } = await hashFile(manifest.serverEntry);
       return { path: manifest.serverEntry, digest, loader: "esm" };
@@ -1748,8 +1757,25 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
         }),
     });
     let registered = true;
+    const serverBridgeFactory = args.declaration.experimental_serverBridge;
+    const serverBridge =
+      args.available &&
+      serverBridgeFactory !== undefined &&
+      deps.serverBridges !== undefined
+        ? deps.serverBridges.create({
+            factory: serverBridgeFactory,
+            providerId,
+            reportProblem: (message) => {
+              pluginLog.warn(
+                pluginId,
+                `provider "${providerId}" server bridge ${message}`,
+              );
+            },
+          })
+        : null;
     const registry = deps.providerRegistry.register({
       ...registration,
+      serverBridge,
       reportBridgeFailure: (failure) => {
         if (!registered) return;
         pluginLog.warn(
@@ -1788,10 +1814,26 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
       iconNames: new Set(args.brandingAssets.icons.keys()),
       installRank: providerInstallRank(args.row),
     });
+    if (serverBridge !== null) {
+      if (serverBridgesHeldForLoadPass !== null) {
+        serverBridgesHeldForLoadPass.push(providerId);
+      } else {
+        deps.serverBridges?.registered(providerId);
+      }
+    }
     return {
       dispose() {
         registered = false;
         registry.dispose();
+        if (serverBridge !== null) {
+          void serverBridge.dispose().catch((error: unknown) => {
+            pluginLog.warn(
+              pluginId,
+              `provider "${providerId}" server bridge failed to dispose`,
+              error,
+            );
+          });
+        }
       },
     };
   }
@@ -2489,9 +2531,25 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
     const rows = listInstalledPlugins(deps.db).sort((a, b) =>
       a.id.localeCompare(b.id),
     );
-    for (const row of rows) {
-      if (loaded.has(row.id)) continue;
-      await withLifecycleLock(row.id, () => loadOne(row));
+    await withServerBridgesHeld(async () => {
+      for (const row of rows) {
+        if (loaded.has(row.id)) continue;
+        await withLifecycleLock(row.id, () => loadOne(row));
+      }
+    });
+  }
+
+  async function withServerBridgesHeld<T>(pass: () => Promise<T>): Promise<T> {
+    if (serverBridgesHeldForLoadPass !== null) return pass();
+    const held: string[] = [];
+    serverBridgesHeldForLoadPass = held;
+    try {
+      return await pass();
+    } finally {
+      serverBridgesHeldForLoadPass = null;
+      for (const providerId of held) {
+        deps.serverBridges?.registered(providerId);
+      }
     }
   }
 
@@ -2555,6 +2613,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
     isPackagedBuiltinEntry,
     abortLoad,
     loadAll,
+    withServerBridgesHeld,
     loaded,
     loadOne,
     brandingAssets,

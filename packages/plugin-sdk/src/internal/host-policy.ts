@@ -15,6 +15,10 @@ import {
 } from "@bb/domain/plugin-interaction-limits";
 import { PROVIDER_FORK_VALUES } from "@bb/domain/provider-fork";
 import {
+  ACTIVE_TURN_DISPLAY_VALUES,
+  DEFAULT_ACTIVE_TURN_DISPLAY,
+} from "@bb/domain/active-turn-display";
+import {
   COMPLETED_TURN_DISPLAY_VALUES,
   DEFAULT_COMPLETED_TURN_DISPLAY,
 } from "@bb/domain/completed-turn-display";
@@ -47,6 +51,7 @@ import type {
   ServerAccessProviderDeclaration,
   PluginProviderCapabilities,
   PluginProviderComposerAction,
+  PluginProviderActiveTurnDisplay,
   PluginProviderCompletedTurnDisplay,
   PluginProviderDeclaration,
   ExperimentalPluginProviderEnvEntry,
@@ -62,6 +67,7 @@ import type {
   PluginSettingValue,
 } from "../backend-contract.js";
 import type { JsonValue } from "../json-value.js";
+import type { PluginProviderPlacement } from "../server-bridge-contract.js";
 import type {
   ExperimentalPluginRpcHandlerContext,
   PluginRpcError,
@@ -136,6 +142,7 @@ const pluginProviderEnvEntrySchema = z
       z.object({ serverPath: z.string().startsWith("/") }).strict(),
     ]),
     reason: z.string(),
+    recordValue: z.boolean().optional(),
   })
   .strict();
 
@@ -1006,6 +1013,27 @@ function validateProviderModelCatalogScope(
   return value as PluginProviderModelCatalogScope;
 }
 
+const PROVIDER_ACTIVE_TURN_DISPLAYS =
+  ACTIVE_TURN_DISPLAY_VALUES satisfies readonly PluginProviderActiveTurnDisplay[];
+
+function validateProviderActiveTurnDisplay(
+  providerId: string,
+  value: unknown,
+): PluginProviderActiveTurnDisplay {
+  if (value === undefined) {
+    return DEFAULT_ACTIVE_TURN_DISPLAY;
+  }
+  if (
+    typeof value !== "string" ||
+    !(PROVIDER_ACTIVE_TURN_DISPLAYS as readonly string[]).includes(value)
+  ) {
+    throw new Error(
+      `provider "${providerId}" experimental_activeTurnDisplay must be one of ${PROVIDER_ACTIVE_TURN_DISPLAYS.join(", ")}`,
+    );
+  }
+  return value as PluginProviderActiveTurnDisplay;
+}
+
 const PROVIDER_COMPLETED_TURN_DISPLAYS =
   COMPLETED_TURN_DISPLAY_VALUES satisfies readonly PluginProviderCompletedTurnDisplay[];
 
@@ -1280,12 +1308,15 @@ export type NormalizedPluginProviderDeclaration = Omit<
   | "experimental_nativeCommandRoots"
   | "experimental_resolvesNativeRoots"
   | "internal_DO_NOT_USE_guidedSignIn"
+  | "experimental_placement"
 > & {
+  readonly experimental_placement: PluginProviderPlacement;
   readonly experimental_nativeSkillRoots?: ProviderNativeRoots;
   readonly experimental_nativeCommandRoots?: ProviderNativeRoots;
   readonly experimental_resolvesNativeRoots: boolean;
   readonly internal_DO_NOT_USE_guidedSignIn: boolean;
   readonly completedTurnDisplay: PluginProviderCompletedTurnDisplay;
+  readonly experimental_activeTurnDisplay: PluginProviderActiveTurnDisplay;
   readonly maintenance: {
     readonly health: boolean;
     readonly usage: boolean;
@@ -1332,6 +1363,9 @@ const READ_EXPERIMENTAL_PROVIDER_DECLARATION_FIELDS: ReadonlySet<string> =
   new Set([
     "experimental_bridgeOptions",
     "experimental_visibility",
+    "experimental_placement",
+    "experimental_activeTurnDisplay",
+    "experimental_serverBridge",
     "experimental_nativeSkillRoots",
     "experimental_nativeCommandRoots",
     "experimental_resolvesNativeRoots",
@@ -1530,6 +1564,10 @@ export function validatePluginProviderDeclaration(
     id,
     declaration.completedTurnDisplay,
   );
+  const activeTurnDisplay = validateProviderActiveTurnDisplay(
+    id,
+    declaration.experimental_activeTurnDisplay,
+  );
   const bridgeOptions =
     declaration.experimental_bridgeOptions === undefined
       ? undefined
@@ -1537,6 +1575,23 @@ export function validatePluginProviderDeclaration(
           id,
           declaration.experimental_bridgeOptions,
         );
+  const placement = declaration.experimental_placement ?? "host";
+  if (placement !== "host" && placement !== "server") {
+    throw new Error(
+      `provider "${id}" experimental_placement must be "host" or "server"`,
+    );
+  }
+  const serverBridge = declaration.experimental_serverBridge;
+  if (placement === "server" && typeof serverBridge !== "function") {
+    throw new Error(
+      `provider "${id}" experimental_placement "server" requires experimental_serverBridge, a function (host) => bridge`,
+    );
+  }
+  if (placement === "host" && serverBridge !== undefined) {
+    throw new Error(
+      `provider "${id}" experimental_serverBridge requires experimental_placement "server"`,
+    );
+  }
   const visibility = declaration.experimental_visibility ?? "always";
   if (visibility !== "always" && visibility !== "installed") {
     throw new Error(
@@ -1637,10 +1692,15 @@ export function validatePluginProviderDeclaration(
       ? {}
       : { experimental_bridgeOptions: bridgeOptions }),
     experimental_visibility: visibility,
+    experimental_placement: placement,
+    ...(serverBridge === undefined
+      ? {}
+      : { experimental_serverBridge: serverBridge }),
     maintenance: normalizedMaintenance,
     capabilities: normalizedCapabilities,
     composerActions,
     completedTurnDisplay,
+    experimental_activeTurnDisplay: activeTurnDisplay,
     ...(strings === undefined ? {} : { strings: strings }),
     ...(serviceTiers === undefined ? {} : { serviceTiers: serviceTiers }),
     ...(reasoningLevels === undefined

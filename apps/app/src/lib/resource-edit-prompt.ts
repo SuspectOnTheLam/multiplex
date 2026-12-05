@@ -30,19 +30,3 @@ export function buildPluginEditThreadPrompt({
     ". I want to ",
   ];
 }
-
-export function buildSkillEditThreadPrompt({
-  id,
-  name,
-  path,
-}: {
-  id: string;
-  name: string;
-  path: string;
-}): ComposerInsertPart[] {
-  return [
-    `Edit the ${BRAND.productName} skill ${quoteResourceName(name)} (ID ${id}) at `,
-    pathMention(path, "file"),
-    `. Inspect it with ${BRAND.cliName} skill show ${id} --json and pass that revision to ${BRAND.cliName} skill update when saving. I want to `,
-  ];
-}

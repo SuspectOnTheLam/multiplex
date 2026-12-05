@@ -38,6 +38,7 @@ import {
   type ThreadLifecycleState,
   type ThreadLifecycleTransition,
 } from "./machine.js";
+import { BRAND } from "@bb/config/brand";
 
 export interface ThreadLifecycleTransactionDeps {
   db: DbTransaction;
@@ -112,6 +113,8 @@ export function pendingInteractionStopReason(
       return "Connection to host was lost while awaiting user interaction";
     case "provider-turn-idle":
       return "Thread stopped after the provider stopped sending progress";
+    case "server-restarted":
+      return `The ${BRAND.productName} server restarted while awaiting user interaction`;
   }
 }
 
