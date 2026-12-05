@@ -535,6 +535,16 @@ Candidates to offer upstream as named theme tokens.
 On conflicts, take upstream's code and re-apply the call (one line each in the reconcile loop and in
 `openRegisteredFixedTab`). Both are candidates to offer upstream.
 
+**8k. Wave F3: Mod+N is New workspace on desktop too**
+- `apps/server/src/services/system/app-keybindings.ts` drops bb's desktop-only `thread.new` default on
+  `Mod+N`; New thread keeps `Mod+Shift+O` on every client, as bb's web client already has it.
+  `apps/desktop/src/desktop-menu-shortcuts.ts` changes the pre-config menu accelerator to match.
+  This frees `Mod+N` for the `mx-workspace` "New workspace" command, which takes New thread's place
+  in the default layout (bb leaves conflicting plugin defaults unbound). Tests:
+  `apps/server/test/system/app-keybindings.test.ts`, `apps/desktop/test/desktop-menu-shortcuts.test.ts`;
+  docs: `docs/configuration.md` keyboard table. On conflicts, keep upstream's list and delete the
+  desktop `thread.new` `Mod+N` entry again.
+
 **9. Tests that assert the values above**
 - Updated expectations in `packages/config/test`, `packages/bb-app/test`, `apps/cli/src/__tests__`,
   `packages/{domain,server-archive}/test`, `packages/provider-bridge-acp/src/**/*.test.ts`,

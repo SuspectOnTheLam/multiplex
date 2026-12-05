@@ -329,7 +329,8 @@ describe("app keybindings", () => {
   });
 
   it.each([
-    ["desktop-mac", "Mod+N", [], "thread.new"],
+    ["desktop-mac", "Mod+N", [], null],
+    ["desktop-mac", "Mod+Shift+O", [], "thread.new"],
     ["web-mac", "Mod+N", [], null],
     ["web-other", "Mod+Shift+O", [], "thread.new"],
     ["desktop-other", "Mod+Shift+N", [], "window.new"],

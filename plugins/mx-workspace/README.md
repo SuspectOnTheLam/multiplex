@@ -26,8 +26,9 @@ The top of the sidebar has three plain rows, then a hairline:
   project added a moment ago the plugin asks again (for up to 15 seconds)
   until bb has an answer; a choice you make in the meantime is kept. With no project yet it opens bb's screen as is. The row's
   shortcut (Mod+N by default, rebindable in Keyboard settings as "New
-  workspace") does the same as clicking it; bb's own New thread shortcut is
-  left as it is and is not shown on the row;
+  workspace") does the same as clicking it; bb's New thread stays on
+  Mod+Shift+O (Multiplex moves its desktop Mod+N default there) and is not
+  shown on the row;
 - **Search** opens bb's chat search (its shortcut, shown on the row);
 - **More** lists everything else bb's navigation offers (Plugins, Skills,
   Automations, Marketplace and plugin pages), plus **Customize navigation**.

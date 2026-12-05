@@ -181,15 +181,6 @@ export const DEFAULT_APP_KEYBINDINGS: AppDefaultKeybindings = [
   binding("history.forward", "]", { mod: true }, mainWithoutModalOrBrowser),
   binding("palette.open", "p", { mod: true, shift: true }, mainWithoutModal),
   binding("thread.new", "o", { mod: true, shift: true }, mainWithoutModal),
-  binding(
-    "thread.new",
-    "n",
-    { mod: true },
-    {
-      ...mainWithoutModal,
-      desktopOnly: true,
-    },
-  ),
   binding("thread.search", "k", { mod: true }, mainWithoutModal),
   unassignedBinding("thread.rename", mainWithoutModal),
   unassignedBinding("thread.archive", mainWithoutModal),

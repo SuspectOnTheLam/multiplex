@@ -675,7 +675,7 @@ like the matching thread menu item.
 | --------- | -------------------------------------------- | --------------------------- | ------------------------ |
 | Palette   | Quick palette                                | `Mod+Shift+P`               | All clients              |
 | Window    | Back to app (from Settings, Plugins, Skills) | `Escape`                    | All clients              |
-| Threads   | New thread                                   | `Mod+N` / `Mod+Shift+O`     | Desktop / web            |
+| Threads   | New thread                                   | `Mod+Shift+O`               | All clients              |
 | Threads   | Search threads                               | `Mod+K`                     | All clients              |
 | Threads   | Rename focused thread                        | Unassigned                  | Thread view              |
 | Threads   | Archive focused thread                       | Unassigned                  | Thread view              |

@@ -22,7 +22,7 @@ export const DEFAULT_APPLICATION_MENU_ACCELERATORS: ApplicationMenuAccelerators 
     createNewWindow: "CommandOrControl+Shift+N",
     forceReloadWindow: "CommandOrControl+Shift+R",
     openNewTab: "CommandOrControl+T",
-    openNewThread: "CommandOrControl+N",
+    openNewThread: "CommandOrControl+Shift+O",
     openSettings: "CommandOrControl+,",
     reloadWindow: "CommandOrControl+R",
     reopenClosedTab: "CommandOrControl+Shift+T",
