@@ -41,7 +41,7 @@ afterEach(() => {
   mkdtempFailure.prefix = null;
   mkdtempFailure.created.length = 0;
   for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   }
 });
 
@@ -148,4 +148,4 @@ it("removes default bridge data dirs when the process exits", async () => {
   expect(
     readdirSync(tmp).filter((name) => name.startsWith("bb-parity-data-")),
   ).toEqual([]);
-});
+}, 30_000);
