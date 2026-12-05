@@ -1,0 +1,471 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  loadPluginApp,
+  renderSlot,
+  type PluginSdkTestFakes,
+} from "@get-bb/plugin-sdk/testing/app";
+import type { ComponentType } from "react";
+import type {
+  ExperimentalEnvironmentState,
+  ExperimentalThreadTabProps,
+  PluginNavPanelProps,
+  PluginSidebarProject,
+  PluginThreadListProps,
+} from "@get-bb/plugin-sdk/app";
+import { resetLayoutPreferencesForTest } from "./app/layout/preferences.js";
+import { testThread } from "./app/testing/thread.js";
+import { workspaceRpcContract } from "./contract.js";
+
+const app = await loadPluginApp(() => import("./app"));
+
+afterEach(cleanup);
+
+const projects: PluginSidebarProject[] = [
+  {
+    id: "p1",
+    name: "multiplex",
+    isPersonal: false,
+    href: "/projects/p1",
+    settingsHref: "/projects/p1/settings",
+  },
+];
+
+function encode(text: string): string {
+  return btoa(text);
+}
+
+function readyEnvironment(): ExperimentalEnvironmentState {
+  return {
+    status: "ready",
+    environment: {
+      id: "env-a",
+      name: null,
+      projectId: "p1",
+      hostId: "host-1",
+      path: "/w/env-a",
+      additionalPaths: [],
+      isGitRepo: true,
+      isWorktree: true,
+      branchName: "bb/sidebar-polish-thr_abc",
+      baseBranch: "main",
+      defaultBranch: "main",
+      mergeBaseBranch: "main",
+      status: "ready",
+      statusMessage: null,
+      environmentProviderId: "git-worktree",
+      lifecycle: { phase: "active", retireAt: null, teardown: null },
+      hostLifecycle: "active",
+      environmentProviderSelection: null,
+      environmentProviderInstanceKey: null,
+      managed: true,
+      heldBy: null,
+      workspaceProvisionType: "managed-worktree",
+      createdAt: 0,
+      updatedAt: 0,
+      label: "Working locally",
+      host: null,
+    },
+  } as unknown as ExperimentalEnvironmentState;
+}
+
+describe("registrations", () => {
+  it("registers the Workspaces thread list, header, inspector tab and commands", () => {
+    expect(app.threadLists.map((entry) => [entry.id, entry.title])).toEqual([
+      ["workspaces", "Workspaces"],
+    ]);
+    expect(app.threadHeaderRows.map((entry) => entry.id)).toEqual([
+      "workspace-tabs",
+    ]);
+    expect(app.threadHeaderTitles.map((entry) => entry.id)).toEqual([
+      "workspace-breadcrumb",
+    ]);
+    expect(app.tabs.map((entry) => [entry.id, entry.title])).toEqual([
+      ["workspace", "Workspace"],
+    ]);
+    expect(app.navPanels.map((entry) => entry.path)).toEqual(["new"]);
+    const commands = new Map(app.commands.map((entry) => [entry.id, entry]));
+    expect(commands.get("run")?.defaultShortcut).toMatchObject({
+      key: "r",
+      mod: true,
+      alt: true,
+    });
+    expect([...commands.keys()].sort()).toEqual(["inspector", "run", "setup"]);
+  });
+
+  it("never names another product in its user-visible copy", () => {
+    const copy = JSON.stringify([
+      app.threadLists.map((entry) => [entry.title, entry.description]),
+      app.tabs.map((entry) => [entry.title, entry.tooltip]),
+      app.commands.map((entry) => entry.title),
+      app.messageActions.map((entry) => entry.title),
+    ]);
+    expect(copy.toLowerCase()).not.toContain("conductor");
+  });
+});
+
+describe("header", () => {
+  const title = app.threadHeaderTitles[0];
+  const row = app.threadHeaderRows[0];
+  const newChat = app.navPanels[0];
+  if (title === undefined || row === undefined || newChat === undefined) {
+    throw new Error("missing header slots");
+  }
+  const headerProps = {
+    threadId: "t1",
+    projectId: "p1",
+    environment: { id: "env-a" },
+  };
+  const sidebarThreads = {
+    status: "ready" as const,
+    threads: [
+      testThread("t1", { environmentId: "env-a", createdAt: 0 }),
+      testThread("t2", { environmentId: "env-a", createdAt: 1 }),
+    ],
+    projects,
+  };
+
+  function layoutSdk(
+    threadList: string,
+    headerTitle = "__automatic__",
+  ): PluginSdkTestFakes {
+    return {
+      system: {
+        uiPreferences: {
+          list: async () => ({
+            preferences: {
+              "sidebar.threadListProvider": { revision: 1, value: threadList },
+              "threadHeader.titleProvider": { revision: 1, value: headerTitle },
+            },
+          }),
+        },
+      },
+    } as unknown as PluginSdkTestFakes;
+  }
+
+  afterEach(() => {
+    resetLayoutPreferencesForTest();
+    globalThis.localStorage?.clear();
+  });
+
+  it("puts the workspace and its chat tabs in one header strip, each tab named by its chat", async () => {
+    renderSlot(title, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces"),
+      sidebarThreads,
+    });
+    const strip = await screen.findByRole("tablist", {
+      name: "Chats in this workspace",
+    });
+    expect(strip.closest("[data-mx-workspace-tabs]")?.getAttribute(
+      "data-mx-workspace-tabs",
+    )).toBe("header");
+    expect(screen.getByRole("tab", { name: "t1", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "t2", selected: false })).toBeTruthy();
+    expect(document.querySelector("[data-mx-workspace-breadcrumb]")).not.toBeNull();
+  });
+
+  it("leaves no second row while the tabs sit in the header", async () => {
+    const view = renderSlot(row, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces"),
+      sidebarThreads,
+    });
+    await act(async () => {});
+    expect(view.container.querySelector("[data-mx-workspace-tabs]")).toBeNull();
+  });
+
+  it("gives the tabs their own row when another header title is chosen", async () => {
+    renderSlot(row, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces", "__builtin__"),
+      sidebarThreads,
+    });
+    const strip = await screen.findByRole("tablist");
+    await waitFor(() =>
+      expect(
+        strip.closest("[data-mx-workspace-tabs]")?.getAttribute(
+          "data-mx-workspace-tabs",
+        ),
+      ).toBe("row"),
+    );
+  });
+
+  it("gives back bb's header when bb's thread list is chosen in Settings", async () => {
+    const titleView = renderSlot(title, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("thread-list/thread-list"),
+      sidebarThreads,
+    });
+    await waitFor(() => expect(screen.queryByRole("tablist")).toBeNull());
+    expect(titleView.container.textContent).toBe("t1");
+    expect(
+      titleView.container.querySelector("[data-mx-workspace-breadcrumb]"),
+    ).toBeNull();
+    const rowView = renderSlot(row, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("thread-list/thread-list"),
+      sidebarThreads,
+    });
+    await act(async () => {});
+    expect(rowView.container.querySelector("[data-mx-workspace-tabs]")).toBeNull();
+  });
+
+  it("shows a focusable Untitled tab in the new-chat page's header", async () => {
+    const headerTitle = newChat.experimental_headerTitle;
+    if (headerTitle === undefined) throw new Error("missing new chat header");
+    renderSlot(
+      { component: headerTitle },
+      { subPath: "env-a" } as PluginNavPanelProps,
+      { pluginId: "mx-workspace", sidebarThreads },
+    );
+    const untitled = screen.getByRole("tab", { name: "Untitled" });
+    expect(untitled.getAttribute("aria-selected")).toBe("true");
+    expect(untitled.tabIndex).toBe(0);
+    expect(screen.getByRole("tab", { name: "t1", selected: false })).toBeTruthy();
+  });
+});
+
+describe("sidebar", () => {
+  const threadList = app.threadLists[0];
+  if (threadList === undefined) throw new Error("missing thread list");
+  const props: PluginThreadListProps = {
+    activeThreadId: "t1",
+    activeProjectId: "p1",
+    onNavigate: () => {},
+  } as PluginThreadListProps;
+
+  it("lists projects and workspaces with tone, age and line counts", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(10 * 60 * 60_000);
+    try {
+      const working = {
+        ...testThread("t2", { environmentId: "env-b", createdAt: 5 }),
+        runtimeStatus: "active" as const,
+        indicator: "runtime" as const,
+      };
+      const unread = {
+        ...testThread("t3", { environmentId: "env-c", createdAt: 4 }),
+        isUnread: true,
+      };
+      renderSlot(threadList, props, {
+        sidebarThreads: {
+          status: "ready",
+          threads: [
+            testThread("t1", { environmentId: "env-a", createdAt: 0 }),
+            working,
+            unread,
+          ],
+          projects,
+        },
+      });
+      const nav = screen.getByRole("navigation", { name: "Workspaces" });
+      expect(nav.textContent).toContain("multiplex");
+      const rows = [...nav.querySelectorAll("[data-mx-workspace]")];
+      expect(rows.map((row) => row.getAttribute("data-mx-workspace"))).toEqual(
+        ["env:env-b", "env:env-c", "env:env-a"],
+      );
+      expect(rows.map((row) => row.getAttribute("data-tone"))).toEqual([
+        "working",
+        "unread",
+        "idle",
+      ]);
+      expect(rows[2]?.getAttribute("data-active")).toBe("true");
+      expect(rows[2]?.textContent).toContain("10h");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("pins a workspace through its first chat and unpins every pinned chat", async () => {
+    const pin = vi.fn(async () => ({}));
+    const unpin = vi.fn(async () => ({}));
+    const sdk = { threads: { pin, unpin } } as unknown as PluginSdkTestFakes;
+    const view = renderSlot(threadList, props, {
+      sidebarThreads: {
+        status: "ready",
+        threads: [testThread("t1", { environmentId: "env-a" })],
+        projects,
+      },
+      sdk,
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pin workspace" }));
+    });
+    expect(pin).toHaveBeenCalledWith({ threadId: "t1" });
+    view.unmount();
+
+    renderSlot(threadList, props, {
+      sidebarThreads: {
+        status: "ready",
+        threads: [
+          {
+            ...testThread("t1", { environmentId: "env-a" }),
+            isPinned: true,
+            pinnedAt: 3,
+          },
+        ],
+        projects,
+      },
+      sdk,
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Unpin workspace" }));
+    });
+    expect(unpin).toHaveBeenCalledWith({ threadId: "t1" });
+  });
+});
+
+describe("workspace inspector", () => {
+  const registered = app.tabs[0];
+  if (
+    registered === undefined ||
+    registered.availability !== "fixed" ||
+    registered.context.kind !== "thread"
+  ) {
+    throw new Error("missing inspector tab");
+  }
+  const tab = {
+    component: registered.component as ComponentType<ExperimentalThreadTabProps>,
+  };
+
+  it("says there is no workspace for a chat without an environment", () => {
+    renderSlot(tab, { threadId: "t1", environment: null });
+    expect(screen.getByText(/This chat has no workspace/)).toBeTruthy();
+  });
+
+  it("shows the branch, run output, setup output and listening ports", async () => {
+    const output = "\u001b[32mready\u001b[0m on http://localhost:5173/\n";
+    const sdk = {
+      files: {
+        read: async ({ path }: { path: string }) => {
+          if (path.endsWith(".multiplex/settings.toml")) {
+            return {
+              content: '[scripts]\nrun = "pnpm dev"',
+              contentEncoding: "utf8",
+            };
+          }
+          throw new Error("ENOENT");
+        },
+      },
+      terminals: {
+        list: async ({ scope }: { scope: { kind: string } }) => ({
+          sessions:
+            scope.kind === "environment"
+              ? []
+              : [
+                  {
+                    id: "term-run",
+                    title: "Run",
+                    status: "running",
+                    exitCode: null,
+                    createdAt: 1,
+                  },
+                ],
+        }),
+        output: async () => ({
+          chunks: [{ seq: 1, dataBase64: encode(output) }],
+          nextSeq: 2,
+          truncated: false,
+          status: "running",
+          exitCode: null,
+          closeReason: null,
+        }),
+      },
+      threads: {
+        events: {
+          list: async () => [
+            {
+              type: "system/thread-provisioning",
+              createdAt: 1,
+              data: {
+                provisioningId: "p1",
+                status: "completed",
+                environmentId: "env-a",
+                entries: [
+                  {
+                    type: "step",
+                    key: "setup-started",
+                    text: "Running .bb-env-setup.sh",
+                    startedAt: 0,
+                  },
+                  {
+                    type: "output",
+                    key: "setup-output-1",
+                    text: "installed 12 packages",
+                  },
+                  {
+                    type: "step",
+                    key: "setup-completed",
+                    text: ".bb-env-setup.sh finished",
+                    startedAt: 0,
+                    metadata: { durationMs: 2500 },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    } as unknown as PluginSdkTestFakes;
+    const view = renderSlot(
+      tab,
+      { threadId: "t1", environment: { id: "env-a" } },
+      {
+        sdk,
+        environments: { "env-a": readyEnvironment() },
+        sidebarThreads: {
+          status: "ready",
+          threads: [testThread("t1", { environmentId: "env-a" })],
+          projects,
+        },
+        experimental_rpcContract: workspaceRpcContract,
+        rpc: {
+          listeningPorts: () => ({
+            supported: true,
+            ports: [
+              {
+                port: 5173,
+                address: "*",
+                pid: 4242,
+                command: "node",
+                path: "/w/env-a",
+              },
+            ],
+          }),
+        },
+      },
+    );
+    expect(
+      view.container.querySelector("[data-mx-workspace-branch]")?.textContent,
+    ).toBe("sidebar-polish");
+    await waitFor(() => {
+      expect(
+        view.container.querySelector("[data-mx-workspace-run-output]")
+          ?.textContent,
+      ).toBe("ready on http://localhost:5173/");
+    });
+    expect(screen.getByText("pnpm dev")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Setup" }));
+    await waitFor(() => {
+      expect(
+        view.container.querySelector("[data-mx-workspace-setup]")?.textContent,
+      ).toBe("Set up in 2.5s");
+    });
+    expect(
+      view.container.querySelector("[data-mx-workspace-setup-output]")
+        ?.textContent,
+    ).toBe("installed 12 packages");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Ports" }));
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: ":5173" })).toBeTruthy();
+    });
+    expect(view.rpcCalls).toContainEqual({
+      method: "listeningPorts",
+      input: { hostId: "host-1", paths: ["/w/env-a"] },
+    });
+  });
+});

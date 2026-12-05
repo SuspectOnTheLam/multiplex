@@ -173,7 +173,7 @@ describe("GET /marketplace/v2/multiplex-official.json", () => {
     await env.BLOBS.delete(MULTIPLEX_MARKETPLACE_R2_KEY);
   });
 
-  it("serves the empty repo snapshot with an ETag and honors If-None-Match", async () => {
+  it("serves the repo snapshot with an ETag and honors If-None-Match", async () => {
     const res = await api("/marketplace/v2/multiplex-official.json");
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("application/json");
@@ -182,7 +182,18 @@ describe("GET /marketplace/v2/multiplex-official.json", () => {
       name: "multiplex-official",
       displayName: "Multiplex Official",
       description: "Plugins published by the Multiplex team.",
-      plugins: [],
+      plugins: expect.arrayContaining([
+        expect.objectContaining({
+          id: "mx-theme",
+          source: {
+            git: {
+              url: "https://github.com/SuspectOnTheLam/multiplex.git",
+              subdir: "plugins/mx-theme",
+              ref: "main",
+            },
+          },
+        }),
+      ]),
     });
     const etag = res.headers.get("ETag")!;
     expect(etag).toMatch(/^"[0-9a-f]{32}"$/);

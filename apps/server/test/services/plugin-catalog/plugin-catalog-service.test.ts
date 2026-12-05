@@ -35,6 +35,7 @@ import { loadBundledMarketplace } from "../../../src/services/plugin-catalog/bun
 import {
   BUILTIN_PLUGINS,
   BUNDLED_PLUGINS,
+  MULTIPLEX_PLUGINS,
   OFFICIAL_PLUGINS,
   listBundledPluginRegistrations,
 } from "../../../src/services/plugins/builtin-registry.js";
@@ -185,7 +186,7 @@ describe("plugin catalog service", () => {
     const catalog = service();
     expect(catalog.status()).toEqual({
       pluginCount: BUNDLED_PLUGINS.length + SEED_ENTRY_COUNT,
-      includedPluginCount: BUILTIN_PLUGINS.length,
+      includedPluginCount: BUILTIN_PLUGINS.length + MULTIPLEX_PLUGINS.length,
       optionalPluginCount: OFFICIAL_PLUGINS.length + SEED_ENTRY_COUNT,
     });
 
@@ -240,7 +241,11 @@ describe("plugin catalog service", () => {
     ]);
     for (const category of PLUGIN_CATALOG_CATEGORIES) {
       const categoryNames = results
-        .filter((entry) => entry.category === category.displayName)
+        .filter(
+          (entry) =>
+            entry.marketplace === "bb-official" &&
+            entry.category === category.displayName,
+        )
         .map((entry) => entry.displayName);
       expect(categoryNames).toEqual(
         [...categoryNames].sort((a, b) => a.localeCompare(b)),

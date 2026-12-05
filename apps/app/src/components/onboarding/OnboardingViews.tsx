@@ -5,6 +5,7 @@ import type { ExperimentalProviderIconProps } from "@get-bb/plugin-sdk/app";
 import { Button } from "@bb/shared-ui/button";
 import { Checkbox } from "@bb/shared-ui/checkbox";
 import { Icon } from "@bb/shared-ui/icon";
+import { Input } from "@bb/shared-ui/input";
 import { CONTROL_HOVER_TRANSITION } from "@bb/shared-ui/motion";
 import { ResourceBrowseGrid } from "@bb/shared-ui/resource-list";
 import {
@@ -35,8 +36,12 @@ import {
   MACOS_WINDOW_DRAG_CLASS,
 } from "@/lib/bb-desktop";
 import {
+  AI_KEY_PROVIDERS,
   ONBOARDING_STEPS,
+  TELEMETRY_NOTICE,
   signInSiteName,
+  type AiKeyDraft,
+  type AiKeyProviderId,
   type AgentSetupState,
   type AgentSignInView,
   type OnboardingStepId,
@@ -65,6 +70,7 @@ interface OnboardingLayoutProps {
   onPrimary: () => void;
   onBack?: () => void;
   onSelectStep: (step: OnboardingStepId) => void;
+  footer?: ReactNode;
 }
 
 export function OnboardingLayout({
@@ -82,6 +88,7 @@ export function OnboardingLayout({
   onPrimary,
   onBack,
   onSelectStep,
+  footer,
 }: OnboardingLayoutProps) {
   const activeIndex = ONBOARDING_STEPS.findIndex((entry) => entry.id === step);
   return (
@@ -200,6 +207,7 @@ export function OnboardingLayout({
                 {primaryBusy ? null : <Icon name="ArrowRight" aria-hidden />}
               </Button>
             </div>
+            {footer}
           </div>
         </div>
       </div>
@@ -1032,6 +1040,154 @@ export function DevicesStep({
             }
           />
         </SetupOptionGroup>
+      ) : null}
+    </div>
+  );
+}
+
+export function TelemetryNotice({
+  enabled,
+  disabled,
+  onEnabledChange,
+}: {
+  enabled: boolean;
+  disabled: boolean;
+  onEnabledChange: (enabled: boolean) => void;
+}) {
+  return (
+    <div
+      data-testid="onboarding-telemetry-notice"
+      className="flex max-w-md items-start gap-3 pt-1 text-left"
+    >
+      <Switch
+        size="sm"
+        className="mt-0.5"
+        checked={enabled}
+        disabled={disabled}
+        onCheckedChange={onEnabledChange}
+        aria-label={TELEMETRY_NOTICE.label}
+        aria-describedby="onboarding-telemetry-description"
+      />
+      <p
+        id="onboarding-telemetry-description"
+        className="text-xs text-muted-foreground"
+      >
+        <span className="font-medium text-foreground">
+          {TELEMETRY_NOTICE.label}.
+        </span>{" "}
+        {TELEMETRY_NOTICE.description}
+      </p>
+    </div>
+  );
+}
+
+export type AiKeyStepStatus =
+  | { kind: "loading" }
+  | { kind: "unavailable" }
+  | { kind: "ready"; keySaved: boolean; savedProvider: string | null }
+  | { kind: "error"; message: string };
+
+export function AiKeyStep({
+  draft,
+  status,
+  onDraftChange,
+}: {
+  draft: AiKeyDraft;
+  status: AiKeyStepStatus;
+  onDraftChange: (draft: AiKeyDraft) => void;
+}) {
+  const provider =
+    AI_KEY_PROVIDERS.find((entry) => entry.id === draft.provider) ??
+    AI_KEY_PROVIDERS[0];
+  if (status.kind === "loading") {
+    return (
+      <div
+        aria-busy
+        className="h-40 animate-pulse rounded-lg border border-border bg-surface-recessed"
+      />
+    );
+  }
+  if (status.kind === "unavailable") {
+    return (
+      <InlinePanel>
+        The AI helpers plugin is off, so there is nothing to set up here. Turn
+        it on in Settings &gt; Plugins &gt; AI helpers to use a key later.
+      </InlinePanel>
+    );
+  }
+  const selectProvider = (id: AiKeyProviderId) =>
+    onDraftChange({ ...draft, provider: id });
+  return (
+    <div className="flex flex-col gap-3">
+      <SetupOptionGroup label="AI helpers">
+        <SetupOptionRow
+          icon="AiBrain01"
+          title="Provider"
+          description="Your coding agents keep their own sign-in. This key is only for titles, commit messages and voice input."
+          footer={
+            <div
+              role="radiogroup"
+              aria-label="AI provider"
+              className="flex flex-wrap gap-1.5 border-t border-border-hairline px-3 py-2.5"
+            >
+              {AI_KEY_PROVIDERS.map((entry) => (
+                <Button
+                  key={entry.id}
+                  type="button"
+                  size="sm"
+                  variant={entry.id === draft.provider ? "default" : "outline"}
+                  role="radio"
+                  aria-checked={entry.id === draft.provider}
+                  onClick={() => selectProvider(entry.id)}
+                >
+                  {entry.label}
+                </Button>
+              ))}
+            </div>
+          }
+        />
+        <SetupOptionRow
+          icon="Lock"
+          title={`${provider?.label ?? "Provider"} API key`}
+          description={
+            status.kind === "ready" && status.keySaved
+              ? `A key is already saved${status.savedProvider === null ? "" : ` for ${status.savedProvider}`}. Paste a new one to replace it, or continue to keep it.`
+              : "Optional. Skip this and add a key later in Settings > Plugins > AI helpers."
+          }
+          footer={
+            <div className="flex flex-col gap-2 border-t border-border-hairline px-3 py-2.5">
+              <Input
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={`${provider?.label ?? "Provider"} API key`}
+                placeholder={provider?.keyPlaceholder}
+                value={draft.apiKey}
+                onChange={(event) =>
+                  onDraftChange({ ...draft, apiKey: event.target.value })
+                }
+              />
+              {draft.provider === "openai-compatible" ? (
+                <Input
+                  type="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-label="Base URL"
+                  placeholder="Base URL, e.g. http://localhost:11434/v1"
+                  value={draft.baseUrl}
+                  onChange={(event) =>
+                    onDraftChange({ ...draft, baseUrl: event.target.value })
+                  }
+                />
+              ) : null}
+            </div>
+          }
+        />
+      </SetupOptionGroup>
+      {status.kind === "error" ? (
+        <p role="alert" className="text-sm text-destructive-text">
+          {status.message}
+        </p>
       ) : null}
     </div>
   );

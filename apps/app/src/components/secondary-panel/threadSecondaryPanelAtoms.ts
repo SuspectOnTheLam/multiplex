@@ -7,6 +7,7 @@ import {
   createLocalStorageSyncStorage,
 } from "@/lib/browser-storage";
 import { hasThreadId } from "@/lib/thread-id";
+import { BRAND } from "@bb/config/brand";
 
 export const threadSecondaryPanelResizingAtom = atom(false);
 
@@ -16,7 +17,8 @@ type ThreadSecondaryPanelThreadId =
   | null
   | undefined;
 
-const DEFAULT_SECONDARY_PANEL_WIDTH_PERCENT = 50;
+const DEFAULT_SECONDARY_PANEL_WIDTH_PERCENT =
+  BRAND.layout.sidePanelDefaultWidthPercent;
 
 function parseSecondaryPanelWidthPercent(storedValue: string | null) {
   if (storedValue === null) return null;

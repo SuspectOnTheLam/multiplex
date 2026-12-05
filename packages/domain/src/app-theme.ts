@@ -24,8 +24,8 @@ interface BuiltInThemeMeta {
 export const builtInThemes: readonly BuiltInThemeMeta[] = [
   {
     id: "default",
-    name: "Default",
-    description: `The standard ${BRAND.productName} look`,
+    name: `${BRAND.upstream.productName} Default`,
+    description: `${BRAND.upstream.productName}'s original neutral look`,
   },
   { id: "nord", name: "Nord", description: "Cool, muted arctic blues" },
   {

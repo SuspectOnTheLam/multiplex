@@ -21,7 +21,7 @@ import {
 import { loadBundledMarketplace } from "../../../src/services/plugin-catalog/bundled-marketplace.js";
 import {
   accountPoolDefaultEnabled,
-  BUNDLED_PLUGINS,
+  BB_OFFICIAL_BUNDLED_PLUGINS,
 } from "../../../src/services/plugins/builtin-registry.js";
 
 const run = promisify(execFile);
@@ -92,20 +92,20 @@ describe("bb-official marketplace generator", () => {
           "utf8",
         ),
       ),
-      BUNDLED_PLUGINS,
+      BB_OFFICIAL_BUNDLED_PLUGINS,
     );
 
     expect(catalog.name).toBe(BUNDLED_MARKETPLACE_NAME);
     expect(catalog.displayName).toBe("BB Official");
     expect(catalog.categories).toEqual(PLUGIN_CATALOG_CATEGORIES);
-    expect(catalog.plugins).toHaveLength(BUNDLED_PLUGINS.length);
+    expect(catalog.plugins).toHaveLength(BB_OFFICIAL_BUNDLED_PLUGINS.length);
     expect(catalog.collections).toEqual([
       {
         id: "bb-official",
         displayName: "BB Official",
         pluginIds: bbOfficialShelfOrder(
           catalog.plugins.map((entry) => {
-            const plugin = BUNDLED_PLUGINS.find(
+            const plugin = BB_OFFICIAL_BUNDLED_PLUGINS.find(
               (candidate) => candidate.pluginId === entry.id,
             );
             return {
@@ -124,7 +124,7 @@ describe("bb-official marketplace generator", () => {
         ),
       },
     ]);
-    for (const plugin of BUNDLED_PLUGINS) {
+    for (const plugin of BB_OFFICIAL_BUNDLED_PLUGINS) {
       const entry = catalog.plugins.find(
         (candidate) =>
           isBundledMarketplaceEntry(candidate) &&

@@ -13,13 +13,19 @@ import type {
 import { OFFICIAL_PLUGIN_MARKETPLACE } from "@/lib/official-plugins";
 import { BRAND } from "@bb/config/brand";
 
-export type OnboardingStepId = "agent" | "projects" | "plugins" | "devices";
+export type OnboardingStepId =
+  | "agent"
+  | "ai"
+  | "projects"
+  | "plugins"
+  | "devices";
 
 export const ONBOARDING_STEPS: readonly {
   id: OnboardingStepId;
   label: string;
 }[] = [
   { id: "agent", label: "Agent" },
+  { id: "ai", label: "AI key" },
   { id: "projects", label: "Projects" },
   { id: "plugins", label: "Plugins" },
   { id: "devices", label: "Devices" },
@@ -37,6 +43,62 @@ export const ONBOARDING_PLUGIN_ENTRY_IDS: readonly string[] = [
 ];
 
 export const CONNECT_PLUGIN_ID = "connect";
+
+export const AI_HELPERS_PLUGIN_ID = "bb-ai";
+
+export type AiKeyProviderId =
+  | "openai"
+  | "anthropic"
+  | "openrouter"
+  | "openai-compatible";
+
+export const AI_KEY_PROVIDERS: readonly {
+  id: AiKeyProviderId;
+  label: string;
+  keyPlaceholder: string;
+}[] = [
+  { id: "openai", label: "OpenAI", keyPlaceholder: "sk-…" },
+  { id: "anthropic", label: "Anthropic", keyPlaceholder: "sk-ant-…" },
+  { id: "openrouter", label: "OpenRouter", keyPlaceholder: "sk-or-…" },
+  {
+    id: "openai-compatible",
+    label: "OpenAI-compatible",
+    keyPlaceholder: "Optional for local servers",
+  },
+];
+
+export function isAiKeyProviderId(value: unknown): value is AiKeyProviderId {
+  return AI_KEY_PROVIDERS.some((provider) => provider.id === value);
+}
+
+export interface AiKeyDraft {
+  provider: AiKeyProviderId;
+  apiKey: string;
+  baseUrl: string;
+}
+
+export function aiKeySettingsUpdate(
+  draft: AiKeyDraft,
+): Record<string, string> | null {
+  const apiKey = draft.apiKey.trim();
+  const baseUrl = draft.baseUrl.trim();
+  const usesBaseUrl = draft.provider === "openai-compatible";
+  if (apiKey.length === 0 && !(usesBaseUrl && baseUrl.length > 0)) {
+    return null;
+  }
+  return {
+    provider: draft.provider,
+    ...(apiKey.length === 0 ? {} : { apiKey }),
+    ...(usesBaseUrl && baseUrl.length > 0 ? { baseUrl } : {}),
+  };
+}
+
+export const TELEMETRY_HOST = new URL(BRAND.telemetryUrl).host;
+
+export const TELEMETRY_NOTICE = {
+  label: "Share anonymous usage data",
+  description: `${BRAND.productName} sends anonymous usage data, such as app starts, setup progress and feature use, to ${TELEMETRY_HOST}. Change this anytime in Settings > General > Privacy & diagnostics.`,
+} as const;
 
 export interface TerminalConnectFlow {
   input: string;
@@ -73,6 +135,11 @@ export const STEP_COPY: Readonly<Record<OnboardingStepId, StepCopy>> = {
   agent: {
     title: "Connect a coding agent",
     description: `Agents run on your machine. ${BRAND.productName} needs one installed and signed in.`,
+    primaryLabel: "Continue",
+  },
+  ai: {
+    title: "Bring your own AI key",
+    description: `${BRAND.productName} writes thread titles and commit messages and transcribes voice input with your own provider key. Requests go straight from this computer to the provider and are billed to your account.`,
     primaryLabel: "Continue",
   },
   projects: {

@@ -40,6 +40,7 @@ import { brandingAssetHash } from "../plugins/app-bundle.js";
 import {
   builtinPluginSource,
   listBundledPluginRegistrations,
+  MULTIPLEX_PLUGINS,
   type BundledPluginRegistration,
 } from "../plugins/builtin-registry.js";
 import {
@@ -192,6 +193,14 @@ export function createPluginCatalogService(deps: {
 }): PluginCatalogService {
   const bundledPlugins =
     deps.bundledPlugins ?? listBundledPluginRegistrations();
+  const multiplexPluginIds = new Set(
+    MULTIPLEX_PLUGINS.map((plugin) => plugin.pluginId),
+  );
+  const shippedMultiplexPlugins = new Map(
+    bundledPlugins
+      .filter((plugin) => multiplexPluginIds.has(plugin.pluginId))
+      .map((plugin) => [plugin.pluginId, plugin]),
+  );
   const curatedManifestUrls = curatedMarketplaceManifestUrls(
     deps.marketplaceUrl,
   );
@@ -343,9 +352,33 @@ export function createPluginCatalogService(deps: {
     return row;
   }
 
+  function withShippedMultiplexPlugins(
+    marketplaceName: string,
+    catalog: MarketplaceManifest,
+  ): MarketplaceManifest {
+    if (
+      marketplaceName !== MULTIPLEX_MARKETPLACE_NAME ||
+      catalog.schemaVersion !== 2
+    ) {
+      return catalog;
+    }
+    return {
+      ...catalog,
+      plugins: catalog.plugins.map((entry) => {
+        const shipped = shippedMultiplexPlugins.get(entry.id);
+        return shipped === undefined
+          ? entry
+          : { ...entry, source: { bundled: { plugin: shipped.name } } };
+      }),
+    };
+  }
+
   function catalogOf(row: PluginMarketplaceRow): MarketplaceManifest | null {
     try {
-      return parseStoredMarketplaceManifest(row, deps.warn);
+      return withShippedMultiplexPlugins(
+        row.name,
+        parseStoredMarketplaceManifest(row, deps.warn),
+      );
     } catch (error) {
       deps.warn?.(marketplaceErrorMessage(error));
       return null;
@@ -630,13 +663,21 @@ export function createPluginCatalogService(deps: {
     );
   }
 
-  function rejectBundledIdCollisions(catalog: MarketplaceManifest): {
+  function rejectBundledIdCollisions(
+    marketplaceName: string,
+    catalog: MarketplaceManifest,
+  ): {
     catalog: MarketplaceManifest;
     error: string | null;
   } {
     const bundledIds = new Set(bundledPlugins.map((plugin) => plugin.pluginId));
-    const colliding = catalog.plugins.filter((entry) =>
-      bundledIds.has(entry.id),
+    const colliding = catalog.plugins.filter(
+      (entry) =>
+        bundledIds.has(entry.id) &&
+        !(
+          marketplaceName === MULTIPLEX_MARKETPLACE_NAME &&
+          shippedMultiplexPlugins.has(entry.id)
+        ),
     );
     if (colliding.length === 0) return { catalog, error: null };
     const ids = colliding.map((entry) => entry.id).join(", ");
@@ -712,7 +753,10 @@ export function createPluginCatalogService(deps: {
           `invalid marketplace manifest: expected name "${row.name}", got ${JSON.stringify(materialized.catalog.name)}`,
         );
       }
-      const rejection = rejectBundledIdCollisions(materialized.catalog);
+      const rejection = rejectBundledIdCollisions(
+        row.name,
+        materialized.catalog,
+      );
       const catalog = rejection.catalog;
       const nextReservedCollections = isReservedMarketplace(row.name)
         ? buildReservedCollectionIndex(new Map([[row.name, catalog]]))
@@ -1086,8 +1130,13 @@ export function createPluginCatalogService(deps: {
           hash: row.contentHash,
         };
       }
-      if (marketplace !== BUNDLED_MARKETPLACE_NAME) return undefined;
-      const catalog = catalogOf(requireRow(BUNDLED_MARKETPLACE_NAME));
+      if (
+        marketplace !== BUNDLED_MARKETPLACE_NAME &&
+        marketplace !== MULTIPLEX_MARKETPLACE_NAME
+      ) {
+        return undefined;
+      }
+      const catalog = catalogOf(requireRow(marketplace));
       const entry = catalog?.plugins.find((candidate) =>
         entryMatchesSelector(candidate, entryId),
       );

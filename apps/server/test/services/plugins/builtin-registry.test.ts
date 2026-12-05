@@ -32,6 +32,8 @@ const UNPREFIXED_BUNDLED_PLUGIN_IDS = [
   "keep-awake",
   "memory",
   "monaco-editor",
+  "mx-theme",
+  "mx-workspace",
   "navigation",
   "pdf-preview",
   "plugin-api-docs",

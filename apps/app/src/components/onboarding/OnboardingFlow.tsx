@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from "react";
 import {
+  useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -46,7 +47,13 @@ import {
   usePluginCatalogSearch,
   type PluginCatalogSearchEntry,
 } from "@/hooks/queries/plugin-catalog-queries";
-import { usePluginList } from "@/hooks/queries/plugin-settings-queries";
+import {
+  updatePluginSettings,
+  usePluginList,
+  usePluginSettingsView,
+} from "@/hooks/queries/plugin-settings-queries";
+import { applyPluginSettingsView } from "@/hooks/cache-owners/plugin-cache-owner";
+import { useUpdateGeneralSettings } from "@/hooks/mutations/settings-mutations";
 import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
 import { terminalOutputTailQueryKey } from "@/hooks/queries/query-keys";
 import {
@@ -79,6 +86,9 @@ import {
   AgentSignInInstruction,
   AgentSignInPanel,
   AgentStep,
+  AiKeyStep,
+  TelemetryNotice,
+  type AiKeyStepStatus,
   DevicesStep,
   OnboardingLayout,
   OnboardingPluginCard,
@@ -90,6 +100,11 @@ import {
   type OnboardingRepo,
 } from "./OnboardingViews";
 import {
+  AI_HELPERS_PLUGIN_ID,
+  AI_KEY_PROVIDERS,
+  aiKeySettingsUpdate,
+  isAiKeyProviderId,
+  type AiKeyDraft,
   CONNECT_PLUGIN_ID,
   ONBOARDING_PLUGIN_MARKETPLACE,
   ONBOARDING_STEPS,
@@ -675,6 +690,7 @@ function AgentStepContainer({
       {...STEP_COPY.agent}
       primaryDisabled={statesLoading && !statesLoad.timedOut}
       onPrimary={onContinue}
+      footer={<TelemetryNoticeContainer />}
     >
       <ImportBbOnboardingOffer />
       <AgentStep
@@ -692,6 +708,124 @@ function AgentStepContainer({
             return;
           }
           recheck(failedAgentProviderIds(rows, checks));
+        }}
+      />
+    </OnboardingLayout>
+  );
+}
+
+function TelemetryNoticeContainer() {
+  const settings = useSystemConfig().data?.generalSettings;
+  const updateSettings = useUpdateGeneralSettings();
+  if (settings === undefined) return null;
+  const pending = updateSettings.isPending
+    ? updateSettings.variables.telemetryEnabled
+    : undefined;
+  return (
+    <TelemetryNotice
+      enabled={pending ?? settings.telemetryEnabled}
+      disabled={updateSettings.isPending}
+      onEnabledChange={(enabled) =>
+        updateSettings.mutate({ telemetryEnabled: enabled })
+      }
+    />
+  );
+}
+
+function AiStepContainer({
+  chrome,
+  onBack,
+  onContinue,
+  onSkip,
+}: {
+  chrome: StepChrome;
+  onBack: () => void;
+  onContinue: () => void;
+  onSkip: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const pluginListQuery = usePluginList({ enabled: true });
+  const plugin = pluginListQuery.data?.plugins.find(
+    (entry) => entry.id === AI_HELPERS_PLUGIN_ID,
+  );
+  const available = plugin?.enabled === true;
+  const settingsQuery = usePluginSettingsView(AI_HELPERS_PLUGIN_ID, {
+    enabled: available,
+  });
+  const values = settingsQuery.data?.values;
+  const storedProvider = values?.provider;
+  const storedKey = values?.apiKey;
+  const keySaved =
+    typeof storedKey === "object" &&
+    storedKey !== null &&
+    "set" in storedKey &&
+    storedKey.set === true;
+  const [draft, setDraft] = useState<AiKeyDraft | null>(null);
+  const shown: AiKeyDraft = draft ?? {
+    provider: isAiKeyProviderId(storedProvider) ? storedProvider : "openai",
+    apiKey: "",
+    baseUrl: "",
+  };
+  const save = useMutation({
+    mutationFn: (update: Record<string, string>) =>
+      updatePluginSettings(fetch, AI_HELPERS_PLUGIN_ID, update),
+    onSuccess: (view) => {
+      applyPluginSettingsView({
+        queryClient,
+        pluginId: AI_HELPERS_PLUGIN_ID,
+        view,
+      });
+      onContinue();
+    },
+  });
+  const update = aiKeySettingsUpdate(shown);
+  const status: AiKeyStepStatus =
+    pluginListQuery.isPending || (available && settingsQuery.isPending)
+      ? { kind: "loading" }
+      : !available
+        ? { kind: "unavailable" }
+        : save.isError
+          ? {
+              kind: "error",
+              message:
+                save.error instanceof Error
+                  ? `Couldn't save the key: ${save.error.message}`
+                  : "Couldn't save the key. Try again.",
+            }
+          : {
+              kind: "ready",
+              keySaved,
+              savedProvider: keySaved
+                ? (AI_KEY_PROVIDERS.find((entry) => entry.id === storedProvider)
+                    ?.label ?? null)
+                : null,
+            };
+  const copy = STEP_COPY.ai;
+  return (
+    <OnboardingLayout
+      {...chrome}
+      step="ai"
+      title={copy.title}
+      description={copy.description}
+      primaryLabel={update === null ? copy.primaryLabel : "Save and continue"}
+      primaryBusy={save.isPending}
+      primaryDisabled={status.kind === "loading"}
+      onPrimary={() => {
+        if (update !== null && available) {
+          save.mutate(update);
+          return;
+        }
+        if (keySaved) onContinue();
+        else onSkip();
+      }}
+      onBack={onBack}
+    >
+      <AiKeyStep
+        draft={shown}
+        status={status}
+        onDraftChange={(next) => {
+          save.reset();
+          setDraft(next);
         }}
       />
     </OnboardingLayout>
@@ -1368,6 +1502,15 @@ export function OnboardingFlow({
           onContinue={advance(
             hasReadyAgent(agentStates) ? "completed" : "skipped",
           )}
+        />
+      );
+    case "ai":
+      return (
+        <AiStepContainer
+          chrome={chrome}
+          onBack={goTo(-1)}
+          onContinue={advance("completed")}
+          onSkip={advance("skipped")}
         />
       );
     case "projects":

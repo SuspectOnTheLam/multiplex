@@ -3,5 +3,38 @@
   "name": "multiplex-official",
   "displayName": "Multiplex Official",
   "description": "Plugins published by the Multiplex team.",
-  "plugins": []
+  "plugins": [
+    {
+      "id": "mx-theme",
+      "displayName": "Multiplex theme",
+      "description": "Multiplex's default colours: soft brown-grey surfaces, dark text-coloured buttons and thin dividers, in light and dark.",
+      "icon": "Palette",
+      "category": "themes-and-appearance",
+      "tags": ["theme"],
+      "author": { "name": "Multiplex", "url": "https://multiplex.build" },
+      "source": {
+        "git": {
+          "url": "https://github.com/SuspectOnTheLam/multiplex.git",
+          "subdir": "plugins/mx-theme",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "mx-workspace",
+      "displayName": "Workspaces",
+      "description": "Projects and their workspaces in the sidebar, one row per worktree with its status, branch, pull request and line changes; chat tabs, Run, and a workspace inspector with changes, run output, setup and ports.",
+      "icon": "FolderGit",
+      "category": "thread-management",
+      "tags": ["layout", "sidebar", "worktrees"],
+      "author": { "name": "Multiplex", "url": "https://multiplex.build" },
+      "source": {
+        "git": {
+          "url": "https://github.com/SuspectOnTheLam/multiplex.git",
+          "subdir": "plugins/mx-workspace",
+          "ref": "main"
+        }
+      }
+    }
+  ]
 }

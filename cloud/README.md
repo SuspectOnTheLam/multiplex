@@ -25,7 +25,7 @@ skeleton.
 | GET | `/.well-known/jwks.json` | public |
 | GET | `/v1/models` | public (cacheable, ETag) |
 | POST | `/api/telemetry/v1/batch` | public; bb telemetry wire format v1 → Analytics Engine `multiplex_telemetry` (binding `TELEMETRY`); 202, no IPs stored, 30 batches/min per install id (`TELEMETRY_RATE_LIMITER`) |
-| GET | `/marketplace/v2/multiplex-official.json` | public (ETag); R2 `marketplace/v2/multiplex-official.json`, else the repo snapshot `catalog/multiplex-official.json` (empty) |
+| GET | `/marketplace/v2/multiplex-official.json` | public (ETag); R2 `marketplace/v2/multiplex-official.json`, else the repo snapshot `catalog/multiplex-official.json` (the bundled `mx-*` plugins) |
 | GET | `/api/desktop/v1/releases/download/:tag/:file` | public; bb's desktop feed shape (`desktop-latest`/`desktop-nightly`; `desktop-version*.json`, `latest*.yml`); R2 `desktop/releases/<tag>/<file>`, else a "no update" feed (version 0.0.0) |
 | GET | `/v1/auth/desktop/start?challenge&state&device` | public → 302 GitHub |
 | GET | `/v1/auth/github/callback` | public → 302 `multiplex://auth/callback?code&state` |

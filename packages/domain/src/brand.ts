@@ -20,6 +20,12 @@ export const BRAND = {
   websiteUrl: WEBSITE_URL,
   docsUrl: `${WEBSITE_URL}/docs`,
   repositoryUrl: "https://github.com/SuspectOnTheLam/multiplex",
+  defaultThemeId: "plugin:mx-theme:multiplex",
+  bundledPluginIds: ["mx-theme", "mx-workspace"],
+  layout: {
+    sidebarDefaultWidth: 260,
+    sidePanelDefaultWidthPercent: 32,
+  },
   upstream: {
     productName: "bb",
     cliName: "bb",

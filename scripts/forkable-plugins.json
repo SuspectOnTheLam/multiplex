@@ -24,6 +24,8 @@
     "plugins/mcp",
     "plugins/memory",
     "plugins/monaco-editor",
+    "plugins/mx-theme",
+    "plugins/mx-workspace",
     "plugins/navigation",
     "plugins/pdf-preview",
     "plugins/plugin-api-docs",

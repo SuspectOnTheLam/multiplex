@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { BRAND } from "@bb/config/brand";
 import {
   parseUiPreferenceValue,
   type UiPreferenceKey,
@@ -15,6 +16,10 @@ import {
 } from "@/lib/ui-preferences/synced-preference-atom";
 
 export const AUTOMATIC_REPLACEMENT_PROVIDER = "__automatic__";
+
+const BRAND_BUNDLED_PLUGIN_IDS: ReadonlySet<string> = new Set(
+  BRAND.bundledPluginIds,
+);
 
 export const BUILT_IN_REPLACEMENT_PROVIDER = "__builtin__";
 
@@ -58,7 +63,11 @@ export const NO_AUTOMATIC_RULE: ExclusiveRule = {
 export function findAutomaticReplacement<
   Slot extends ReplacementProviderIdentity,
 >(slots: readonly Slot[], bbPluginIds: ReadonlySet<string>): Slot | undefined {
-  return slots.find((slot) => !bbPluginIds.has(slot.pluginId)) ?? slots[0];
+  return (
+    slots.find((slot) => !bbPluginIds.has(slot.pluginId)) ??
+    slots.find((slot) => !BRAND_BUNDLED_PLUGIN_IDS.has(slot.pluginId)) ??
+    slots[0]
+  );
 }
 
 export function findPinnedReplacement<Slot extends ReplacementProviderIdentity>(

@@ -90,6 +90,8 @@ import {
 } from "./services/machines/server-access.js";
 import { createConnectHold } from "./services/server-move/connect-hold.js";
 import { applyStagedBbImportAtBoot } from "./services/multiplex/import-bb.js";
+import { selectDefaultThemeForNewInstall } from "./services/multiplex/default-theme.js";
+import { selectWorkspaceLayoutDefault } from "./services/multiplex/default-layout.js";
 import { isServerMoveFrozen } from "./services/server-move/freeze-state.js";
 import { reconcileServerMoveRunAtBoot } from "./services/server-move/reconcile.js";
 import {
@@ -162,6 +164,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     logger,
   });
   let diagnosticsEnabled = () => false;
+  const databaseExisted = existsSync(serverConfig.databasePath);
   const db = initDb(serverConfig.databasePath, {
     slowQueryThresholdMs: () => (diagnosticsEnabled() ? 25 : 100),
     slowQueryDiagnosticsEnabled: () => diagnosticsEnabled(),
@@ -173,6 +176,8 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     dataDir: serverConfig.BB_DATA_DIR,
     logger,
   });
+  selectDefaultThemeForNewInstall({ db, databaseExisted });
+  selectWorkspaceLayoutDefault({ db, databaseExisted });
   const serverImport = await applyServerImportAtBoot({
     dataDir: serverConfig.BB_DATA_DIR,
     db,

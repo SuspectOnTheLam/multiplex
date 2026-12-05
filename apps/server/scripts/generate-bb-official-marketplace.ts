@@ -18,7 +18,7 @@ import {
   BUNDLED_MARKETPLACE_GENERATED_DIRECTORY,
   BUNDLED_MARKETPLACE_NAME,
 } from "../src/services/plugin-catalog/bundled-marketplace-paths.js";
-import { BUNDLED_PLUGINS } from "../src/services/plugins/builtin-registry.js";
+import { BB_OFFICIAL_BUNDLED_PLUGINS } from "../src/services/plugins/builtin-registry.js";
 
 const run = promisify(execFile);
 
@@ -350,7 +350,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     repositoryRoot,
     catalogFieldsPath: path.join(repositoryRoot, "plugins", "bb-official.json"),
     outputPath,
-    plugins: BUNDLED_PLUGINS,
+    plugins: BB_OFFICIAL_BUNDLED_PLUGINS,
     warn: (message) => process.stderr.write(`warning: ${message}\n`),
   });
 }

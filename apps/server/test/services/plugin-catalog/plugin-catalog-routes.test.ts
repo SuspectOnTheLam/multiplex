@@ -10,9 +10,11 @@ import { createPluginInstallJobs } from "../../../src/services/plugins/plugin-in
 import { createPluginCatalogService } from "../../../src/services/plugin-catalog/plugin-catalog-service.js";
 import { refreshCuratedMarketplace } from "../../helpers/plugin-catalog.js";
 import { BUNDLED_CURATED_MARKETPLACE } from "../../../src/services/plugin-catalog/curated-marketplace.js";
+import { BUNDLED_MULTIPLEX_MARKETPLACE } from "../../../src/services/plugin-catalog/multiplex-marketplace.js";
 import {
   BUILTIN_PLUGINS,
   BUNDLED_PLUGINS,
+  MULTIPLEX_PLUGINS,
   OFFICIAL_PLUGINS,
 } from "../../../src/services/plugins/builtin-registry.js";
 
@@ -75,7 +77,7 @@ describe("plugin catalog routes", () => {
     await expect(status.json()).resolves.toMatchObject({
       catalog: {
         pluginCount: BUNDLED_PLUGINS.length + SEED_ENTRY_COUNT,
-        includedPluginCount: BUILTIN_PLUGINS.length,
+        includedPluginCount: BUILTIN_PLUGINS.length + MULTIPLEX_PLUGINS.length,
         optionalPluginCount: OFFICIAL_PLUGINS.length + SEED_ENTRY_COUNT,
       },
     });
@@ -254,7 +256,11 @@ describe("plugin catalog routes", () => {
         marketplaces: [
           { name: "bb-official", official: true, sourceKind: "path" },
           { name: "bb-community" },
-          { name: "multiplex-official", official: true, entryCount: 0 },
+          {
+            name: "multiplex-official",
+            official: true,
+            entryCount: BUNDLED_MULTIPLEX_MARKETPLACE.plugins.length,
+          },
           { name: "acme-plugins" },
         ],
       });

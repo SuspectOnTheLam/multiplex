@@ -53,6 +53,30 @@ describe("resolveExclusive", () => {
     expect(resolve({ claimants: [] })).toEqual({ kind: "builtin" });
   });
 
+  it("ranks Multiplex's own bundled claimants after bb's under Automatic, so an Automatic pick keeps bb's choice", () => {
+    const multiplex = slot("mx-workspace", "workspaces");
+    const bundled = new Set(["mx-workspace", "thread-list"]);
+    expect(
+      resolve({ claimants: [multiplex, BUNDLED], bbPluginIds: bundled }),
+    ).toMatchObject({ kind: "plugin", registration: BUNDLED });
+    expect(
+      resolve({
+        claimants: [multiplex, BUNDLED, COMMUNITY],
+        bbPluginIds: bundled,
+      }),
+    ).toMatchObject({ kind: "plugin", registration: COMMUNITY });
+    expect(
+      resolve({ claimants: [multiplex], bbPluginIds: bundled }),
+    ).toMatchObject({ kind: "plugin", registration: multiplex });
+    expect(
+      resolve({
+        claimants: [multiplex, BUNDLED],
+        bbPluginIds: bundled,
+        pick: replacementProviderKey(multiplex),
+      }),
+    ).toMatchObject({ kind: "plugin", registration: multiplex });
+  });
+
   it("uses a present pick, including a bundled claimant, through the same path", () => {
     expect(resolve({ pick: replacementProviderKey(BUNDLED) })).toMatchObject({
       registration: BUNDLED,

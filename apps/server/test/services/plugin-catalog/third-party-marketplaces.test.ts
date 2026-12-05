@@ -21,6 +21,7 @@ import {
 import { createMigratedConnection } from "@bb/db/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createPluginCatalogService } from "../../../src/services/plugin-catalog/plugin-catalog-service.js";
+import { BUNDLED_MULTIPLEX_MARKETPLACE } from "../../../src/services/plugin-catalog/multiplex-marketplace.js";
 import { refreshCuratedMarketplace } from "../../helpers/plugin-catalog.js";
 import type { MarketplaceFetch } from "../../../src/services/plugin-catalog/marketplace-http.js";
 import type { PluginService } from "../../../src/services/plugins/plugin-service.js";
@@ -29,6 +30,9 @@ const run = promisify(execFile);
 
 const OFFICIAL_URL = "https://marketplace.test/marketplace/v1/marketplace.json";
 const ACME_URL = "https://acme.test/marketplace.json";
+const SHIPPED_MULTIPLEX_IDS = BUNDLED_MULTIPLEX_MARKETPLACE.plugins.map(
+  (entry) => entry.id,
+);
 
 const VALID_SVG = Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M0 0h16v16H0z"/></svg>',
@@ -930,7 +934,7 @@ describe("third-party marketplaces", () => {
     ]);
   });
 
-  it("ships an empty-safe multiplex-official catalog and refreshes it", async () => {
+  it("ships the multiplex-official snapshot, keeps it when a refresh fails, and refreshes it", async () => {
     const multiplexUrl =
       "https://api.multiplex.build/marketplace/v2/multiplex-official.json";
     let multiplexDocument: unknown = null;
@@ -955,14 +959,14 @@ describe("third-party marketplaces", () => {
       canDisable: true,
       sourceKind: "https",
       source: multiplexUrl,
-      entryCount: 0,
+      entryCount: SHIPPED_MULTIPLEX_IDS.length,
       lastError: null,
     });
     expect(
-      (await catalog.search("")).filter(
-        (result) => result.marketplace === "multiplex-official",
-      ),
-    ).toEqual([]);
+      (await catalog.search(""))
+        .filter((result) => result.marketplace === "multiplex-official")
+        .map((result) => result.entryId),
+    ).toEqual(SHIPPED_MULTIPLEX_IDS);
 
     const [missing] = await catalog.refreshMarketplaces({
       name: "multiplex-official",
@@ -970,14 +974,14 @@ describe("third-party marketplaces", () => {
     });
     expect(missing).toMatchObject({ ok: false });
     expect(missing?.marketplace).toMatchObject({
-      entryCount: 0,
+      entryCount: SHIPPED_MULTIPLEX_IDS.length,
       lastAttemptAt: 1_000,
     });
     expect(
-      (await catalog.search("")).filter(
-        (result) => result.marketplace === "multiplex-official",
-      ),
-    ).toEqual([]);
+      (await catalog.search(""))
+        .filter((result) => result.marketplace === "multiplex-official")
+        .map((result) => result.entryId),
+    ).toEqual(SHIPPED_MULTIPLEX_IDS);
 
     multiplexDocument = {
       schemaVersion: 2,
@@ -1499,7 +1503,7 @@ describe("third-party marketplaces", () => {
     });
     expect(marketplaces[2]).toMatchObject({
       name: "multiplex-official",
-      entryCount: 0,
+      entryCount: SHIPPED_MULTIPLEX_IDS.length,
     });
     expect(marketplaces[3]).toMatchObject({
       name: "acme-plugins",
@@ -1509,6 +1513,7 @@ describe("third-party marketplaces", () => {
     const searched = await catalog.search("");
     expect(searched.map((result) => result.entryId)).toEqual([
       "official-notes",
+      ...SHIPPED_MULTIPLEX_IDS,
       "notes",
     ]);
   });
@@ -1537,10 +1542,18 @@ describe("third-party marketplaces", () => {
       ]),
     ).toEqual([
       ["bb-community", "Interface", "official-notes"],
+      ...results
+        .filter((result) => result.marketplace === "multiplex-official")
+        .map((result) => [
+          "multiplex-official",
+          result.category,
+          result.entryId,
+        ]),
       ["acme-plugins", "Git Tools", "notes"],
       ["acme-plugins", "Git Tools", "zebra"],
     ]);
-    expect(results[1]).toMatchObject({
+    const acmeNotes = results.find((result) => result.entryId === "notes");
+    expect(acmeNotes).toMatchObject({
       official: false,
       marketplaceDisplayName: "Acme Plugins",
       author: { name: "Acme", url: "https://github.com/acme" },

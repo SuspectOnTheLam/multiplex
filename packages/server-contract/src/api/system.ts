@@ -228,6 +228,7 @@ export type TestAiServiceResponse = z.infer<typeof testAiServiceResponseSchema>;
 
 const onboardingStepTelemetrySchema = z.enum([
   "agent",
+  "ai",
   "projects",
   "plugins",
   "devices",

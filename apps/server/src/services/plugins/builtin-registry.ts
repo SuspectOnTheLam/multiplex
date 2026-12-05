@@ -313,9 +313,30 @@ export const OFFICIAL_PLUGINS = [
   autoInstall: false,
 }));
 
-export const BUNDLED_PLUGINS: readonly BundledPluginDefinition[] = [
+export const MULTIPLEX_PLUGINS = [
+  {
+    name: "mx-theme",
+    pluginId: "mx-theme",
+    defaultEnabled: true,
+  },
+  {
+    name: "mx-workspace",
+    pluginId: "mx-workspace",
+    defaultEnabled: true,
+  },
+].map((plugin): BundledPluginDefinition => ({
+  ...plugin,
+  autoInstall: true,
+}));
+
+export const BB_OFFICIAL_BUNDLED_PLUGINS: readonly BundledPluginDefinition[] = [
   ...BUILTIN_PLUGINS,
   ...OFFICIAL_PLUGINS,
+];
+
+export const BUNDLED_PLUGINS: readonly BundledPluginDefinition[] = [
+  ...BB_OFFICIAL_BUNDLED_PLUGINS,
+  ...MULTIPLEX_PLUGINS,
 ];
 
 export interface RetiredBundledPlugin {

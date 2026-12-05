@@ -10,7 +10,11 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { isPluginOwnedIconPath, pluginPackageJsonSchema } from "@bb/domain";
+import {
+  isCodeThemeFilePath,
+  isPluginOwnedIconPath,
+  pluginPackageJsonSchema,
+} from "@bb/domain";
 import { buildPluginApp } from "./build-plugin-app.js";
 import { buildPluginServer } from "./build-plugin-server.js";
 import { buildPluginHost } from "./build-plugin-host.js";
@@ -90,11 +94,19 @@ export async function copyPluginRuntime(args: {
   const declaredIcons = Object.values(
     packageJson.bb.branding.experimental_icons ?? {},
   );
+  const themeAssets = (packageJson.bb.themes ?? []).flatMap((theme) => [
+    theme.css,
+    ...[theme.codeTheme?.dark, theme.codeTheme?.light].filter(
+      (entry): entry is string =>
+        entry !== undefined && isCodeThemeFilePath(entry),
+    ),
+  ]);
   for (const asset of [
     compactIcon,
     logo?.light,
     logo?.dark,
     ...declaredIcons,
+    ...themeAssets,
   ]) {
     if (asset === undefined) continue;
     const sourcePath = path.resolve(args.sourceRoot, asset);
@@ -104,9 +116,7 @@ export async function copyPluginRuntime(args: {
         !sourcePath.startsWith(args.sourceRoot + path.sep)) ||
       (targetPath !== targetDir && !targetPath.startsWith(targetDir + path.sep))
     ) {
-      throw new Error(
-        `manifest branding asset escapes plugin directory: ${asset}`,
-      );
+      throw new Error(`manifest asset escapes plugin directory: ${asset}`);
     }
     await mkdir(path.dirname(targetPath), { recursive: true });
     await cp(sourcePath, targetPath);

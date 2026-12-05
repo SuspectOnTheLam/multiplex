@@ -38,6 +38,8 @@
     "bb-plugin-bb--skills": "workspace:*",
     "bb-plugin-navigation": "workspace:*",
     "bb-plugin-monaco-editor": "workspace:*",
+    "bb-plugin-mx-theme": "workspace:*",
+    "bb-plugin-mx-workspace": "workspace:*",
     "bb-plugin-pdf-preview": "workspace:*",
     "bb-plugin-plugin-api-docs": "workspace:*",
     "bb-plugin-plugin-api-tester": "workspace:*",
