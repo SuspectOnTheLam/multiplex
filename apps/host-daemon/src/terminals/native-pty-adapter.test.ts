@@ -400,7 +400,7 @@ describeParity("native PTY adapter parity with node-pty", () => {
         "stty -a",
         "ls /dev/fd",
         "exec 3</dev/tty && echo has-ctty",
-        '[ "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" ] && echo group-leader',
+        `perl -e 'print "group-leader\\n" if getpgrp() == getppid()'`,
         "trap",
       ].join("; "),
     });

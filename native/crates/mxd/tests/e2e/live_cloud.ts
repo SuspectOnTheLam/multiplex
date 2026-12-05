@@ -21,6 +21,7 @@
  *   bun crates/mxd/tests/e2e/live_cloud.ts
  * Env: MX_DAEMON_BIN, MX_AGENT_PATH (as for the Python scenarios).
  */
+import { killProcessGroup } from "../../../../../packages/process-utils/src/process-group.ts";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createHash, randomBytes, webcrypto } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync } from "node:fs";
@@ -78,7 +79,7 @@ async function startWorker(): Promise<void> {
   w.stdout!.on("data", (b) => out.write(b));
   w.stderr!.on("data", (b) => out.write(b));
   children.push(w);
-  process.on("exit", () => { try { process.kill(-w.pid!, "SIGKILL"); } catch {} });
+  process.on("exit", () => killProcessGroup({ child: w, signal: "SIGKILL" }));
   await until("worker health", async () => {
     try { return (await fetch(`${API}/v1/health`)).ok; } catch { return false; }
   }, 90_000, 500);
