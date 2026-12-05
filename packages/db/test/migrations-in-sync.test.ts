@@ -1,12 +1,12 @@
 import { execFile } from "node:child_process";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -34,7 +34,9 @@ afterEach(() => {
 
 describe("drizzle migrations", () => {
   it("match src/schema.ts, so generating produces nothing new", async () => {
-    workDir = mkdtempSync(join(tmpdir(), "bb-db-migrations-"));
+    const scratchRoot = join(packageRoot, "node_modules", ".cache");
+    mkdirSync(scratchRoot, { recursive: true });
+    workDir = mkdtempSync(join(scratchRoot, "bb-db-migrations-"));
     const out = join(workDir, "drizzle");
     cpSync(join(packageRoot, "drizzle"), out, { recursive: true });
     const before = listFiles(out);
