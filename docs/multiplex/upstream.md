@@ -34,6 +34,26 @@ Multiplex:
   runs plugins-2 and packages-other at concurrency 2 (bb's sizing before #6981), the Windows dependency
   image save may take 10 minutes, the plugin SDK npm version guard runs only in `get-bb/bb`, and two slow
   tests have longer timeouts (`plugins/git/vitest.config.ts` 30 s, the bb-guide SDK typecheck example 30 s).
+- Slow-runner adjustments from the 2026-12-05 merge (PR #2; that run also missed the Windows dependency
+  image, so dependencies sat on C: instead of the dev drive and the Windows plugins-2 shard took 7m18s
+  against 5m on `main`):
+  - `plugins/bb-harness/src/pictures.test.ts`: the "preparing a picture for a model" tests encode
+    multi-megapixel pictures in JavaScript (2-6 s each on ubuntu-24.04) and get 30 s.
+  - `plugins/git/host/workspace-status-cache.test.ts` "keeps renamed files compact when comparing squash
+    patches": the squash check has a fixed 1 s budget per refresh (`SQUASH_MERGE_TIMEOUT_MS`, no knob)
+    and work is cached only per finished git step. When one step (diffing the two 600,000-line files)
+    takes over 1 s on a loaded Windows runner, every refresh aborts at the same step and the test sees
+    `squashMergeCheckComplete: false` (reproduced on macOS by setting the budget to 40 ms). The test
+    checks the patch byte budget, so it holds `setTimeout` with fake timers while reading, as
+    upstream's "cancels an over-budget squash command" test does; that test still covers the time
+    budget. Not the fork: `plugins/git` and its dependencies are identical to `main`, and the Windows
+    test jobs do not build `@multiplex/native`, so `withNativeGitReads` falls back to bb's `runGit`.
+  - `packages/bb-app/scripts/smoke-boot.mjs`: the data-dir cleanup waits like `smoke-tarball.mjs`
+    (`rm` with `maxRetries: 20`, `retryDelay: 250`, about 50 s) instead of a flat 5 s. Provider
+    maintenance bridges run probes and provider CLIs in `<data dir>/provider-maintenance-workspace`;
+    one started after `taskkill /T`'s snapshot of the tree (or, on macOS, a provider CLI in its own
+    process group) outlives the forced stop until it exits by itself, and Windows refuses to remove a
+    directory that is a process's working directory (`EBUSY`).
 - The `Provider Model Listing` job runs only when the repository variable `MX_PROVIDER_PROBE` is `true`
   (it needs a `CLAUDE_CODE_OAUTH_TOKEN` secret).
 - bb's operations workflows stay in the tree unchanged (bb's own tests read some of them) but are
@@ -387,6 +407,12 @@ name is protocol); its provider icon is still `icons/bb.svg`. Its generated SDK 
 (`src/generated/sdk-catalog.snapshot.json`, `skills/bb-sdk/references/system.md`) includes our optional
 `aliasPath` on the CLI-command results: after a merge that changes `@bb/sdk` or the server contract, run
 `pnpm --filter bb-plugin-bb--harness generate:sdk` (its `sdk-catalog.test.ts` fails until you do).
+
+Query-cost coverage: upstream's `@bb/db#check:query-costs` now requires a case for every exported
+query function, so `packages/db/scripts/query-costs/settings-maintenance-cases.ts` has one for our
+`forgetServerIdInDatabaseFile` (it stages a scratch copy of the history's `app_settings_values` table,
+with a server id, as the file Import from bb would hand it). CI timing fixes in upstream tests and
+scripts are listed under "CI on GitHub-hosted runners".
 
 Other new upstream strings swept: `apps/server/src/services/threads/{lifecycle/machine,lifecycle/run,child-thread-notifications,dispatch-attempt,thread-create,thread-runtime-config}.ts`,
 `apps/server/src/services/plugins/plugin-list-plan.ts`, `packages/thread-view/src/parse-operation-message.ts`

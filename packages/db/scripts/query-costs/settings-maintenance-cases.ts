@@ -1,8 +1,13 @@
 import { defaultAppSettings, type ThreadEventType } from "@bb/domain";
+import Database from "better-sqlite3";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import {
   deletePluginRecommendationId,
   forgetPluginProviders,
+  forgetServerIdInDatabaseFile,
   getAiServiceSelections,
   getAppKeybindingOverrides,
   getAppSettings,
@@ -108,13 +113,14 @@ import {
   replaceStoredUiPreference,
 } from "../../src/data/ui-preferences.js";
 import {
+  appSettingsValues,
   events,
   maintenanceScanCursors,
   threadPruningCursors,
 } from "../../src/schema.js";
 import type { DbConnection } from "../../src/connection.js";
 import type { HistoryFixture, HistoryTurn } from "../../src/history-fixture.js";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, getTableName } from "drizzle-orm";
 import { registerCostGroup, type QueryCostCase } from "./case.js";
 import {
   BUSIEST_PLUGIN_ID,
@@ -297,6 +303,46 @@ function positionImageMigrationBefore(db: DbConnection, eventId: string): void {
     lastEventId: previous.id,
   });
 }
+let importedDatabaseDirectory: string | null = null;
+
+function stageImportedDatabaseCopy(db: DbConnection): string {
+  if (importedDatabaseDirectory === null) {
+    const directory = mkdtempSync(join(tmpdir(), "bb-query-costs-import-"));
+    process.once("exit", () => {
+      rmSync(directory, { recursive: true, force: true });
+    });
+    importedDatabaseDirectory = directory;
+  }
+  const path = join(importedDatabaseDirectory, "bb.db");
+  rmSync(path, { force: true });
+  getOrCreateServerId(db);
+  const tableName = getTableName(appSettingsValues);
+  const createTable = db.$client
+    .prepare<[string], string>(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
+    )
+    .pluck()
+    .get(tableName);
+  if (createTable === undefined) {
+    throw new Error(`Expected the ${tableName} table`);
+  }
+  const rows = db.select().from(appSettingsValues).all();
+  const copy = new Database(path);
+  try {
+    copy.exec(createTable);
+    const insert = copy.prepare<[string, string, number]>(
+      `INSERT INTO "${tableName}" (key, value, updated_at) VALUES (?, ?, ?)`,
+    );
+    copy.transaction(() => {
+      for (const row of rows) insert.run(row.key, row.value, row.updatedAt);
+    })();
+  } finally {
+    copy.close();
+  }
+  return path;
+}
+
+let importedDatabasePath = "";
 let storedCatalog: StoredProviderModelCatalog | null = null;
 
 const SETTINGS_CASES: readonly Case[] = [
@@ -374,6 +420,13 @@ const SETTINGS_CASES: readonly Case[] = [
   {
     name: `${APP_SETTINGS}#getOrCreateServerId`,
     run: (db) => getOrCreateServerId(db),
+  },
+  {
+    name: `${APP_SETTINGS}#forgetServerIdInDatabaseFile`,
+    prepare: (db) => {
+      importedDatabasePath = stageImportedDatabaseCopy(db);
+    },
+    run: () => forgetServerIdInDatabaseFile(importedDatabasePath),
   },
   {
     name: `${APP_SETTINGS}#setServerAccessOrigins`,

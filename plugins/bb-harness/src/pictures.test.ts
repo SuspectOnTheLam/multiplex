@@ -111,7 +111,7 @@ function webp(width: number, height: number): Uint8Array {
   return bytes;
 }
 
-describe("preparing a picture for a model", () => {
+describe("preparing a picture for a model", { timeout: 30_000 }, () => {
   it("reads what a picture is from its first bytes", () => {
     const shot = screenshot(40, 30);
     expect(imageHeader(shot)).toEqual({

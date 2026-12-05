@@ -137,17 +137,12 @@ async function stopProcessTree(child) {
 }
 
 async function removeDirectory(directory) {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    try {
-      await rm(directory, { force: true, recursive: true });
-      return;
-    } catch (error) {
-      if (attempt === 19) {
-        throw error;
-      }
-      await delay(250);
-    }
-  }
+  await rm(directory, {
+    force: true,
+    maxRetries: 20,
+    recursive: true,
+    retryDelay: 250,
+  });
 }
 
 const dataDir = await mkdtemp(join(tmpdir(), "bb-app-boot-smoke-"));
