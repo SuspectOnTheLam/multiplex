@@ -21,6 +21,7 @@ import { testThread } from "../testing/thread.js";
 import { moreMenuLabel, splitNavigationItems } from "./model.js";
 import {
   GIT_WORKTREE_PROVIDER_ID,
+  NEW_WORKSPACE_COMMAND_ID,
   pickNewWorkspaceProject,
   resetNewWorkspaceRequestForTest,
   resolveWorktreeOffer,
@@ -63,8 +64,19 @@ const NEW_THREAD = item(
   "__bb__/new-thread",
   "New thread",
   { kind: "new-thread" },
-  { shortcut: { label: "⌘N", ariaKeyShortcuts: "Meta+N" } },
+  { shortcut: { label: "⇧⌘O", ariaKeyShortcuts: "Meta+Shift+O" } },
 );
+
+const COMMAND_SHORTCUTS = {
+  [NEW_WORKSPACE_COMMAND_ID]: { label: "⌘N", ariaKeyshortcuts: "Meta+N" },
+};
+
+const newWorkspaceCommand = app.commands.find(
+  (command) => command.id === NEW_WORKSPACE_COMMAND_ID,
+);
+if (newWorkspaceCommand === undefined) {
+  throw new Error("New workspace command not registered");
+}
 const SEARCH = item(
   "__bb__/search-threads",
   "Search threads",
@@ -111,6 +123,7 @@ describe("workspace navigation", () => {
         items: [NEW_THREAD, SEARCH, PLUGINS, SKILLS, DOCS],
         activeItemId: null,
       },
+      experimental_commandShortcuts: COMMAND_SHORTCUTS,
     });
     const rows = [
       ...screen
@@ -123,6 +136,7 @@ describe("workspace navigation", () => {
     expect(newWorkspace.getAttribute("aria-label")).toBeNull();
     expect(newWorkspace.getAttribute("aria-keyshortcuts")).toBe("Meta+N");
     expect(newWorkspace.textContent).toContain("⌘N");
+    expect(newWorkspace.textContent).not.toContain("⇧⌘O");
     expect(
       screen
         .getByRole("button", { name: "Search" })
@@ -433,6 +447,40 @@ describe("New workspace", () => {
       { timeout: 3_000 },
     );
     expect(listings).toBe(3);
+  });
+
+  it("runs the same way from its keyboard command as from the row", async () => {
+    const context = { threadId: null, projectId: null };
+    expect(newWorkspaceCommand.isAvailable?.(context as never)).toBe(false);
+    const view = renderSlot(navigation, props, {
+      sidebarNavigation: { items: [NEW_THREAD, SEARCH] },
+      sidebarThreads: { status: "ready", threads: THREADS, projects: PROJECTS },
+      composer: { scope: { kind: "new-thread", projectId: "docs" } },
+      sdk: worktreeProviders("available"),
+      experimental_commandShortcuts: COMMAND_SHORTCUTS,
+    });
+    expect(newWorkspaceCommand.isAvailable?.(context as never)).toBe(true);
+    const composed: unknown[] = [];
+    await act(async () => {
+      await newWorkspaceCommand.run({
+        ...context,
+        navigate: { toCompose: (options: unknown) => composed.push(options) },
+      } as never);
+    });
+    expect(composed).toEqual([{ projectId: "docs", focusPrompt: true }]);
+    await waitFor(() =>
+      expect(view.inspection.composer.selections).toEqual([
+        {
+          environment: {
+            type: "provider",
+            environmentProviderId: GIT_WORKTREE_PROVIDER_ID,
+            inputs: null,
+          },
+        },
+      ]),
+    );
+    cleanup();
+    expect(newWorkspaceCommand.isAvailable?.(context as never)).toBe(false);
   });
 
   it("falls back to bb's New thread when there is no project yet", () => {

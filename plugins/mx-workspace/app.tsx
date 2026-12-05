@@ -22,6 +22,11 @@ import {
 import { useLastActiveThreads } from "./app/sidebar/prefs.js";
 import { WorkspacePanel } from "./app/inspector/WorkspacePanel.js";
 import { WorkspaceNavigation } from "./app/navigation/WorkspaceNavigation.js";
+import {
+  NEW_WORKSPACE_COMMAND_ID,
+  newWorkspaceCommandAvailable,
+  runNewWorkspaceCommand,
+} from "./app/navigation/new-workspace.js";
 import { useWorkspaceLayout } from "./app/layout/preferences.js";
 import { WORKSPACE_TAB_REFERENCE } from "./app/inspector/tab.js";
 import { runSetupScript, runWorkspaceScript } from "./app/scripts/run.js";
@@ -212,6 +217,15 @@ export default definePluginApp((app) => {
     layout: "flush",
     component: WorkspaceInspectorTab,
     useVisible: useWorkspaceTabVisible,
+  });
+  app.commands.register({
+    id: NEW_WORKSPACE_COMMAND_ID,
+    title: "New workspace",
+    defaultShortcut: { key: "n", mod: true },
+    isAvailable: () => newWorkspaceCommandAvailable(),
+    run(context) {
+      runNewWorkspaceCommand(context.navigate, context.projectId);
+    },
   });
   app.commands.register({
     id: "inspector",

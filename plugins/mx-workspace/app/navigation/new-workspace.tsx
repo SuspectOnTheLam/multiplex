@@ -11,6 +11,8 @@ import {
 
 export const GIT_WORKTREE_PROVIDER_ID = "git-worktree";
 
+export const NEW_WORKSPACE_COMMAND_ID = "new-workspace";
+
 const PRESELECT_TIMEOUT_MS = 15_000;
 
 export function pickNewWorkspaceProject(args: {
@@ -66,6 +68,7 @@ function getPending(): PreselectRequest | null {
 
 export function resetNewWorkspaceRequestForTest(): void {
   setPending(null);
+  source = null;
 }
 
 export function openNewWorkspace(
@@ -78,6 +81,41 @@ export function openNewWorkspace(
     claimed: false,
   });
   navigate.toCompose({ projectId, focusPrompt: true });
+}
+
+export interface NewWorkspaceSource {
+  currentProjectId: string | null;
+  threads: readonly PluginSidebarThread[];
+  projects: readonly PluginSidebarProject[];
+}
+
+let source: NewWorkspaceSource | null = null;
+
+export function setNewWorkspaceSource(next: NewWorkspaceSource | null): void {
+  source = next;
+}
+
+export function newWorkspaceCommandAvailable(): boolean {
+  return source !== null;
+}
+
+export function runNewWorkspaceCommand(
+  navigate: Pick<BbNavigate, "toCompose">,
+  contextProjectId: string | null,
+): void {
+  const projectId =
+    source === null
+      ? null
+      : pickNewWorkspaceProject({
+          currentProjectId: source.currentProjectId ?? contextProjectId,
+          threads: source.threads,
+          projects: source.projects,
+        });
+  if (projectId === null) {
+    navigate.toCompose({ focusPrompt: true });
+    return;
+  }
+  openNewWorkspace(navigate, projectId);
 }
 
 export function useOpenNewWorkspace(): (projectId: string) => void {

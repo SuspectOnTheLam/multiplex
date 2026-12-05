@@ -1,6 +1,7 @@
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, type MouseEvent, type ReactNode } from "react";
 import {
   experimental_SidebarNavigationIcon as SidebarNavigationIcon,
+  experimental_useCommandShortcut as useCommandShortcut,
   experimental_usePluginId as usePluginId,
   experimental_useSidebarNavigation,
   experimental_useSidebarThreads as useSidebarThreads,
@@ -27,7 +28,9 @@ import { openNewChatEnvironmentId } from "../new-chat/route.js";
 import { moreMenuLabel, splitNavigationItems } from "./model.js";
 import {
   NewWorkspacePreselect,
+  NEW_WORKSPACE_COMMAND_ID,
   pickNewWorkspaceProject,
+  setNewWorkspaceSource,
   useOpenNewWorkspace,
 } from "./new-workspace.js";
 
@@ -42,18 +45,24 @@ function opensInNewView(event: MouseEvent): boolean {
   return event.metaKey || event.ctrlKey;
 }
 
+interface RowShortcut {
+  label: string;
+  ariaKeyShortcuts: string;
+}
+
 function NavigationRow({
   icon,
   label,
   item,
+  shortcut = item?.shortcut ?? null,
   onActivate,
 }: {
   icon: ReactNode;
   label: string;
   item: ExperimentalSidebarNavigationItem | null;
+  shortcut?: RowShortcut | null;
   onActivate(event: MouseEvent): void;
 }) {
-  const shortcut = item?.shortcut ?? null;
   return (
     <button
       type="button"
@@ -159,6 +168,18 @@ export function WorkspaceNavigation(
       : (threads.find(
           (thread) => thread.environment?.id === untitledEnvironmentId,
         )?.projectId ?? null));
+  const commandShortcut = useCommandShortcut(NEW_WORKSPACE_COMMAND_ID);
+  const newWorkspaceShortcut =
+    commandShortcut === null
+      ? null
+      : {
+          label: commandShortcut.label,
+          ariaKeyShortcuts: commandShortcut.ariaKeyshortcuts,
+        };
+  useEffect(() => {
+    setNewWorkspaceSource({ currentProjectId, threads, projects });
+  }, [currentProjectId, threads, projects]);
+  useEffect(() => () => setNewWorkspaceSource(null), []);
   const startNewWorkspace = (
     item: ExperimentalSidebarNavigationItem,
     event: MouseEvent,
@@ -195,6 +216,7 @@ export function WorkspaceNavigation(
           <NavigationRow
             label="New workspace"
             item={newWorkspace}
+            shortcut={newWorkspaceShortcut}
             icon={<SidebarNavigationIcon icon={newWorkspace.icon} />}
             onActivate={(event) => startNewWorkspace(newWorkspace, event)}
           />

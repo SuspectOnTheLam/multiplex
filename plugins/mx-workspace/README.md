@@ -24,9 +24,10 @@ The top of the sidebar has three plain rows, then a hairline:
   starts a new workspace. bb checks whether worktrees are available the first
   time a project is listed and answers "not checked yet" until then, so for a
   project added a moment ago the plugin asks again (for up to 15 seconds)
-  until bb has an answer; a choice you make in the meantime is kept. With no project yet it opens bb's screen as is. bb's
-  New thread shortcut (shown on the row) still opens bb's screen with the
-  project bb remembered;
+  until bb has an answer; a choice you make in the meantime is kept. With no project yet it opens bb's screen as is. The row's
+  shortcut (Mod+N by default, rebindable in Keyboard settings as "New
+  workspace") does the same as clicking it; bb's own New thread shortcut is
+  left as it is and is not shown on the row;
 - **Search** opens bb's chat search (its shortcut, shown on the row);
 - **More** lists everything else bb's navigation offers (Plugins, Skills,
   Automations, Marketplace and plugin pages), plus **Customize navigation**.
@@ -91,9 +92,9 @@ buttons. The strip uses the sidebar tone and, with the Multiplex theme, is
   when you switch chats or the window or side panel changes size. Tabs
   scrolled out of view leave a fade at that edge of the row, and the mouse
   wheel scrolls the row. When the strip runs short of room (a narrow window
-  with the inspector open), the workspace name narrows first, then
-  **Changes** drops its counts and shows only its icon, and finally the
-  workspace name is left to screen readers;
+  with the inspector open), the workspace name narrows first (down to
+  6rem), then **Changes** drops its counts and shows only its icon, then the
+  tabs narrow, and finally the workspace name is left to screen readers;
 - **+** opens an **Untitled** tab: a new-chat page for the same workspace
   with bb's composer and a button per chat that adds its transcript to the
   prompt. Sending creates the chat in the same worktree;

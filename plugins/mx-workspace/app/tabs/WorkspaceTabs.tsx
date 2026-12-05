@@ -411,9 +411,10 @@ function useStripFit(args: {
       }
       const available = availableWidth(strip, variant);
       const tabsNeed = TAB_ROW_MIN_PX + NEW_CHAT_PX;
+      const tabsWant = Math.max(row.scrollWidth, TAB_ROW_MIN_PX) + NEW_CHAT_PX;
       if (
         available <= 0 ||
-        available >= LEADING_MIN_PX + tabsNeed + trailingWidth.current.full
+        available >= LEADING_MIN_PX + tabsWant + trailingWidth.current.full
       ) {
         return "full";
       }
@@ -538,8 +539,12 @@ export function TabStrip({
         {leading === undefined ? null : (
           <div
             className={cn(
-              "flex min-w-0 shrink items-center overflow-hidden",
-              fit === "tight" ? "sr-only" : compact ? "pr-0" : "pr-2",
+              "flex items-center overflow-hidden",
+              fit === "tight"
+                ? "sr-only"
+                : compact
+                  ? "min-w-24 shrink-[1000] pr-0"
+                  : "min-w-0 shrink-[1000] pr-2",
             )}
           >
             {leading}
