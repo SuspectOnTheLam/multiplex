@@ -99,7 +99,12 @@ describe("registrations", () => {
       mod: true,
       alt: true,
     });
-    expect([...commands.keys()].sort()).toEqual(["inspector", "new-workspace", "run", "setup"]);
+    expect([...commands.keys()].sort()).toEqual([
+      "inspector",
+      "new-workspace",
+      "run",
+      "setup",
+    ]);
     expect(
       app.experimentalSidebarNavigations.map((entry) => [
         entry.id,

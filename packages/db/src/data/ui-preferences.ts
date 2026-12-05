@@ -42,6 +42,16 @@ export function getStoredUiPreferenceDefault(
     .get()?.valueJson;
 }
 
+export function insertStoredUiPreferenceDefaultIfMissing(
+  db: DbConnection,
+  args: { key: string; valueJson: string },
+): void {
+  db.insert(uiPreferenceDefaults)
+    .values({ key: args.key, valueJson: args.valueJson })
+    .onConflictDoNothing()
+    .run();
+}
+
 function upsertStoredUiPreference(
   db: DbQueryConnection,
   args: { key: string; revision: number; valueJson: string },

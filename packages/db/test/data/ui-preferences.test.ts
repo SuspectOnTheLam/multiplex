@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  getStoredUiPreferenceDefault,
+  insertStoredUiPreferenceDefaultIfMissing,
   listStoredUiPreferences,
   overwriteStoredUiPreference,
   replaceStoredUiPreference,
@@ -16,6 +18,14 @@ describe("ui preferences data", () => {
 
   afterEach(() => {
     db.$client.close();
+  });
+
+  it("stores a default once and keeps the first value", () => {
+    const key = "sidebar.threadListProvider";
+    expect(getStoredUiPreferenceDefault(db, key)).toBeUndefined();
+    insertStoredUiPreferenceDefaultIfMissing(db, { key, valueJson: '"a"' });
+    insertStoredUiPreferenceDefaultIfMissing(db, { key, valueJson: '"b"' });
+    expect(getStoredUiPreferenceDefault(db, key)).toBe('"a"');
   });
 
   it("creates a row at revision 1 only when the expected revision is 0", () => {

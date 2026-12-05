@@ -165,7 +165,7 @@ Returns: `{ installedPath: string | null; onPath: boolean; shadowedBy: { path: s
     operation: "add_machine" | "disable" | "enable" | "finish" | "import" | "install" | "load" | "remote_access" | "scan" | "update";
     outcome: "failed" | "started" | "succeeded";
     resource_id?: string;
-    step: "agent" | "devices" | "plugins" | "projects";
+    step: "agent" | "ai" | "devices" | "plugins" | "projects";
     succeeded_count?: number;
     timed_out?: boolean;
     unreadable_count?: number;
@@ -214,39 +214,39 @@ Returns: `{ installedPath: string | null; onPath: boolean; shadowedBy: { path: s
   name: "onboarding_step_reached";
   properties: {
     entry: "first_run" | "replay";
-    step: "agent" | "devices" | "plugins" | "projects";
+    step: "agent" | "ai" | "devices" | "plugins" | "projects";
   };
 } | {
   name: "onboarding_step_completed";
   properties: {
     entry: "first_run" | "replay";
-    step: "agent" | "devices" | "plugins" | "projects";
+    step: "agent" | "ai" | "devices" | "plugins" | "projects";
   };
 } | {
   name: "onboarding_step_skipped";
   properties: {
     entry: "first_run" | "replay";
-    step: "agent" | "devices" | "plugins" | "projects";
+    step: "agent" | "ai" | "devices" | "plugins" | "projects";
   };
 } | {
   name: "onboarding_finished";
   properties: {
     entry: "first_run" | "replay";
-    last_step: "agent" | "devices" | "plugins" | "projects";
+    last_step: "agent" | "ai" | "devices" | "plugins" | "projects";
     outcome: "completed" | "skipped";
   };
 } | {
   name: "onboarding_left";
   properties: {
     entry: "first_run" | "replay";
-    step: "agent" | "devices" | "plugins" | "projects";
+    step: "agent" | "ai" | "devices" | "plugins" | "projects";
   };
 } | {
   name: "onboarding_error";
   properties: {
     entry: "first_run" | "replay";
     kind: "render" | "uncaught" | "unhandled_rejection";
-    step: "agent" | "devices" | "plugins" | "projects";
+    step: "agent" | "ai" | "devices" | "plugins" | "projects";
   };
 } | {
   name: "release_notes_opened";

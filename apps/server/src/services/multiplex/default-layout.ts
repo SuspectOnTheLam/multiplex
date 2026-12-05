@@ -1,7 +1,7 @@
 import {
   getStoredUiPreferenceDefault,
+  insertStoredUiPreferenceDefaultIfMissing,
   listInstalledPlugins,
-  uiPreferenceDefaults,
   type DbConnection,
 } from "@bb/db";
 
@@ -26,10 +26,10 @@ export function chooseWorkspaceLayoutDefault(args: {
 }
 
 function storeDefault(db: DbConnection, key: string, value: string): void {
-  db.insert(uiPreferenceDefaults)
-    .values({ key, valueJson: JSON.stringify(value) })
-    .onConflictDoNothing()
-    .run();
+  insertStoredUiPreferenceDefaultIfMissing(db, {
+    key,
+    valueJson: JSON.stringify(value),
+  });
 }
 
 export function selectNavigationLayoutDefault(args: {

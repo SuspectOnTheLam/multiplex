@@ -107,6 +107,7 @@ import {
 import { THREAD_PRUNING_ADVANCE_WORK_BUDGET_MS } from "../../src/data/thread-pruning.js";
 import {
   getStoredUiPreferenceDefault,
+  insertStoredUiPreferenceDefaultIfMissing,
   listStoredUiPreferenceDefaults,
   listStoredUiPreferences,
   overwriteStoredUiPreference,
@@ -551,6 +552,14 @@ const SETTINGS_CASES: readonly Case[] = [
   {
     name: `${UI_PREFERENCES}#getStoredUiPreferenceDefault`,
     run: (db) => getStoredUiPreferenceDefault(db, UI_PREFERENCE_KEYS[0]),
+  },
+  {
+    name: `${UI_PREFERENCES}#insertStoredUiPreferenceDefaultIfMissing`,
+    run: (db) =>
+      insertStoredUiPreferenceDefaultIfMissing(db, {
+        key: UI_PREFERENCE_KEYS[0],
+        valueJson: JSON.stringify("unchanged"),
+      }),
   },
   {
     name: `${UI_PREFERENCES}#replaceStoredUiPreference`,
