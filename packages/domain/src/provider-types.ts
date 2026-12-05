@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { activeTurnDisplaySchema } from "./active-turn-display.js";
 import { completedTurnDisplaySchema } from "./completed-turn-display.js";
 import {
   permissionModeSchema,
@@ -135,7 +136,9 @@ export const providerInfoSchema = z.object({
   capabilities: providerCapabilitiesSchema,
   composerActions: z.array(providerComposerActionSchema),
   completedTurnDisplay: completedTurnDisplaySchema,
+  activeTurnDisplay: activeTurnDisplaySchema.optional(),
   available: z.boolean(),
+  placement: z.enum(["host", "server"]).optional(),
   strings: providerStringsSchema.optional(),
   serviceTiers: z.array(providerOptionDescriptorSchema).optional(),
   reasoningLevels: z.array(providerOptionDescriptorSchema).optional(),

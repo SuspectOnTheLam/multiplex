@@ -1190,6 +1190,10 @@ const EXPERIMENT_DEFINITIONS: Record<
     description:
       "Select threads in the sidebar and choose Reply to N threads to send one follow-up to all of them from a single composer. Threads that are working queue it or take it now, following your follow-up setting.",
   },
+  bbHarness: {
+    label: `${BRAND.productName} harness`,
+    description: `An agent that runs inside the ${BRAND.productName} server and reaches your machines through its tools, so a thread needs no project and no machine to start. Adds ${BRAND.productName} harness to the model picker; sign in to a model provider under Settings → Plugins → ${BRAND.productName} harness. While this is off, ${BRAND.productName} harness threads can be read but not continued.`,
+  },
   serverMove: {
     label: "Server move",
     description: `Move the ${BRAND.productName} server to another machine from Settings → Machines, and export or import server data with ${BRAND.cliName} server.`,
@@ -1337,7 +1341,7 @@ export function SettingsView() {
           <PluginDetailPaneView pluginId={pluginId} />
         ) : (
           <div className="flex min-h-0 flex-1 flex-col pt-4 md:pt-5">
-            <PluginsOverview mode="installed" />
+            <PluginsOverview />
           </div>
         )}
       </div>

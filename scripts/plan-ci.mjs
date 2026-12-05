@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { changedQueryFiles } from "./lib/pr-query-functions.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -23,6 +24,7 @@ const full = {
       mobile: matchesFilter("@bb/mobile", entry.filter),
     })),
   },
+  queryFunctions: true,
   foundation: true,
   packaging: true,
   providers: true,
@@ -82,13 +84,33 @@ function select() {
   if (values.full) return full;
   if (!values.base || !values.affected)
     throw new Error("Missing change evidence");
-  const paths = execFileSync(
+  const changed = execFileSync(
     "git",
     ["diff", "--name-only", "--no-renames", "-z", values.base, "HEAD", "--"],
     { encoding: "utf8", timeout: 30_000, maxBuffer: 16 * 1024 * 1024 },
   )
     .split("\0")
     .filter(Boolean);
+  const none = (reason) => ({
+    ...full,
+    tests: { include: [] },
+    "windows-tests": { include: [] },
+    foundation: false,
+    packaging: false,
+    providers: false,
+    forks: false,
+    buildNeeded: false,
+    staticNeeded: false,
+    appBuild: false,
+    sdkBuild: false,
+    renderInvariants: false,
+    reason,
+  });
+  const paths = changed.filter(
+    (path) => !/^(?:bb-box\/|\.github\/workflows\/bb-box\.yml$)/u.test(path),
+  );
+  if (changed.length > 0 && paths.length === 0)
+    return none("bb box only: checked by its own workflow");
   if (
     paths.length > 0 &&
     paths.every((path) =>
@@ -96,23 +118,8 @@ function select() {
         path,
       ),
     )
-  ) {
-    return {
-      ...full,
-      tests: { include: [] },
-      "windows-tests": { include: [] },
-      foundation: false,
-      packaging: false,
-      providers: false,
-      forks: false,
-      buildNeeded: false,
-      staticNeeded: false,
-      appBuild: false,
-      sdkBuild: false,
-      renderInvariants: false,
-      reason: "CI and contributor documentation only",
-    };
-  }
+  )
+    return none("CI and contributor documentation only");
   const known = /^(?:apps|packages|plugins|examples\/plugins|tests)\//u;
   if (paths.some((path) => !known.test(path))) return full;
   const result = JSON.parse(readFileSync(values.affected, "utf8"));
@@ -213,7 +220,10 @@ function select() {
 }
 
 try {
-  process.stdout.write(`${JSON.stringify(select())}\n`);
+  const selection = select();
+  const queryFunctions =
+    values.full || changedQueryFiles(values.base).length > 0;
+  process.stdout.write(`${JSON.stringify({ ...selection, queryFunctions })}\n`);
 } catch (error) {
   console.error(
     `Change selection unavailable; running full CI: ${error instanceof Error ? error.message : String(error)}`,

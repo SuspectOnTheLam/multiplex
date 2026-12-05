@@ -1,3 +1,4 @@
+import { isWindowsHostPath } from "@bb/domain";
 import { parseApplicationUrl } from "@bb/domain/application-url";
 import { openApplicationUrl } from "@/lib/application-url";
 import { useRecheckedLocalImageSrc } from "./markdown-local-image-recheck";
@@ -444,6 +445,7 @@ function areMarkdownLocalImageRoutingsEqual({
   if (previous === next) return true;
   if (previous === undefined || next === undefined) return false;
   return (
+    previous.imagesOnly === next.imagesOnly &&
     previous.resolveSrc === next.resolveSrc &&
     areMarkdownAbsoluteLocalFileLinkRoutingsEqual({
       next: next.absolutePaths,
@@ -563,14 +565,22 @@ function buildLocalAwareUrlTransform({
 
     if (
       (key === "src" || (key === "poster" && node.tagName === "video")) &&
-      localImageRouting !== undefined
+      localImageRouting !== undefined &&
+      (!localImageRouting.imagesOnly || node.tagName === "img")
     ) {
       const localImage = resolveMarkdownLocalFileTarget(
         value,
         localImageRouting.absolutePaths,
         localImageRouting.relativePaths,
       );
-      if (localImage !== null) {
+      if (
+        localImage !== null &&
+        !(
+          localImageRouting.absolutePaths.kind === "contained" &&
+          localImage.link.path.includes("\\") &&
+          !isWindowsHostPath(localImage.link.path)
+        )
+      ) {
         const src = localImageRouting.resolveSrc(
           localImage.link,
           localImage.sourceKind,
@@ -988,10 +998,7 @@ function MarkdownPre({ children }: MarkdownPreProps) {
 
 function MarkdownH1({ children, id }: MarkdownHeadingProps) {
   return (
-    <h1
-      id={id}
-      className="mb-2 mt-4 text-lg font-semibold text-foreground first:mt-0"
-    >
+    <h1 id={id} className="mb-2 mt-4 text-lg font-semibold first:mt-0">
       {children}
     </h1>
   );
@@ -999,10 +1006,7 @@ function MarkdownH1({ children, id }: MarkdownHeadingProps) {
 
 function MarkdownH2({ children, id }: MarkdownHeadingProps) {
   return (
-    <h2
-      id={id}
-      className="mb-2 mt-4 text-base font-semibold text-foreground first:mt-0"
-    >
+    <h2 id={id} className="mb-2 mt-4 text-base font-semibold first:mt-0">
       {children}
     </h2>
   );
@@ -1010,10 +1014,7 @@ function MarkdownH2({ children, id }: MarkdownHeadingProps) {
 
 function MarkdownH3({ children, id }: MarkdownHeadingProps) {
   return (
-    <h3
-      id={id}
-      className="mb-2 mt-3 text-sm font-semibold text-foreground first:mt-0"
-    >
+    <h3 id={id} className="mb-2 mt-3 text-sm font-semibold first:mt-0">
       {children}
     </h3>
   );
@@ -1021,10 +1022,7 @@ function MarkdownH3({ children, id }: MarkdownHeadingProps) {
 
 function MarkdownH4({ children, id }: MarkdownHeadingProps) {
   return (
-    <h4
-      id={id}
-      className="mb-1 mt-3 text-sm font-medium text-foreground first:mt-0"
-    >
+    <h4 id={id} className="mb-1 mt-3 text-sm font-medium first:mt-0">
       {children}
     </h4>
   );
@@ -1059,14 +1057,14 @@ function MarkdownParagraph({
   ...paragraphProps
 }: MarkdownParagraphProps) {
   return (
-    <p {...paragraphProps} className="mb-2 text-foreground last:mb-0">
+    <p {...paragraphProps} className="mb-2 last:mb-0">
       {children}
     </p>
   );
 }
 
 function MarkdownUnorderedList({ children }: MarkdownUnorderedListProps) {
-  return <ul className="mb-2 list-disc pl-5 text-foreground">{children}</ul>;
+  return <ul className="mb-2 list-disc pl-5">{children}</ul>;
 }
 
 function MarkdownOrderedList({
@@ -1090,18 +1088,14 @@ function MarkdownOrderedList({
       "calc(var(--spacing) * 5 + (var(--markdown-list-marker-digits) - 1) * 1ch)",
   };
   return (
-    <ol
-      {...orderedListProps}
-      className="mb-2 list-decimal pl-5 text-foreground"
-      style={style}
-    >
+    <ol {...orderedListProps} className="mb-2 list-decimal pl-5" style={style}>
       {children}
     </ol>
   );
 }
 
 function MarkdownListItem({ children }: MarkdownListItemProps) {
-  return <li className="mb-1 text-foreground">{children}</li>;
+  return <li className="mb-1">{children}</li>;
 }
 
 function MarkdownBlockquote({ children }: MarkdownBlockquoteProps) {

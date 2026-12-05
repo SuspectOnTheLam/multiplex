@@ -32,6 +32,7 @@ import {
   getTurnFinalOutput,
 } from "./thread-data.js";
 import { sliceUtf16Head } from "@bb/text-utils";
+import { BRAND } from "@bb/config/brand";
 
 export type ChildThreadNotificationSource = ParentSystemThreadMentionSource;
 
@@ -141,6 +142,8 @@ function childThreadInterruptionCauseText(
       return " because its host was removed";
     case "provider-turn-idle":
       return " because its provider turn went idle";
+    case "server-restarted":
+      return ` because the ${BRAND.productName} server restarted`;
     case "manual-stop":
       return "";
   }

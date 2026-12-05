@@ -5,7 +5,10 @@ changes as few upstream files as it can, so `upstream/main` merges stay small. T
 procedure for a merge, the list of upstream files we patch (the patch queue), where conflicts land,
 and how to re-run the compatibility checks.
 
-Fork point: bb `41ff00070` (2026-12-03). Work happens on `main` (before publication: branch `fork`).
+Fork point: bb `41ff00070` (2026-12-03). Last upstream merge: bb `2073deb79d` (2026-12-04, 72 commits,
+merged 2026-12-05 on `merge/upstream-20261205`). Work happens on `main` (before publication: branch
+`fork`). Since `fork` is archived, read `fork` as `main` in the commands below, and take the merge base
+with `git merge-base main upstream/main`.
 
 ## Remotes
 
@@ -36,8 +39,11 @@ Multiplex:
 - bb's operations workflows stay in the tree unchanged (bb's own tests read some of them) but are
   disabled in the repository settings with `gh workflow disable`: `deploy-*`, `publish-bb-app`,
   `marketplace-v2-live`, `telemetry-db-health`, `ci-health`, `ci-cache-maintenance`, `mobile-*`,
-  `approve-contributor`, `pr-gate`, `close-stale-prs`. A workflow upstream adds later is enabled by
-  default: check it after each merge and disable it if it deploys or publishes bb.
+  `approve-contributor`, `pr-gate`, `close-stale-prs`, and `bb-box` (arrived with the 2026-12-05
+  merge: bb box checks on Blacksmith runners plus a job that publishes the `bb-box-main` pre-release;
+  disable it once that merge is on `main`). A
+  workflow upstream adds later is enabled by default: check it after each merge and disable it if it
+  deploys or publishes bb.
 - `native.yml` (the add-on for five targets) and `native-fallback.yml` (the add-on's dependents with and
   without it on Linux and Windows) are Multiplex's own.
 
@@ -355,6 +361,37 @@ Hooks into upstream files (each keeps bb's code as the fallback; `MX_NATIVE=0` f
   prebuilds in `node_modules/@multiplex/native`); `@multiplex/native` added to the
   `package.json` of `apps/host-daemon`, `packages/host-watcher`, `packages/environment-provider-host`,
   `plugins/git`.
+
+**8f. Upstream merge 2026-12-05 (bb `2073deb79d`)**
+
+Upstream c1df1e32eb moved the Skills and Marketplace UI from `apps/app` into the bundled plugins
+`plugins/skills` (`bb--skills`) and `plugins/marketplace` (`bb--marketplace`); the browse-hero
+archetypes moved to `packages/client-core/src/prompt/plugin-create-templates.ts`. Both plugins depend on
+`@bb/domain` (they are not forkable), so they import `BRAND` from `"@bb/domain/brand"`, not
+`@bb/config/brand`. Branding re-applied there:
+- `plugins/skills/{SkillsBrowse,SkillsCollection,create-skill,edit-prompt,skill-taxonomy,skills-registry}.ts(x)`,
+  `package.json` (description), and the new `plugins/skills/product-logo.tsx` (ours: an inline-SVG
+  Multiplex mark, because the plugin bundle cannot import the app's `assets/multiplex-logo.svg`; it stands
+  in for `BbLogo` on app-owned skills).
+- `plugins/marketplace/{CatalogInstallDialog,CatalogPluginDetail,PluginCatalogInstallControl,plugins-collection-copy}.ts(x)`,
+  `browse-hero/BrowseHeroCarousel.tsx`, `package.json` (description). `BbLogo` on the bb-official shelf
+  and author avatar stays: it names stock bb's publisher.
+- `packages/client-core/src/prompt/plugin-create-templates.ts` (archetype hooks and briefs).
+
+New upstream plugin `plugins/bb-harness` (id `bb-harness`, experiment `bbHarness`): display name and
+description in `package.json` ("Multiplex harness"), `src/declaration.ts` (provider display name and
+sign-in hints), `src/ai-service.ts`, `src/models.ts` (`WHERE_TO_SIGN_IN`), `app.tsx` and
+`settings-section.tsx` (settings copy); the experiment label in `apps/app/src/views/SettingsView.tsx`.
+Its system prompt, tool descriptions and tool results are agent-facing and keep "bb" (the `bb` tool
+name is protocol); its provider icon is still `icons/bb.svg`. Its generated SDK catalog
+(`src/generated/sdk-catalog.snapshot.json`, `skills/bb-sdk/references/system.md`) includes our optional
+`aliasPath` on the CLI-command results: after a merge that changes `@bb/sdk` or the server contract, run
+`pnpm --filter bb-plugin-bb--harness generate:sdk` (its `sdk-catalog.test.ts` fails until you do).
+
+Other new upstream strings swept: `apps/server/src/services/threads/{lifecycle/machine,lifecycle/run,child-thread-notifications,dispatch-attempt,thread-create,thread-runtime-config}.ts`,
+`apps/server/src/services/plugins/plugin-list-plan.ts`, `packages/thread-view/src/parse-operation-message.ts`
+("the Multiplex server restarted" and similar). `apps/server/src/internal/events.ts`: the F2
+timeline-sequence hook now sits in upstream's new `ingestThreadEvents`.
 
 **9. Tests that assert the values above**
 - Updated expectations in `packages/config/test`, `packages/bb-app/test`, `apps/cli/src/__tests__`,

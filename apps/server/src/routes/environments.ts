@@ -136,6 +136,12 @@ export function registerEnvironmentRoutes(
     const environment = await createEnvironmentBeforeThread(deps, {
       projectId: payload.projectId,
       hostId: payload.hostId ?? null,
+      machine:
+        payload.machine === undefined
+          ? null
+          : payload.machine.type === "existing"
+            ? payload.machine
+            : { ...payload.machine, inputs: payload.machine.inputs ?? null },
       provider:
         payload.provider === undefined
           ? null

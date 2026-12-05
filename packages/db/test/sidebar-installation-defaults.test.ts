@@ -10,6 +10,7 @@ import {
 } from "../src/index.js";
 import {
   dropPluginEnabledFollowsDefaultColumn,
+  rewindPluginSourceInstalls,
   dropIdleLifecycleIndexes,
   rewindThreadPruningWork,
   dropMarketplaceSourceGitSubdirectoryColumn,
@@ -25,6 +26,7 @@ import {
   dropProjectFolderSchema,
   dropThreadSearchOrderIndex,
   rewindThreadFailureKindColumn,
+  rewindHostOwnerThreadColumn,
   rewindThreadPurgeStartedColumn,
   dropQueuedMessageSourcesAndCompactFirstColumns,
   dropThreadRunStateTables,
@@ -104,6 +106,7 @@ describe.each(["project", "thread", "preference"] as const)(
           db.$client.exec("DROP TABLE ui_preference_defaults");
           dropIdleLifecycleIndexes(db);
           rewindThreadPruningWork(db);
+          rewindPluginSourceInstalls(db);
           dropPluginEnabledFollowsDefaultColumn(db);
           dropQueuedMessageEditHeldUntilColumn(db);
           dropMarketplaceSourceGitSubdirectoryColumn(db);
@@ -122,6 +125,7 @@ describe.each(["project", "thread", "preference"] as const)(
           dropEnvironmentHoldColumns(db);
           dropThreadSearchOrderIndex(db);
           rewindThreadFailureKindColumn(db);
+          rewindHostOwnerThreadColumn(db);
           rewindThreadPurgeStartedColumn(db);
           dropQueuedMessageSourcesAndCompactFirstColumns(db);
           db.$client

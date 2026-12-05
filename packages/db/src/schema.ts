@@ -143,6 +143,7 @@ export const hosts = sqliteTable(
     connectMachineId: text("connect_machine_id"),
     machineProviderId: text("machine_provider_id"),
     launchKey: text("launch_key"),
+    ownerThreadId: text("owner_thread_id"),
     inputs: text("machine_inputs", { mode: "json" }).$type<JsonValue>(),
     attempt: integer("machine_attempt").notNull().default(0),
     pendingLog: text("pending_log").notNull().default(""),
@@ -190,6 +191,9 @@ export const hosts = sqliteTable(
     uniqueIndex("hosts_live_launch_key_idx")
       .on(table.launchKey)
       .where(sql`${table.destroyedAt} is null`),
+    index("hosts_owner_thread_idx")
+      .on(table.ownerThreadId)
+      .where(sql`${table.ownerThreadId} IS NOT NULL`),
   ],
 );
 
@@ -390,11 +394,24 @@ export const installedPlugins = sqliteTable("plugins", {
   rootDir: text("root_dir").notNull(),
   version: text("version").notNull(),
   enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
-  enabledFollowsDefault: integer("enabled_follows_default", { mode: "boolean" })
-    .notNull()
-    .default(false),
-  removedAt: integer("removed_at"),
   installedAt: integer("installed_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const pluginSourceInstalls = sqliteTable("plugin_source_installs", {
+  pluginId: text("plugin_id")
+    .primaryKey()
+    .references(() => installedPlugins.id, { onDelete: "cascade" }),
+  sourceId: text("source_id").notNull(),
+  sourceName: text("source_name").notNull(),
+  installedBy: text("installed_by", { enum: ["source", "user"] }).notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const userPluginChoices = sqliteTable("user_plugin_choices", {
+  pluginId: text("plugin_id").primaryKey(),
+  removedAt: integer("removed_at"),
+  enabled: integer("enabled", { mode: "boolean" }),
   updatedAt: integer("updated_at").notNull(),
 });
 
