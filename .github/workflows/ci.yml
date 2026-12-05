@@ -484,7 +484,9 @@ jobs:
       - name: Test on Windows
         shell: cmd
         env:
-          VITEST_MAX_WORKERS: ${{ startsWith(matrix.shard, 'app-') && '8' || '' }}
+          # Multiplex: GitHub-hosted windows-2025 runners have four vCPUs, so keep
+          # bb's four-CPU sizing (#6981 raised this to 8 with 8-vCPU runners).
+          VITEST_MAX_WORKERS: ${{ startsWith(matrix.shard, 'app-') && '4' || '' }}
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
           BB_CI_TEST_SHARD: ${{ matrix.vitestShard }}
@@ -627,8 +629,10 @@ jobs:
       # A published version whose packed files or consumer-facing manifest
       # fields changed is a hard failure; an unreachable registry or a failed
       # local pack (exit 2) is infrastructure, not a finding.
+      # Multiplex: only get-bb/bb publishes @get-bb/plugin-sdk, so a fork's
+      # build is not compared against the npm release.
       - name: Check plugin SDK npm version guard
-        if: ${{ fromJSON(needs.plan.outputs.selection).sdkBuild }}
+        if: ${{ github.repository == 'get-bb/bb' && fromJSON(needs.plan.outputs.selection).sdkBuild }}
         run: |
           # +e so the exit code can be inspected: GitHub's default shell runs
           # with -e, which would abort the step before the exit-2 check.

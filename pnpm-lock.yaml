@@ -720,6 +720,9 @@ importers:
       '@bb/process-utils':
         specifier: workspace:*
         version: link:../../packages/process-utils
+      '@multiplex/native':
+        specifier: workspace:*
+        version: link:../../packages/native
       bb-app:
         specifier: workspace:*
         version: link:../../packages/bb-app
@@ -1718,10 +1721,6 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
-    optionalDependencies:
-      '@multiplex/native':
-        specifier: workspace:*
-        version: link:../native
     devDependencies:
       '@bb/config':
         specifier: workspace:*
@@ -1744,6 +1743,9 @@ importers:
       '@bb/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@multiplex/native':
+        specifier: workspace:*
+        version: link:../native
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5

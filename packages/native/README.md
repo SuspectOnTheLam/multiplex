@@ -149,9 +149,16 @@ against the string path). Benchmark: `apps/host-daemon/src/terminals/terminal-pt
 4. At the call site, keep bb's code path as the fallback and benchmark both with `MX_NATIVE=0`.
 
 Consumers add `"@multiplex/native": "workspace:*"` to their own `package.json` (pnpm does not
-hoist workspace packages). The package is external in every esbuild bundle
-(`scripts/build-utils.mjs` `NATIVE_EXTERNAL_PACKAGES`), so bundles resolve it at run time from
-`node_modules`.
+hoist workspace packages). esbuild bundles inline the loader (it is not in
+`scripts/build-utils.mjs` `NATIVE_EXTERNAL_PACKAGES`). At run time the loader looks for the
+prebuilds through `@multiplex/native/package.json`; when that does not resolve (the npm `bb-app`
+tarball, which does not depend on this package) it uses the JS fallback. The desktop app depends
+on it, so the packaged app ships the prebuilds in `node_modules/@multiplex/native`.
+
+Plugin host entries built by `@bb/plugin-build` (`bb--git` and every plugin that bundles
+`bb-environment-provider-host`) inline it from `src/`, through the `source` export
+(`packages/plugin-build/src/workspace-source-resolution.ts`), so building a host artifact never
+needs this package's `dist/` or the addon.
 
 ## Building
 

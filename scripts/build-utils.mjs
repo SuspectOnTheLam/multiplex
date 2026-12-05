@@ -13,7 +13,6 @@ const NODE_ESM_REQUIRE_BANNER = [
 ].join("\n");
 
 const NATIVE_EXTERNAL_PACKAGES = [
-  "@multiplex/native",
   "@parcel/watcher",
   "better-sqlite3",
   "bufferutil",

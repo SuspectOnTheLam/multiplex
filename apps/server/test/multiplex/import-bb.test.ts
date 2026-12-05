@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   readServerConnectHoldFile,
@@ -145,14 +145,14 @@ function testLogger() {
 describe("import from bb", () => {
   it("defaults to ~/.bb and honours BB_IMPORT_SOURCE_DIR", () => {
     expect(resolveBbImportSourceDir({ env: {}, homeDir: "/home/me" })).toBe(
-      "/home/me/.bb",
+      join("/home/me", ".bb"),
     );
     expect(
       resolveBbImportSourceDir({
         env: { BB_IMPORT_SOURCE_DIR: "/tmp/bb-copy" },
         homeDir: "/home/me",
       }),
-    ).toBe("/tmp/bb-copy");
+    ).toBe(resolve("/tmp/bb-copy"));
   });
 
   it("reports an unavailable source", async () => {

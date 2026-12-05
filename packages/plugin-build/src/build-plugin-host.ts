@@ -19,6 +19,7 @@ import { renameIntoPlace } from "./rename-into-place.js";
 import { createPluginArtifactMeta } from "./plugin-artifact-meta.js";
 import { zodLocaleStubPlugin } from "./zod-locale-stub.mjs";
 import { zodResolutionPlugin } from "./zod-resolution.js";
+import { workspaceSourceResolutionPlugin } from "./workspace-source-resolution.js";
 import {
   isRecord,
   resolveManifestEntryFile,
@@ -206,6 +207,7 @@ export async function buildPluginHost(
       minify: true,
       keepNames: true,
       plugins: [
+        workspaceSourceResolutionPlugin(),
         zodResolutionPlugin("host"),
         zodLocaleStubPlugin(),
         {

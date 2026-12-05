@@ -42,6 +42,12 @@ function runNode(args: string[], env: NodeJS.ProcessEnv): Promise<string> {
   });
 }
 
+// os.tmpdir() reads TMPDIR on POSIX and TEMP/TMP on Windows; point all three
+// at the scratch directory so the child's default cache dir lands there.
+function tmpdirEnv(dir: string): NodeJS.ProcessEnv {
+  return { PATH: process.env.PATH ?? "", TEMP: dir, TMP: dir, TMPDIR: dir };
+}
+
 describe("node compile cache", () => {
   it("is on by default and off for MX_COMPILE_CACHE=0", () => {
     expect(isCompileCacheEnabled({})).toBe(true);
@@ -70,7 +76,7 @@ describe("node compile cache", () => {
         "-e",
         "const m=require('node:module');console.log(JSON.stringify({dir:m.getCompileCacheDir?.()??null,env:process.env.NODE_COMPILE_CACHE??null}))",
       ],
-      { PATH: process.env.PATH ?? "", TMPDIR: cacheRoot },
+      tmpdirEnv(cacheRoot),
     );
     const result = JSON.parse(output) as { dir: string | null; env: unknown };
     expect(result.env).toBeNull();
@@ -81,10 +87,12 @@ describe("node compile cache", () => {
 
   it("lets the process exit before the delayed flush fires", async () => {
     const startedAt = Date.now();
-    await runNode([...compileCacheNodeArgs({}), "-e", "0"], {
-      PATH: process.env.PATH ?? "",
-      TMPDIR: mkdtempSync(join(tmpdir(), "bb-app-compile-cache-")),
-    });
+    const cacheRoot = mkdtempSync(join(tmpdir(), "bb-app-compile-cache-"));
+    scratchDirs.push(cacheRoot);
+    await runNode(
+      [...compileCacheNodeArgs({}), "-e", "0"],
+      tmpdirEnv(cacheRoot),
+    );
     expect(Date.now() - startedAt).toBeLessThan(5_000);
   });
 });

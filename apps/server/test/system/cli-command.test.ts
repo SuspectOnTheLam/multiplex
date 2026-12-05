@@ -435,7 +435,9 @@ describe("Multiplex command on the Windows PATH", () => {
 
   it("skips the bb.cmd alias when another bb is on PATH", async () => {
     const otherBin = scratchDir();
-    writeFileSync(join(otherBin, "bb.exe"), "");
+    // Spelled as the default PATHEXT spells it: Windows matches names without
+    // regard to case, but this test also runs on case-sensitive file systems.
+    writeFileSync(join(otherBin, "bb.EXE"), "");
     const fixture = createWindowsFixture("", { PATH: otherBin });
 
     await expect(fixture.service.install()).resolves.toMatchObject({

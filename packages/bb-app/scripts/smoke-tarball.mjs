@@ -67,6 +67,9 @@ const PORT_COLLISION_MAX_ATTEMPTS = 3;
 const DEFAULT_HOST_DAEMON_LOCAL_BIND_HOST = "127.0.0.1";
 const PORT_COLLISION_PATTERN =
   /(?:EADDRINUSE|Host daemon local API port \d+ is already in use)/u;
+// Multiplex: the package installs its CLI as `multiplex` (package.json "bin"),
+// never as `bb`, so it cannot shadow a real bb install.
+const CLI_BIN = "multiplex";
 
 const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(scriptsDir, "..");
@@ -935,7 +938,7 @@ async function smokeHelpCommands(binDir) {
     label: "bb-app help",
   });
   await runCommand({
-    ...createInstalledBinInvocation(binDir, "bb", ["--help"]),
+    ...createInstalledBinInvocation(binDir, CLI_BIN, ["--help"]),
     label: "bb cli help",
   });
   await runCommand({
@@ -1108,7 +1111,7 @@ async function smokeBuiltinPluginsRunning({ binDir, cliEnv }) {
   // expected builtin settles into "running".
   while (Date.now() <= deadline) {
     const stdout = await runCommand({
-      ...createInstalledBinInvocation(binDir, "bb", [
+      ...createInstalledBinInvocation(binDir, CLI_BIN, [
         "plugin",
         "list",
         "--json",
@@ -1213,7 +1216,7 @@ async function smokeFullStackAttempt(binDir, sdkDir, attempt) {
       BB_SERVER_URL: serverUrl,
     };
     await runCommand({
-      ...createInstalledBinInvocation(binDir, "bb", ["status"]),
+      ...createInstalledBinInvocation(binDir, CLI_BIN, ["status"]),
       env: cliEnv,
       label: "bb cli status",
     });

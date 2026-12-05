@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BRAND, desktopUpdateReleaseBaseUrl } from "../src/brand.js";
 import {
@@ -43,12 +44,15 @@ describe("brand", () => {
     expect(BB_PROD_SERVER_PORT).toBe(38986);
     expect(BB_PROD_HOST_DAEMON_PORT).toBe(38987);
     expect(resolveProdDataDir({ homeDir: "/home/me" })).toBe(
-      "/home/me/.multiplex",
+      path.normalize("/home/me/.multiplex"),
     );
-    expect(
-      resolveDevInstanceConfig({ homeDir: "/home/me", repoRoot: "/home/me/x" })
-        .dataDir,
-    ).toMatch(/^\/home\/me\/\.multiplex-dev\//u);
+    const devDataDir = resolveDevInstanceConfig({
+      homeDir: "/home/me",
+      repoRoot: "/home/me/x",
+    }).dataDir;
+    expect(path.dirname(devDataDir)).toBe(
+      path.normalize("/home/me/.multiplex-dev"),
+    );
     expect(DEFAULT_BB_TELEMETRY_URL).toBe(BRAND.telemetryUrl);
     expect(CLI_COMMAND_NAME).toBe("multiplex");
     expect(CLI_ALIAS_COMMAND_NAME).toBe("bb");

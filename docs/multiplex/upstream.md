@@ -343,8 +343,12 @@ Hooks into upstream files (each keeps bb's code as the fallback; `MX_NATIVE=0` f
   better-sqlite3 build sources, npm docs; writes `multiplex-build-info.json`), and `apps/host-daemon/src/command-handlers/{file-list,content-search}.ts`
   (bb's JS walk on Windows).
 - Build: root `package.json` (`--filter=@multiplex/native`, `bench`), `turbo.json` (native tasks, `MX_*`
-  pass-through env), `scripts/build-utils.mjs` (`@multiplex/native` external),
-  `packages/bb-app/package.json` (optional dependency); `@multiplex/native` added to the
+  pass-through env), `packages/plugin-build/src/build-plugin-host.ts` (host entries inline `@multiplex/native` from its
+  `source` export: `workspace-source-resolution.ts`, new),
+  `packages/bb-app/package.json` (dev dependency: the host-daemon bundles inline the loader, so the
+  npm tarball never names the private package and falls back to JS; `scripts/build-utils.mjs` is
+  upstream's again), `apps/desktop/package.json` (dependency, so the packaged app ships the addon's
+  prebuilds in `node_modules/@multiplex/native`); `@multiplex/native` added to the
   `package.json` of `apps/host-daemon`, `packages/host-watcher`, `packages/environment-provider-host`,
   `plugins/git`.
 

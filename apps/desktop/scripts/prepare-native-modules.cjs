@@ -2,6 +2,7 @@ const { execFileSync, spawn } = require("node:child_process");
 const {
   chmod,
   cp,
+  mkdir,
   readFile,
   readdir,
   rm,
@@ -452,8 +453,14 @@ function collectBuildInfo(now = new Date()) {
   };
 }
 
-async function writeBuildInfo(resourcesDirectory, buildInfo = collectBuildInfo()) {
+async function writeBuildInfo(
+  resourcesDirectory,
+  buildInfo = collectBuildInfo(),
+) {
   const filePath = path.join(resourcesDirectory, BUILD_INFO_FILE_NAME);
+  // electron-builder creates the resources directory before afterPack; a
+  // standalone or partial app layout may not have it yet.
+  await mkdir(resourcesDirectory, { recursive: true });
   await writeFile(filePath, `${JSON.stringify(buildInfo, null, 2)}\n`);
   return filePath;
 }
