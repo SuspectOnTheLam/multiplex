@@ -33,9 +33,7 @@ export const workspaceHostContract = defineRpcContract({
 
 export const workspaceRpcContract = defineRpcContract({
   listeningPorts: {
-    input: z
-      .object({ hostId: z.string().min(1), paths: pathsSchema })
-      .strict(),
+    input: z.object({ hostId: z.string().min(1), paths: pathsSchema }).strict(),
     output: listeningPortsResultSchema,
   },
 });

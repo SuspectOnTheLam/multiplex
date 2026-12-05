@@ -21,6 +21,8 @@ import type {
   PluginThreadListProps,
 } from "@get-bb/plugin-sdk/app";
 import { resetLayoutPreferencesForTest } from "./app/layout/preferences.js";
+import { revealTab } from "./app/tabs/WorkspaceTabs.js";
+import { workspaceRowLabel } from "./app/sidebar/model.js";
 import { testThread } from "./app/testing/thread.js";
 import { workspaceRpcContract } from "./contract.js";
 
@@ -97,7 +99,12 @@ describe("registrations", () => {
       mod: true,
       alt: true,
     });
-    expect([...commands.keys()].sort()).toEqual(["inspector", "run", "setup"]);
+    expect([...commands.keys()].sort()).toEqual([
+      "inspector",
+      "new-workspace",
+      "run",
+      "setup",
+    ]);
     expect(
       app.experimentalSidebarNavigations.map((entry) => [
         entry.id,
@@ -186,6 +193,29 @@ describe("header", () => {
     ).not.toBeNull();
   });
 
+  it("lets the workspace name take a shortfall whole so no tab title loses a fraction of a pixel", async () => {
+    renderSlot(title, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces"),
+      sidebarThreads,
+    });
+    await screen.findByRole("tablist", { name: "Chats in this workspace" });
+    const strip = document.querySelector("[data-mx-workspace-tabs]");
+    const leading = strip?.firstElementChild;
+    expect(
+      leading?.querySelector("[data-mx-workspace-breadcrumb]"),
+    ).not.toBeNull();
+    const factor = Number(
+      /(?:^|\s)shrink-\[(\d+)\](?:\s|$)/u.exec(leading?.className ?? "")?.[1],
+    );
+    const nameWidth = 96;
+    const tabRowWidth = 6000;
+    const layoutUnit = 1 / 64;
+    const tabRowShare =
+      (nameWidth * tabRowWidth) / (factor * nameWidth + tabRowWidth);
+    expect(tabRowShare).toBeLessThan(layoutUnit);
+  });
+
   it("leaves no second row while the tabs sit in the header", async () => {
     const view = renderSlot(row, headerProps, {
       pluginId: "mx-workspace",
@@ -248,6 +278,181 @@ describe("header", () => {
     expect(
       screen.getByRole("tab", { name: "t1", selected: false }),
     ).toBeTruthy();
+  });
+
+  it("draws only the line counts its name spells out on the changes button", async () => {
+    const diffTab = {
+      open: true,
+      selectedKey: "diff-1",
+      tabs: [
+        {
+          key: "diff-1",
+          title: "Diff",
+          status: null,
+          closable: false,
+          detail: {
+            kind: "plugin",
+            pluginId: "bb--git",
+            tab: { id: "diff" },
+          },
+        },
+      ],
+    } as unknown as NonNullable<
+      Parameters<typeof renderSlot>[2]
+    >["experimental_panelTabs"];
+    const gitStatus = (insertions: number, deletions: number) => () => ({
+      "env-a": {
+        outcome: "available",
+        workspace: {
+          allChanges: { insertions, deletions },
+          branch: { currentBranch: "bb/settings-dark" },
+          mergeBase: null,
+        },
+      },
+    });
+    const insertionsOnly = renderSlot(title, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces"),
+      sidebarThreads,
+      experimental_panelTabs: diffTab,
+      rpc: { status: gitStatus(2, 0) },
+    });
+    const button = await screen.findByRole("button", {
+      name: "All changes +2",
+    });
+    expect(button.textContent).toBe("+2");
+    expect(button.querySelector(".text-diff-removed")).toBeNull();
+    insertionsOnly.unmount();
+
+    renderSlot(title, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces"),
+      sidebarThreads,
+      experimental_panelTabs: diffTab,
+      rpc: { status: gitStatus(0, 1200) },
+    });
+    const deletionsOnly = await screen.findByRole("button", {
+      name: "All changes -1.2k",
+    });
+    expect(deletionsOnly.textContent).toBe("-1.2k");
+  });
+});
+
+describe("tab strip accessibility", () => {
+  const newChat = app.navPanels[0];
+  const headerTitle = newChat?.experimental_headerTitle;
+  if (headerTitle === undefined) throw new Error("missing new chat header");
+  const sidebarThreads = {
+    status: "ready" as const,
+    threads: [
+      testThread("t1", { environmentId: "env-a", createdAt: 0 }),
+      testThread("t2", { environmentId: "env-a", createdAt: 1 }),
+    ],
+    projects,
+  };
+
+  it("owns only tabs: close and New chat buttons sit outside the tab list", () => {
+    renderSlot(
+      { component: headerTitle },
+      { subPath: "env-a" } as PluginNavPanelProps,
+      { pluginId: "mx-workspace", sidebarThreads },
+    );
+    const list = screen.getByRole("tablist", {
+      name: "Chats in this workspace",
+    });
+    const owned = (list.getAttribute("aria-owns") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id));
+    expect(owned.map((element) => element?.getAttribute("role"))).toEqual([
+      "tab",
+      "tab",
+      "tab",
+    ]);
+    expect(list.childElementCount).toBe(0);
+    for (const tab of screen.getAllByRole("tab")) {
+      expect(tab.querySelector("button, a[href]:not([role='tab'])")).toBeNull();
+    }
+    const close = screen.getByRole("button", { name: "Close Untitled" });
+    expect(close.closest("[role='tab']")).toBeNull();
+    expect(close.tabIndex).toBe(-1);
+    expect(
+      screen
+        .getByRole("button", { name: "New chat in this workspace" })
+        .closest("[role='tablist'], [role='tab']"),
+    ).toBeNull();
+  });
+
+  it("moves between tabs with the arrow keys, Home and End, and closes with Delete", () => {
+    const view = renderSlot(
+      { component: headerTitle },
+      { subPath: "env-a" } as PluginNavPanelProps,
+      { pluginId: "mx-workspace", sidebarThreads },
+    );
+    const untitled = screen.getByRole("tab", { name: "Untitled" });
+    const first = screen.getByRole("tab", { name: "t1" });
+    const second = screen.getByRole("tab", { name: "t2" });
+    expect([first.tabIndex, second.tabIndex, untitled.tabIndex]).toEqual([
+      -1, -1, 0,
+    ]);
+    expect(untitled.getAttribute("aria-keyshortcuts")).toBe("Delete");
+    untitled.focus();
+    fireEvent.keyDown(untitled, { key: "Home" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(second);
+    fireEvent.keyDown(second, { key: "End" });
+    expect(document.activeElement).toBe(untitled);
+    fireEvent.keyDown(untitled, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(untitled);
+    fireEvent.keyDown(untitled, { key: "Delete" });
+    expect(view.inspection.navigateCalls).toMatchObject([
+      { method: "toThread", threadId: "t2" },
+    ]);
+  });
+
+  it("keeps room for the selected tab before the workspace name", () => {
+    renderSlot(
+      { component: headerTitle },
+      { subPath: "env-a" } as PluginNavPanelProps,
+      { pluginId: "mx-workspace", sidebarThreads },
+    );
+    const row = document.querySelector(
+      "[data-mx-workspace-tab-row]",
+    ) as HTMLElement;
+    expect(row.className).toContain("min-w-26");
+    expect(row.className).not.toContain("min-w-0");
+  });
+
+  it("scrolls only the tab row to show a clipped tab", () => {
+    const row = document.createElement("div");
+    const tab = document.createElement("div");
+    const box = (left: number, width: number) =>
+      ({ left, right: left + width, width }) as DOMRect;
+    row.getBoundingClientRect = () => box(100, 120);
+    tab.getBoundingClientRect = () => box(260, 90);
+    row.scrollLeft = 0;
+    revealTab(row, tab);
+    expect(row.scrollLeft).toBe(130);
+    tab.getBoundingClientRect = () => box(60, 90);
+    row.scrollLeft = 200;
+    revealTab(row, tab);
+    expect(row.scrollLeft).toBe(160);
+  });
+
+  it("lets a tab take its title's width and only shrink when the strip is full", () => {
+    renderSlot(
+      { component: headerTitle },
+      { subPath: "env-a" } as PluginNavPanelProps,
+      { pluginId: "mx-workspace", sidebarThreads },
+    );
+    const wrapper = document.querySelector(
+      "[data-mx-workspace-tab='t1']",
+    ) as HTMLElement;
+    expect(wrapper.className).toContain("shrink");
+    expect(wrapper.className).toContain("max-w-60");
+    expect(wrapper.className).not.toMatch(/(^|\s)(w-\d|max-w-44|flex-1)/);
   });
 });
 
@@ -350,6 +555,64 @@ describe("sidebar", () => {
     expect(
       row("env:env-d").querySelector("[data-mx-workspace-failed]"),
     ).toBeNull();
+  });
+
+  it("names each row in full and hides its visual fragments", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(3 * 60 * 60_000);
+    try {
+      const long = {
+        ...testThread("t1", {
+          environmentId: "env-a",
+          branchName: "feature/long",
+          createdAt: 0,
+        }),
+        displayTitle: "Make the checkout page remember the last used address",
+      };
+      renderSlot(threadList, props, {
+        sidebarThreads: {
+          status: "ready",
+          threads: [
+            long,
+            testThread("t2", { environmentId: "env-a", createdAt: 1 }),
+          ],
+          projects,
+        },
+      });
+      const nav = screen.getByRole("navigation", { name: "Workspaces" });
+      const row = nav.querySelector('[data-mx-workspace="env:env-a"]');
+      const link = row?.querySelector("a") as HTMLElement;
+      expect(link.getAttribute("aria-label")).toBe(
+        "Make the checkout page remember the last used address, branch feature/long, 2 chats, active 3 hours ago",
+      );
+      const title = row?.querySelector("[data-mx-workspace-title]");
+      expect(title?.closest("[aria-hidden='true']")).not.toBeNull();
+      expect(
+        screen
+          .queryByText("2", { selector: "span" })
+          ?.closest("[aria-hidden='true']"),
+      ).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("spells out line counts in the row's name", () => {
+    expect(
+      workspaceRowLabel({
+        title: "Add cart totals",
+        branchName: "bb/cart",
+        statusLabel: "Last turn failed",
+        pullRequestLabel: "Pull request open: #12",
+        chatCount: 1,
+        insertions: 3100,
+        deletions: 1,
+        lastActivityAt: 0,
+        now: 0,
+      }),
+    ).toBe(
+      "Add cart totals, branch bb/cart, Last turn failed, Pull request open: #12, 3.1k lines added, 1 line removed",
+    );
   });
 
   it("draws section labels at full secondary strength", () => {

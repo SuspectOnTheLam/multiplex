@@ -231,6 +231,7 @@ describe.each(variants)("Multiplex theme (%s)", (_variant, tokens) => {
     expect(resolve(tokens, "--mx-strip-hairline")).toBe(
       resolve(tokens, "--border-hairline"),
     );
+    expect(tokens.get("--mx-home-strip")).toBe("var(--surface-scrim)");
     expect(tokens.get("--mx-faded-text-opacity")).toBe("100%");
     const pastRowOpacity = Number(tokens.get("--mx-past-row-opacity"));
     expect(pastRowOpacity).toBeLessThan(1);

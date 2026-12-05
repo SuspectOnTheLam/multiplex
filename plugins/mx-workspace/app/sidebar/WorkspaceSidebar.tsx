@@ -8,7 +8,6 @@ import {
   experimental_usePluginId as usePluginId,
   experimental_useSidebarThreads as useSidebarThreads,
   useBbContext,
-  useBbNavigate,
   useSdk,
   useSidebarThreadDraftIds,
   useSidebarThreadRowStatuses,
@@ -34,6 +33,10 @@ import {
   SIDEBAR_ROW_SELECTED_STATE_CLASS,
 } from "@/components/ui/sidebar-row-classes";
 import { cn } from "@/lib/utils";
+import {
+  NewWorkspacePreselect,
+  useOpenNewWorkspace,
+} from "../navigation/new-workspace.js";
 import { openNewChatEnvironmentId } from "../new-chat/route.js";
 import { ProjectAvatar } from "../project-avatar.js";
 import {
@@ -45,6 +48,7 @@ import {
   resolveOpenThread,
   splitForMiddleTruncation,
   visibleWorkspaces,
+  workspaceRowLabel,
   workspaceStatusLabel,
   workspaceTone,
   workspaceUnread,
@@ -151,6 +155,20 @@ const PULL_REQUEST_GLYPHS: Record<
   },
 };
 
+function pullRequestGlyph(pullRequest: WorkspacePullRequest): {
+  icon: string;
+  className: string;
+  label: string;
+} {
+  return pullRequest.needsAttention && pullRequest.state === "open"
+    ? {
+        icon: "CircleX",
+        className: "text-destructive",
+        label: "Pull request needs attention",
+      }
+    : PULL_REQUEST_GLYPHS[pullRequest.state];
+}
+
 function useWorkspaceStatus(workspace: Workspace) {
   const draftIds = useSidebarThreadDraftIds();
   const rowStatuses = useSidebarThreadRowStatuses();
@@ -205,18 +223,11 @@ function WorkspaceGlyph({
     );
   }
   if (pullRequest !== undefined) {
-    const glyph =
-      pullRequest.needsAttention && pullRequest.state === "open"
-        ? {
-            icon: "CircleX",
-            className: "text-destructive",
-            label: "Pull request needs attention",
-          }
-        : PULL_REQUEST_GLYPHS[pullRequest.state];
+    const glyph = pullRequestGlyph(pullRequest);
     return (
       <Icon
         name={glyph.icon}
-        aria-label={`${glyph.label}: #${pullRequest.number}`}
+        aria-hidden="true"
         className={cn("size-3.5 shrink-0", glyph.className)}
       />
     );
@@ -376,20 +387,28 @@ function WorkspaceRow({
         <a
           href={target.href}
           draggable={false}
-          aria-label={[
-            workspace.primary.displayTitle,
-            workspace.branchName === null
-              ? null
-              : `branch ${workspace.branchName}`,
+          aria-label={workspaceRowLabel({
+            title: workspace.primary.displayTitle,
+            branchName: workspace.branchName,
             statusLabel,
-          ]
-            .filter((part): part is string => part !== null)
-            .join(", ")}
+            pullRequestLabel:
+              pullRequest === undefined
+                ? null
+                : `${pullRequestGlyph(pullRequest).label}: #${pullRequest.number}`,
+            chatCount,
+            insertions: changes?.insertions ?? 0,
+            deletions: changes?.deletions ?? 0,
+            lastActivityAt: workspace.lastActivityAt,
+            now,
+          })}
           aria-current={isActive ? "page" : undefined}
           className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           onClick={onNavigate}
         />
-        <span className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-2"
+        >
           <WorkspaceGlyph
             workspace={workspace}
             status={status}
@@ -402,12 +421,12 @@ function WorkspaceRow({
           />
         </span>
         <span className="relative flex shrink-0 items-center justify-end group-hover/workspace:min-w-12 group-focus-within/workspace:min-w-12">
-          <span className="pointer-events-none flex items-center gap-2 pr-1 group-hover/workspace:invisible group-focus-within/workspace:invisible">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none flex items-center gap-2 pr-1 group-hover/workspace:invisible group-focus-within/workspace:invisible"
+          >
             {chatCount > 1 ? (
-              <span
-                className="shrink-0 text-xs tabular-nums text-subtle-foreground"
-                aria-label={`${chatCount} chats`}
-              >
+              <span className="shrink-0 text-xs tabular-nums text-subtle-foreground">
                 {chatCount}
               </span>
             ) : null}
@@ -467,7 +486,7 @@ function ProjectBlock({
   now: number;
   onNavigate(): void;
 }) {
-  const navigate = useBbNavigate();
+  const openNewWorkspace = useOpenNewWorkspace();
   const [showAll, setShowAll] = useState(false);
   const name = project.isPersonal ? "Personal" : project.name;
   const { shown, hidden } = visibleWorkspaces(
@@ -490,11 +509,18 @@ function ProjectBlock({
         <button
           type="button"
           aria-expanded={expanded}
-          aria-label={`${expanded ? "Collapse" : "Expand"} ${name}`}
+          aria-label={
+            !expanded && workspaces.length > 0
+              ? `Expand ${name}, ${workspaces.length} ${workspaces.length === 1 ? "workspace" : "workspaces"}`
+              : `${expanded ? "Collapse" : "Expand"} ${name}`
+          }
           className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           onClick={() => setProjectExpanded(project.id, !expanded)}
         />
-        <span className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-2"
+        >
           <ProjectAvatar name={name} />
           <span className="min-w-0 truncate font-medium">{name}</span>
           {!expanded && workspaces.length > 0 ? (
@@ -514,7 +540,7 @@ function ProjectBlock({
             icon="Plus"
             onClick={() => {
               setProjectExpanded(project.id, true);
-              navigate.toCompose({ projectId: project.id, focusPrompt: true });
+              openNewWorkspace(project.id);
               onNavigate();
             }}
           />
@@ -625,6 +651,7 @@ export function WorkspaceSidebar({
       data-mx-workspace-sidebar=""
       className="flex flex-col gap-3 px-2 pb-4 pt-1 text-sm"
     >
+      <NewWorkspacePreselect />
       {model.pinned.length > 0 ? (
         <section className="flex flex-col gap-px">
           <SectionLabel label="Pinned" />

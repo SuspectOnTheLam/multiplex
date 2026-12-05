@@ -17,7 +17,9 @@ function chunk(text: string) {
 describe("decodeChunks", () => {
   it("joins UTF-8 split across chunks", () => {
     const bytes = new TextEncoder().encode("héllo");
-    const first = { dataBase64: btoa(String.fromCharCode(...bytes.slice(0, 2))) };
+    const first = {
+      dataBase64: btoa(String.fromCharCode(...bytes.slice(0, 2))),
+    };
     const second = { dataBase64: btoa(String.fromCharCode(...bytes.slice(2))) };
     expect(decodeChunks([first, second])).toBe("héllo");
     expect(decodeChunks([chunk("a"), chunk("b")])).toBe("ab");

@@ -62,7 +62,7 @@ export function WorkspaceBreadcrumb({
       <span
         className={cn(
           "min-w-0 truncate",
-          compact ? "max-w-36 font-medium text-foreground" : "text-foreground",
+          compact ? "max-w-72 font-medium text-foreground" : "text-foreground",
         )}
         title={workspace?.branchName ?? undefined}
       >

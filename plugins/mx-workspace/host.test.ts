@@ -139,17 +139,19 @@ describe("findListeningPorts", () => {
   });
 
   it("reports unsupported when lsof is unavailable", async () => {
-    await expect(
-      findListeningPorts(async () => null, ["/w"]),
-    ).resolves.toEqual({ supported: false, ports: [] });
+    await expect(findListeningPorts(async () => null, ["/w"])).resolves.toEqual(
+      { supported: false, ports: [] },
+    );
   });
 });
 
 describe("createLsofRunner", () => {
   it("uses lsof's full path on macOS and treats exit code 1 as no matches", async () => {
-    const exec = vi.fn().mockRejectedValue(
-      Object.assign(new Error("exit 1"), { code: 1, stdout: "p9\n" }),
-    );
+    const exec = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error("exit 1"), { code: 1, stdout: "p9\n" }),
+      );
     const run = createLsofRunner("darwin", exec);
     await expect(run(["-v"])).resolves.toBe("p9\n");
     expect(exec).toHaveBeenCalledWith("/usr/sbin/lsof", ["-v"]);
@@ -159,7 +161,9 @@ describe("createLsofRunner", () => {
     const missing = vi
       .fn()
       .mockRejectedValue(Object.assign(new Error("nope"), { code: "ENOENT" }));
-    await expect(createLsofRunner("linux", missing)(["-v"])).resolves.toBeNull();
+    await expect(
+      createLsofRunner("linux", missing)(["-v"]),
+    ).resolves.toBeNull();
     const exec = vi.fn();
     await expect(createLsofRunner("win32", exec)(["-v"])).resolves.toBeNull();
     expect(exec).not.toHaveBeenCalled();

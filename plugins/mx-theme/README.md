@@ -12,9 +12,9 @@ transcript and the diff:
 
 - Surfaces are near-white (light) or a dark brown-black (dark), with greys
   tinted slightly towards brown rather than blue. The sidebar, every top strip
-  (thread header, Settings, Home) and the side panel share one tone, one shade
-  away from the chat column, so the chat reads as the only open page without a
-  box around anything.
+  (thread header, Settings, and Home through the `--mx-home-strip` hook) and
+  the side panel share one tone, one shade away from the chat column, so the
+  chat reads as the only open page without a box around anything.
 - Areas are divided by single-pixel lines and small tone changes. Shadows are
   reserved for things that float above the page: menus, popovers, dialogs and
   the composer.
@@ -57,7 +57,7 @@ for the F6 accessibility pass.
 
 `themes/multiplex.css` has the two blocks bb expects: light values in
 `:root, .light` and dark values in `.dark`, plus one `(pointer: fine)` block
-for the strip height. It sets bb's existing variables plus four hooks the
+for the strip height. It sets bb's existing variables plus five hooks the
 Multiplex app reads (each falls back to bb's own look when a theme leaves it
 unset). Notes on the mapping:
 
@@ -79,6 +79,7 @@ unset). Notes on the mapping:
 | `--font-sans`                                                                              | the system UI font stack                                                                                                                |
 | `--mx-markdown-link`                                                                       | colour of links in the transcript (bb: the text colour)                                                                                 |
 | `--mx-strip-hairline`                                                                      | one hairline under the sidebar's top row and the side panel's tab strip, so it runs across the window with the chat header's (bb: none) |
+| `--mx-home-strip`                                                                          | fill of Home's top strip (Home has no page header), drawn with the hairline above (bb: none)                                            |
 | `--mx-past-row-opacity`                                                                    | strength of finished tool-call rows (bb: 0.4)                                                                                           |
 | `--mx-faded-text-opacity`                                                                  | strength of settings descriptions and of the section labels in bb's sidebars (bb: 75%)                                                  |
 

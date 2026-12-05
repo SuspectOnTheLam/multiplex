@@ -7,7 +7,10 @@ describe("splitPath", () => {
       directory: "apps/web/src/",
       name: "index.ts",
     });
-    expect(splitPath("README.md")).toEqual({ directory: "", name: "README.md" });
+    expect(splitPath("README.md")).toEqual({
+      directory: "",
+      name: "README.md",
+    });
   });
 });
 

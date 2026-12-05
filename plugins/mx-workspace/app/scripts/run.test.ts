@@ -1,15 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type {
-  BbNavigate,
-  PluginBrowserBbSdk,
-} from "@get-bb/plugin-sdk/app";
+import type { BbNavigate, PluginBrowserBbSdk } from "@get-bb/plugin-sdk/app";
 
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
 
-const { runSetupScript, runWorkspaceScript, setupCommand } = await import(
-  "./run.js"
-);
+const { runSetupScript, runWorkspaceScript, setupCommand } =
+  await import("./run.js");
 
 interface FakeSession {
   id: string;
@@ -67,7 +63,11 @@ function fakeContext(options: {
     },
   } as unknown as PluginBrowserBbSdk;
   const navigate = {
-    experimental_openTerminal: async ({ terminalId }: { terminalId: string }) => {
+    experimental_openTerminal: async ({
+      terminalId,
+    }: {
+      terminalId: string;
+    }) => {
       opened.push(terminalId);
     },
   } as unknown as BbNavigate;
@@ -102,7 +102,11 @@ describe("runWorkspaceScript", () => {
     expect(context.inputs).toEqual(["pnpm dev\n"]);
     expect(context.opened).toEqual([]);
     expect(openTab).toHaveBeenCalledWith({
-      tab: { id: "workspace", context: { kind: "thread" }, availability: "fixed" },
+      tab: {
+        id: "workspace",
+        context: { kind: "thread" },
+        availability: "fixed",
+      },
     });
   });
 
