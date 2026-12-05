@@ -147,6 +147,7 @@ import {
 } from "@/components/secondary-panel/useThreadFileTabs";
 import {
   getFilePreviewLineRangeStart,
+  insertFixedPanelTabInRegistrationOrder,
   isSecondaryFileTab,
   type PromptMentionLinkResolver,
 } from "@bb/client-core";
@@ -608,14 +609,21 @@ function ThreadDetailViewInternal(
           ...current.secondary,
           isOpen: true,
           activeTabId: entry.tab.id,
-          tabs: current.secondary.tabs.some((tab) => tab.id === entry.tab.id)
-            ? current.secondary.tabs
-            : [...current.secondary.tabs, entry.tab],
+          tabs: insertFixedPanelTabInRegistrationOrder(
+            current.secondary.tabs,
+            entry.tab,
+            threadFixedViewTabs,
+          ),
         },
       }));
       openCompactDrawer();
     },
-    [clearActiveFileTabs, updateFixedPanelTabsState, openCompactDrawer],
+    [
+      clearActiveFileTabs,
+      updateFixedPanelTabsState,
+      openCompactDrawer,
+      threadFixedViewTabs,
+    ],
   );
   const setFixedTabTarget = useSetFixedTabTarget();
   const panelDestinations = useMemo(

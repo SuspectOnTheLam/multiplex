@@ -28,10 +28,3 @@ export function moreMenuLabel(
   );
   return badges.length === 0 ? "More" : `More, ${badges.join(", ")}`;
 }
-
-export function rowLabel(
-  label: string,
-  shortcut: ExperimentalSidebarNavigationItem["shortcut"],
-): string {
-  return shortcut === null ? label : `${label} (${shortcut.label})`;
-}

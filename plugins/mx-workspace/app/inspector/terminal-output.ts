@@ -3,7 +3,9 @@ const ANSI_PATTERN =
 const LOCAL_URL_PATTERN =
   /\bhttps?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?::(\d{2,5}))?(?:\/[^\s"'`)<>]*)?/gi;
 
-export function decodeChunks(chunks: readonly { dataBase64: string }[]): string {
+export function decodeChunks(
+  chunks: readonly { dataBase64: string }[],
+): string {
   const decoder = new TextDecoder();
   let text = "";
   for (const chunk of chunks) {
@@ -40,8 +42,7 @@ export function detectLocalUrls(text: string): LocalUrl[] {
   for (const match of stripAnsi(text).matchAll(LOCAL_URL_PATTERN)) {
     const raw = match[0].replace(/[.,;:]+$/, "");
     const explicit = match[1] === undefined ? null : Number(match[1]);
-    const port =
-      explicit ?? (raw.toLowerCase().startsWith("https") ? 443 : 80);
+    const port = explicit ?? (raw.toLowerCase().startsWith("https") ? 443 : 80);
     if (port < 1 || port > 65535 || found.has(port)) continue;
     found.set(port, {
       url: raw.replace(/\/\/(?:0\.0\.0\.0|\[::\])/, "//localhost"),

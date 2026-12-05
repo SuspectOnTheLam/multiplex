@@ -517,6 +517,24 @@ checks the fallbacks.
 On conflicts, take upstream's class and re-add the `var()` with upstream's value as the fallback.
 Candidates to offer upstream as named theme tokens.
 
+**8j. Wave F3 polish: Home strip hook and fixed side-panel tab order**
+- `apps/app/src/views/RootComposeSecondaryContent.tsx`: Home (the new-thread screen) gets a decorative
+  band the height of the page headers (`ROOT_COMPOSE_TOP_STRIP_CLASS`, `aria-hidden`, not on compact
+  layouts): `bg-[var(--mx-home-strip,transparent)] shadow-[inset_0_-1px_0_var(--mx-strip-hairline,transparent)]`.
+  Both hooks fall back to transparent, so bb's themes draw nothing; the Multiplex theme sets
+  `--mx-home-strip` to `--surface-scrim`. No plugin slot reaches Home's top edge, hence the app change.
+  `apps/app/src/lib/multiplex-theme-hooks.test.ts` checks the fallbacks.
+- `packages/client-core/src/panel/secondaryPanelTabState.ts` adds
+  `insertFixedPanelTabInRegistrationOrder`; `reconcileFixedPanelViewTabsInState` uses it for fixed tabs
+  that are not in the stored list yet (bb appended them), and `apps/app/src/views/thread-detail/ThreadDetailView.tsx`
+  (`openRegisteredFixedTab`) uses it instead of appending. A new fixed tab lands next to the registered
+  tab before it (or before the one after it), so a plugin tab opened early (the workspace inspector opens
+  itself) ends up where the side panel's own reconciliation would have put it, and the tab order is the
+  same in every chat. Stored orders are kept as bb keeps them. Test:
+  `apps/app/src/components/secondary-panel/secondaryPanelTabState.test.ts`.
+On conflicts, take upstream's code and re-apply the call (one line each in the reconcile loop and in
+`openRegisteredFixedTab`). Both are candidates to offer upstream.
+
 **9. Tests that assert the values above**
 - Updated expectations in `packages/config/test`, `packages/bb-app/test`, `apps/cli/src/__tests__`,
   `packages/{domain,server-archive}/test`, `packages/provider-bridge-acp/src/**/*.test.ts`,

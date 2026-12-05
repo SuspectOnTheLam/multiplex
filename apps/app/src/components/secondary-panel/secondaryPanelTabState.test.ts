@@ -20,6 +20,7 @@ import {
   activateSecondaryPanelTabInState,
   buildOrderedSecondaryPanelFileTabs,
   closeSecondaryPanelTabInState,
+  insertFixedPanelTabInRegistrationOrder,
   openSecondaryPanelTabInState,
   reconcileFixedPanelViewTabsInState,
   updateSecondaryPanelTabInState,
@@ -188,6 +189,51 @@ describe("secondaryPanelTabState", () => {
         resolvedEnvironmentId: undefined,
       }),
     ).toEqual([]);
+  });
+
+  it("gives a plugin's fixed tab the same place whichever fixed tab arrives first", () => {
+    const diff = createPluginFixedPanelTab({
+      pluginId: "bb--git",
+      tabId: "diff",
+    });
+    const inspector = createPluginFixedPanelTab({
+      pluginId: "mx-workspace",
+      tabId: "workspace",
+    });
+    const content = makeWorkspaceTab("env-1");
+    const registered = [diff, inspector];
+
+    const openedFirst = insertFixedPanelTabInRegistrationOrder(
+      [content],
+      inspector,
+      [inspector],
+    );
+    expect(openedFirst).toEqual([inspector, content]);
+    const late = reconcileFixedPanelViewTabsInState({
+      fixedTabs: registered,
+      state: createEmptyFixedPanelTabsState({
+        secondary: {
+          activeTabId: inspector.id,
+          isOpen: true,
+          tabs: openedFirst,
+        },
+      }),
+    });
+    const early = reconcileFixedPanelViewTabsInState({
+      fixedTabs: registered,
+      state: createEmptyFixedPanelTabsState({
+        secondary: { activeTabId: null, isOpen: false, tabs: [content] },
+      }),
+    });
+    expect(late.secondary.tabs).toEqual([diff, inspector, content]);
+    expect(early.secondary.tabs).toEqual([diff, inspector, content]);
+    expect(
+      insertFixedPanelTabInRegistrationOrder(
+        early.secondary.tabs,
+        inspector,
+        registered,
+      ),
+    ).toBe(early.secondary.tabs);
   });
 
   it("reconciles every surface's fixed tabs ahead of closable content", () => {

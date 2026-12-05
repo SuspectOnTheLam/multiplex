@@ -17,8 +17,13 @@ had, including bb's default sidebar and side-panel sizes.
 The top of the sidebar has three plain rows, then a hairline:
 
 - **Home** returns to the thread list and the chat you last had open;
-- **New workspace** opens bb's new-chat screen, where you pick the project and
-  the worktree (bb's New thread shortcut, shown on the row);
+- **New workspace** opens bb's new-chat screen with a project already picked:
+  the one on screen (the open chat's, or the Untitled page's workspace), else
+  the project you worked in last, never "No project". When that project offers
+  git worktrees, the environment is set to a new **Worktree** too, so sending
+  starts a new workspace. With no project yet it opens bb's screen as is. bb's
+  New thread shortcut (shown on the row) still opens bb's screen with the
+  project bb remembered;
 - **Search** opens bb's chat search (its shortcut, shown on the row);
 - **More** lists everything else bb's navigation offers (Plugins, Skills,
   Automations, Marketplace and plugin pages), plus **Customize navigation**.
@@ -34,7 +39,7 @@ Navigation**.
 - **Pinned** workspaces first, then **Projects**. Projects start expanded;
   a project row collapses and expands its workspaces and, collapsed, shows how
   many it holds. Hover a project for **+**, which opens the composer in that
-  project. Past eight workspaces a project shows **View all**; the open
+  project, set to a new worktree like **New workspace**. Past eight workspaces a project shows **View all**; the open
   workspace stays visible either way.
 - One row per workspace, titled by its first chat, newest first:
   - a glyph for its state: bb's working or waiting glyph while any of its
@@ -54,9 +59,13 @@ Navigation**.
   - on hover or keyboard focus, **Pin** / **Unpin** and **Archive** (archives
     every chat in the workspace, with bb's undo toast).
 - Clicking a workspace reopens the chat you last had open in it. Right-click
-  opens bb's chat menu for its first chat. The row's accessible name includes
-  the branch and the status ("Unread thread failed", or "Last turn failed"
-  once read), so state is never shown by colour alone.
+  opens bb's chat menu for its first chat. The row's accessible name carries
+  everything the row shows: the full title (also when it is cut in the
+  middle), the branch, the status ("Unread thread failed", or "Last turn
+  failed" once read), the pull request, the number of chats and the line
+  counts ("46 lines added, 10 lines removed") or the last activity, so state is
+  never shown by colour alone. The drawn pieces are hidden from screen readers
+  so nothing is read twice or in fragments.
 - Section labels (**Pinned**, **Projects**) use the secondary text colour at
   full strength rather than bb's faded label style, so they stay above 4.5:1
   in both variants of the Multiplex theme.
@@ -72,7 +81,10 @@ buttons. The strip uses the sidebar tone and, with the Multiplex theme, is
 - one tab per chat, oldest first, with a working glyph while it runs; the
   active tab is underlined with the theme's warm accent (the
   `--timeline-accent` token, which the Multiplex theme sets to its highlight
-  colour); clicking a tab opens that chat and its close button archives it;
+  colour); clicking a tab opens that chat and its close button archives it.
+  A tab is as wide as its title, up to 15rem, and only narrows once the strip
+  is full (the workspace name narrows first); past that the tabs scroll and
+  **+** stays in view;
 - **+** opens an **Untitled** tab: a new-chat page for the same workspace
   with bb's composer and a button per chat that adds its transcript to the
   prompt. Sending creates the chat in the same worktree;
@@ -83,8 +95,14 @@ buttons. The strip uses the sidebar tone and, with the Multiplex theme, is
 - the panel button toggles the **Workspace** inspector (also **Toggle
   workspace inspector** in the command palette).
 
-The tabs are a real tab list: each tab is named by its chat for screen
-readers, and the Untitled tab takes keyboard focus. If **Thread header
+The tabs are a real tab list: each tab is named by its chat (plus "working"
+or "waiting for you" while it runs) for screen readers. Tab moves into the
+list at the open chat; Left and Right (wrapping), Home and End move between
+tabs, Enter or Space opens one, and Delete closes it like its close button.
+The close buttons and **+** sit outside the tab list (the list owns its tabs
+through `aria-owns`), so the list holds nothing but tabs; the close buttons
+stay named buttons but are left out of the Tab order, since Delete does the
+same. If **Thread header
 title** in Settings names another plugin (or bb's own title), the tabs move
 to a row of their own under the header.
 
@@ -115,7 +133,10 @@ after that it stays as you leave it.
     run output mentions.
 
 bb's side panel shows one tab at a time, so the inspector holds both halves
-itself; bb's own Diff and terminal tabs stay available next to it.
+itself; bb's own Diff and terminal tabs stay available next to it. The
+**Workspace** tab has the same place in every chat, right after bb's Diff
+tab: Multiplex puts a fixed tab that is added early (the inspector opening
+itself) where the side panel would have put it, instead of at the end.
 
 ## Scripts
 

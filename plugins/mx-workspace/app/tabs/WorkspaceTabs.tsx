@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   experimental_resolveThreadStatus as resolveThreadStatus,
   experimental_ThreadStatusGlyph as ThreadStatusGlyph,
@@ -23,7 +30,7 @@ import { useOpenInspectorOnce } from "../inspector/auto-open.js";
 import { WORKSPACE_TAB_REFERENCE } from "../inspector/tab.js";
 import { NEW_CHAT_PANEL_PATH } from "../new-chat/route.js";
 import { runWorkspaceScript } from "../scripts/run.js";
-import { formatLineCount } from "../sidebar/model.js";
+import { formatLineCount, lineCountText } from "../sidebar/model.js";
 import { useWorkspaceChanges } from "../sidebar/reads.js";
 import { findDiffTabKey, tabAfterClose, workspaceChats } from "./model.js";
 import { deferCloseUntilOpen, takePendingClose } from "./pending-close.js";
@@ -36,28 +43,28 @@ export interface WorkspaceTabsProps {
 
 const ARCHIVE_ACTION_KEY = "bb--core/archive";
 const TAB_CLASS =
-  "group/tab relative flex max-w-44 min-w-20 shrink items-center gap-1.5 px-2.5 text-sm";
+  "group/tab relative flex min-w-16 max-w-60 shrink items-stretch text-sm";
 const ACTIVE_TAB_CLASS =
-  "text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-timeline-accent";
+  "text-foreground after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-timeline-accent";
 const IDLE_TAB_CLASS = "text-muted-foreground hover:text-foreground";
+const TAB_BODY_CLASS =
+  "flex min-w-0 flex-1 items-center gap-1.5 rounded-md pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 const CLOSE_BUTTON_CLASS =
-  "relative z-10 -mr-1 inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-subtle-foreground opacity-0 hover:bg-state-hover hover:text-foreground focus-visible:opacity-100 group-hover/tab:opacity-100";
+  "relative z-10 my-auto mr-1.5 inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-subtle-foreground opacity-0 hover:bg-state-hover hover:text-foreground focus-visible:opacity-100 group-hover/tab:opacity-100 group-focus-within/tab:opacity-100";
 
-function TabStatus({ thread }: { thread: PluginSidebarThread }) {
+function tabStatus(thread: PluginSidebarThread) {
   const status = resolveThreadStatus({
     thread,
     hiddenThreads: [],
     hasUnsubmittedDraft: false,
     rowStatus: null,
   });
-  if (!status.isWorking && status.indicator !== "waiting-for-input") {
-    return null;
+  if (status.indicator === "waiting-for-input") {
+    return { indicator: status.indicator, label: "waiting for you" };
   }
-  return (
-    <span className="inline-flex size-3.5 shrink-0 items-center justify-center">
-      <ThreadStatusGlyph indicator={status.indicator} size="compact" />
-    </span>
-  );
+  if (status.isWorking)
+    return { indicator: status.indicator, label: "working" };
+  return null;
 }
 
 function CloseTab({
@@ -84,6 +91,8 @@ function CloseTab({
   return (
     <button
       type="button"
+      tabIndex={-1}
+      data-mx-close-tab={thread.id}
       aria-label={`Close ${thread.displayTitle}`}
       className={CLOSE_BUTTON_CLASS}
       onClick={(event) => {
@@ -151,37 +160,57 @@ const STRIP_CLASS: Record<TabStripVariant, string> = {
   row: "h-9 w-full border-b border-border-hairline bg-sidebar px-2",
 };
 
+const UNTITLED_KEY = "untitled";
+
 function ChatTab({
   chat,
+  tabId,
   isActive,
+  focusable,
   closable,
   activeThreadId,
   nextThreadId,
 }: {
   chat: PluginSidebarThread;
+  tabId: string;
   isActive: boolean;
+  focusable: boolean;
   closable: boolean;
   activeThreadId: string | null;
   nextThreadId: string | null;
 }) {
-  const titleId = useId();
+  const status = tabStatus(chat);
   return (
     <div
       data-mx-workspace-tab={chat.id}
       className={cn(TAB_CLASS, isActive ? ACTIVE_TAB_CLASS : IDLE_TAB_CLASS)}
     >
       <a
+        id={tabId}
         role="tab"
         aria-selected={isActive}
-        aria-labelledby={titleId}
+        aria-label={
+          status === null
+            ? chat.displayTitle
+            : `${chat.displayTitle}, ${status.label}`
+        }
+        aria-keyshortcuts={closable ? "Delete" : undefined}
+        data-mx-tab-key={chat.id}
+        tabIndex={focusable ? 0 : -1}
         href={chat.href}
         draggable={false}
-        className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-      <TabStatus thread={chat} />
-      <span id={titleId} className="pointer-events-none min-w-0 truncate">
-        {chat.displayTitle}
-      </span>
+        className={cn(TAB_BODY_CLASS, closable ? "pr-1.5" : "pr-2.5")}
+      >
+        {status === null ? null : (
+          <span
+            aria-hidden="true"
+            className="inline-flex size-3.5 shrink-0 items-center justify-center"
+          >
+            <ThreadStatusGlyph indicator={status.indicator} size="compact" />
+          </span>
+        )}
+        <span className="min-w-0 truncate">{chat.displayTitle}</span>
+      </a>
       {closable ? (
         <CloseTab
           thread={chat}
@@ -191,6 +220,59 @@ function ChatTab({
       ) : null}
     </div>
   );
+}
+
+function tabElements(row: HTMLElement): HTMLElement[] {
+  return [...row.querySelectorAll<HTMLElement>("[role='tab']")];
+}
+
+function handleTabKeyDown(event: KeyboardEvent<HTMLElement>): void {
+  const row = event.currentTarget;
+  const target = event.target;
+  if (!(target instanceof HTMLElement) || target.getAttribute("role") !== "tab")
+    return;
+  const tabs = tabElements(row);
+  const index = tabs.indexOf(target);
+  if (index === -1) return;
+  const focusTab = (next: number) => {
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    if (tab === undefined) return;
+    event.preventDefault();
+    tab.focus();
+    tab.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  };
+  switch (event.key) {
+    case "ArrowRight":
+      focusTab(index + 1);
+      return;
+    case "ArrowLeft":
+      focusTab(index - 1);
+      return;
+    case "Home":
+      focusTab(0);
+      return;
+    case "End":
+      focusTab(tabs.length - 1);
+      return;
+    case " ":
+      event.preventDefault();
+      target.click();
+      return;
+    case "Delete": {
+      const key = target.getAttribute("data-mx-tab-key");
+      const close = [
+        ...row.querySelectorAll<HTMLElement>("[data-mx-close-tab]"),
+      ].find((button) => button.getAttribute("data-mx-close-tab") === key);
+      if (key === null || close === undefined) return;
+      event.preventDefault();
+      const neighbour = tabs[index + 1] ?? tabs[index - 1] ?? null;
+      close.click();
+      neighbour?.focus();
+      return;
+    }
+    default:
+      return;
+  }
 }
 
 export function TabStrip({
@@ -212,25 +294,47 @@ export function TabStrip({
   trailing?: ReactNode;
   variant?: TabStripVariant;
 }) {
+  const idPrefix = useId();
+  const tabId = (key: string) => `${idPrefix}-tab-${key}`;
   const closable = chats.length + (untitled ? 1 : 0) > 1;
+  const selectedKey = untitled
+    ? UNTITLED_KEY
+    : chats.some((chat) => chat.id === activeThreadId)
+      ? activeThreadId
+      : (chats[0]?.id ?? null);
+  const keys = [
+    ...chats.map((chat) => chat.id),
+    ...(untitled ? [UNTITLED_KEY] : []),
+  ];
   return (
     <div
       data-mx-workspace-tabs={variant}
       className={cn("flex shrink-0 items-stretch gap-1", STRIP_CLASS[variant])}
     >
       {leading === undefined ? null : (
-        <div className="flex min-w-0 shrink items-center pr-2">{leading}</div>
+        <div className="flex min-w-20 shrink-[4] items-center pr-2">
+          {leading}
+        </div>
       )}
       <div
         role="tablist"
         aria-label="Chats in this workspace"
-        className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]"
+        aria-orientation="horizontal"
+        aria-owns={keys.map(tabId).join(" ")}
+        className="sr-only"
+      />
+      <div
+        data-mx-workspace-tab-row=""
+        className="flex min-w-0 shrink items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]"
+        onKeyDown={handleTabKeyDown}
       >
         {chats.map((chat) => (
           <ChatTab
             key={chat.id}
             chat={chat}
+            tabId={tabId(chat.id)}
             isActive={chat.id === activeThreadId}
+            focusable={chat.id === selectedKey}
             closable={closable}
             activeThreadId={activeThreadId}
             nextThreadId={tabAfterClose(chats, chat.id)?.id ?? null}
@@ -239,16 +343,26 @@ export function TabStrip({
         {untitled ? (
           <div className={cn(TAB_CLASS, ACTIVE_TAB_CLASS)}>
             <span
+              id={tabId(UNTITLED_KEY)}
               role="tab"
               aria-selected={true}
+              aria-keyshortcuts={
+                closable && onCloseUntitled !== undefined ? "Delete" : undefined
+              }
+              data-mx-tab-key={UNTITLED_KEY}
               tabIndex={0}
-              className="min-w-0 truncate rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn(
+                TAB_BODY_CLASS,
+                closable && onCloseUntitled !== undefined ? "pr-1.5" : "pr-2.5",
+              )}
             >
-              Untitled
+              <span className="min-w-0 truncate">Untitled</span>
             </span>
             {closable && onCloseUntitled !== undefined ? (
               <button
                 type="button"
+                tabIndex={-1}
+                data-mx-close-tab={UNTITLED_KEY}
                 aria-label="Close Untitled"
                 className={CLOSE_BUTTON_CLASS}
                 onClick={onCloseUntitled}
@@ -258,12 +372,14 @@ export function TabStrip({
             ) : null}
           </div>
         ) : null}
+      </div>
+      <div className="flex shrink-0 items-center">
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
               aria-label="New chat in this workspace"
-              className="my-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-subtle-foreground hover:bg-state-hover hover:text-foreground"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-subtle-foreground hover:bg-state-hover hover:text-foreground"
               onClick={onNewChat}
             >
               <Icon name="Plus" className="size-3.5" />
@@ -275,7 +391,7 @@ export function TabStrip({
         </Tooltip>
       </div>
       {trailing === undefined ? null : (
-        <div className="flex shrink-0 items-center gap-0.5 pl-2">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-2">
           {trailing}
         </div>
       )}
@@ -330,7 +446,13 @@ export function WorkspaceTabs({
         <>
           {diffTabKey === null ? null : (
             <ToolbarButton
-              label="All changes"
+              label={
+                workspaceChanges !== undefined &&
+                (workspaceChanges.insertions > 0 ||
+                  workspaceChanges.deletions > 0)
+                  ? `All changes ${lineCountText(workspaceChanges.insertions, workspaceChanges.deletions)}`
+                  : "All changes"
+              }
               icon="GitBranch"
               onClick={() => panel.selectTab(diffTabKey)}
             >

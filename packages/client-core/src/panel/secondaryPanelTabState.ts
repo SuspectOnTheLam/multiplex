@@ -109,6 +109,38 @@ export function isSecondaryFileTab(
   }
 }
 
+export function insertFixedPanelTabInRegistrationOrder(
+  tabs: readonly FixedPanelTab[],
+  tab: FixedPanelTab,
+  registered: readonly FixedPanelViewTab[],
+): readonly FixedPanelTab[] {
+  if (tabs.some((current) => current.id === tab.id)) return tabs;
+  const order = registered.map((entry) => entry.id);
+  const position = order.indexOf(tab.id);
+  const next = [...tabs];
+  const indexOf = (id: string | undefined) =>
+    id === undefined ? -1 : next.findIndex((current) => current.id === id);
+  if (position !== -1) {
+    for (let index = position - 1; index >= 0; index -= 1) {
+      const at = indexOf(order[index]);
+      if (at !== -1) {
+        next.splice(at + 1, 0, tab);
+        return next;
+      }
+    }
+    for (let index = position + 1; index < order.length; index += 1) {
+      const at = indexOf(order[index]);
+      if (at !== -1) {
+        next.splice(at, 0, tab);
+        return next;
+      }
+    }
+  }
+  const firstContent = next.findIndex(isSecondaryFileTab);
+  next.splice(firstContent === -1 ? next.length : firstContent, 0, tab);
+  return next;
+}
+
 export function reconcileFixedPanelViewTabsInState({
   fixedTabs,
   openFirstFixedTabWhenEmpty = false,
@@ -116,20 +148,27 @@ export function reconcileFixedPanelViewTabsInState({
 }: ReconcileFixedPanelViewTabsInStateArgs): FixedPanelTabsState {
   const contentTabs = state.secondary.tabs.filter(isSecondaryFileTab);
   const availableById = new Map(fixedTabs.map((tab) => [tab.id, tab]));
-  const orderedFixedTabs: FixedPanelViewTab[] = [];
+  const kept: FixedPanelTab[] = [];
   for (const tab of state.secondary.tabs) {
     const available = availableById.get(tab.id);
     if (available !== undefined) {
-      orderedFixedTabs.push(available);
+      kept.push(available);
       availableById.delete(tab.id);
     } else if (
       tab.kind === "plugin-fixed" ||
       tab.kind === "plugin-page-fixed"
     ) {
-      orderedFixedTabs.push(tab);
+      kept.push(tab);
     }
   }
-  orderedFixedTabs.push(...availableById.values());
+  let orderedFixedTabs: readonly FixedPanelTab[] = kept;
+  for (const tab of availableById.values()) {
+    orderedFixedTabs = insertFixedPanelTabInRegistrationOrder(
+      orderedFixedTabs,
+      tab,
+      fixedTabs,
+    );
+  }
   const tabs: readonly FixedPanelTab[] = [...orderedFixedTabs, ...contentTabs];
   const tabsAreEquivalent =
     tabs.length === state.secondary.tabs.length &&

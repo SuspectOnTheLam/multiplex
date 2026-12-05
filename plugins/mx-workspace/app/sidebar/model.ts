@@ -156,6 +156,22 @@ export function formatLineCount(count: number): string {
   return `${thousands >= 100 ? Math.round(thousands) : Number(thousands.toFixed(1))}k`;
 }
 
+export function lineCountText(
+  insertions: number | null,
+  deletions: number | null,
+): string {
+  return [
+    insertions !== null && insertions > 0
+      ? `+${formatLineCount(insertions)}`
+      : null,
+    deletions !== null && deletions > 0
+      ? `-${formatLineCount(deletions)}`
+      : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(" ");
+}
+
 export const PROJECT_WORKSPACE_LIMIT = 8;
 
 export function visibleWorkspaces<T>(
@@ -192,6 +208,55 @@ export function formatAge(timestamp: number, now: number): string {
   if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h`;
   if (elapsed < WEEK) return `${Math.floor(elapsed / DAY)}d`;
   return `${Math.floor(elapsed / WEEK)}w`;
+}
+
+function plural(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+export function describeAge(timestamp: number, now: number): string {
+  const elapsed = Math.max(0, now - timestamp);
+  if (elapsed < MINUTE) return "active just now";
+  if (elapsed < HOUR)
+    return `active ${plural(Math.floor(elapsed / MINUTE), "minute")} ago`;
+  if (elapsed < DAY)
+    return `active ${plural(Math.floor(elapsed / HOUR), "hour")} ago`;
+  if (elapsed < WEEK)
+    return `active ${plural(Math.floor(elapsed / DAY), "day")} ago`;
+  return `active ${plural(Math.floor(elapsed / WEEK), "week")} ago`;
+}
+
+export function workspaceRowLabel(args: {
+  title: string;
+  branchName: string | null;
+  statusLabel: string | null;
+  pullRequestLabel: string | null;
+  chatCount: number;
+  insertions: number;
+  deletions: number;
+  lastActivityAt: number;
+  now: number;
+}): string {
+  const changes = [
+    args.insertions > 0
+      ? `${formatLineCount(args.insertions)} ${args.insertions === 1 ? "line" : "lines"} added`
+      : null,
+    args.deletions > 0
+      ? `${formatLineCount(args.deletions)} ${args.deletions === 1 ? "line" : "lines"} removed`
+      : null,
+  ].filter((part): part is string => part !== null);
+  return [
+    args.title,
+    args.branchName === null ? null : `branch ${args.branchName}`,
+    args.statusLabel,
+    args.pullRequestLabel,
+    args.chatCount > 1 ? `${args.chatCount} chats` : null,
+    ...(changes.length > 0
+      ? changes
+      : [describeAge(args.lastActivityAt, args.now)]),
+  ]
+    .filter((part): part is string => part !== null)
+    .join(", ");
 }
 
 export type WorkspaceTone =

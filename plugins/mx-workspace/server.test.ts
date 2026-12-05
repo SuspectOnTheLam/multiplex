@@ -27,7 +27,13 @@ describe("workspace server", () => {
     ).resolves.toEqual({
       supported: true,
       ports: [
-        { port: 3000, address: "*", pid: 42, command: "node", path: "/w/env-a" },
+        {
+          port: 3000,
+          address: "*",
+          pid: 42,
+          command: "node",
+          path: "/w/env-a",
+        },
       ],
     });
     expect(host.harness.experimental_hostRpcCalls).toMatchObject([

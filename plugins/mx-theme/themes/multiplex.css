@@ -74,6 +74,7 @@
   --bb-sidebar-row-height: 1.75rem;
   --mx-markdown-link: var(--timeline-accent);
   --mx-strip-hairline: var(--border-hairline);
+  --mx-home-strip: var(--surface-scrim);
   --mx-past-row-opacity: 0.9;
   --mx-faded-text-opacity: 100%;
 }
@@ -149,6 +150,7 @@
   --radius: 0.5rem;
   --mx-markdown-link: var(--timeline-accent);
   --mx-strip-hairline: var(--border-hairline);
+  --mx-home-strip: var(--surface-scrim);
   --mx-past-row-opacity: 0.9;
   --mx-faded-text-opacity: 100%;
 }

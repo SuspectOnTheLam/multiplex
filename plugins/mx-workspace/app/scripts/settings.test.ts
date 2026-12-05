@@ -81,8 +81,7 @@ describe("parseSettingsFile", () => {
       parseSettingsFile("conductor.json", '{"scripts":{"run":"a"}}').run,
     ).toBe("a");
     expect(
-      parseSettingsFile(".multiplex/settings.toml", '[scripts]\nrun = "b"')
-        .run,
+      parseSettingsFile(".multiplex/settings.toml", '[scripts]\nrun = "b"').run,
     ).toBe("b");
   });
 });

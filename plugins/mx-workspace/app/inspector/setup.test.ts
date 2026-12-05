@@ -73,7 +73,12 @@ describe("foldSetupState", () => {
     expect(
       foldSetupState([
         provisioning("p1", "completed", [
-          { type: "step", key: "setup-started", text: "Running", startedAt: 50 },
+          {
+            type: "step",
+            key: "setup-started",
+            text: "Running",
+            startedAt: 50,
+          },
           { type: "step", key: "setup-completed", text: "done", startedAt: 50 },
         ]),
       ]).durationMs,

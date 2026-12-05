@@ -28,10 +28,14 @@ describe("Multiplex theme hooks", () => {
     for (const path of [
       "../components/sidebar/SidebarChrome.tsx",
       "../components/secondary-panel/ThreadSecondaryPanel.tsx",
+      "../views/RootComposeSecondaryContent.tsx",
     ]) {
       expect(source(path)).toContain(
         "shadow-[inset_0_-1px_0_var(--mx-strip-hairline,transparent)]",
       );
     }
+    expect(source("../views/RootComposeSecondaryContent.tsx")).toContain(
+      "bg-[var(--mx-home-strip,transparent)]",
+    );
   });
 });

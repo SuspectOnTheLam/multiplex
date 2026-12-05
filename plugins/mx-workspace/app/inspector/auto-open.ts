@@ -46,7 +46,10 @@ function rememberOpened(pluginId: string, environmentId: string): void {
     environmentId,
   ].slice(-REMEMBERED_LIMIT);
   try {
-    globalThis.localStorage?.setItem(storageKey(pluginId), JSON.stringify(next));
+    globalThis.localStorage?.setItem(
+      storageKey(pluginId),
+      JSON.stringify(next),
+    );
   } catch {
     return;
   }

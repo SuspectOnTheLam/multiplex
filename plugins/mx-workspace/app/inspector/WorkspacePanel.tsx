@@ -26,7 +26,7 @@ import {
   SETUP_TERMINAL_TITLE,
 } from "../scripts/run.js";
 import { MULTIPLEX_SETTINGS_FILE } from "../scripts/settings.js";
-import { formatLineCount } from "../sidebar/model.js";
+import { formatLineCount, lineCountText } from "../sidebar/model.js";
 import {
   useWorkspaceChanges,
   useWorkspacePullRequests,
@@ -101,7 +101,12 @@ export function WorkspacePanel({
   environment,
 }: ExperimentalThreadTabProps) {
   if (environment === null) {
-    return <Note>This chat has no workspace. Start one in a worktree to see its changes, run output, setup and ports here.</Note>;
+    return (
+      <Note>
+        This chat has no workspace. Start one in a worktree to see its changes,
+        run output, setup and ports here.
+      </Note>
+    );
   }
   return (
     <WorkspaceInspector threadId={threadId} environmentId={environment.id} />
@@ -272,7 +277,7 @@ function ChangeMark({ status }: { status: string }) {
       role="img"
       aria-label={FILE_CHANGE_LABELS[kind]}
       className={cn(
-        "inline-flex size-3.5 shrink-0 items-center justify-center rounded-[3px] font-mono text-[9px] leading-none",
+        "inline-flex size-3.5 shrink-0 items-center justify-center rounded-[3px] font-mono text-2xs leading-none",
         CHANGE_MARK_CLASS[kind],
       )}
     >
@@ -291,9 +296,7 @@ function LineCounts({
   return (
     <span className="flex shrink-0 items-center gap-1 font-mono text-2xs tabular-nums">
       {insertions !== null && insertions > 0 ? (
-        <span className="text-diff-added">
-          +{formatLineCount(insertions)}
-        </span>
+        <span className="text-diff-added">+{formatLineCount(insertions)}</span>
       ) : null}
       {deletions !== null && deletions > 0 ? (
         <span className="text-diff-removed">-{formatLineCount(deletions)}</span>
@@ -351,7 +354,13 @@ function ChangesSection({
               <li key={file.path}>
                 <button
                   type="button"
-                  aria-label={`${FILE_CHANGE_LABELS[fileChangeKind(file.status)]} ${file.path}`}
+                  aria-label={[
+                    FILE_CHANGE_LABELS[fileChangeKind(file.status)],
+                    file.path,
+                    lineCountText(file.insertions, file.deletions),
+                  ]
+                    .filter((part) => part !== "")
+                    .join(" ")}
                   className="flex h-[26px] w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-xs outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={openDiff}
                 >
@@ -486,7 +495,7 @@ function BottomPanel({
               {entry.badge === null ? null : (
                 <span
                   aria-label="running"
-                  className="text-[8px] leading-none text-success-foreground"
+                  className="text-2xs leading-none text-success-foreground"
                 >
                   {entry.badge}
                 </span>
@@ -603,7 +612,8 @@ function RunTab({
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 py-2.5">
       <div className="flex min-w-0 items-center gap-2">
         <code className="min-w-0 flex-1 truncate font-mono text-2xs text-muted-foreground">
-          {command ?? (scripts.loading ? "Reading run script…" : "No run script")}
+          {command ??
+            (scripts.loading ? "Reading run script…" : "No run script")}
         </code>
         {session === null ? null : (
           <span
@@ -749,7 +759,9 @@ function SetupTab({
           className={cn("shrink-0 text-xs", tone)}
           data-mx-workspace-setup={state?.status ?? "loading"}
         >
-          {state === null ? "Reading setup…" : SETUP_STATUS_LABELS[state.status]}
+          {state === null
+            ? "Reading setup…"
+            : SETUP_STATUS_LABELS[state.status]}
           {state?.durationMs === null || state === null
             ? null
             : ` in ${formatDuration(state.durationMs)}`}

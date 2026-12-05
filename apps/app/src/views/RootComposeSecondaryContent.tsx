@@ -14,6 +14,7 @@ import {
   getBbDesktopInfo,
   MACOS_APP_REGION_NO_DRAG_CLASS,
   MACOS_CHROME_CONTROL_AXIS_CLASS,
+  MACOS_TITLE_BAR_BAND_CLASS,
   MACOS_TITLE_BAR_CONTROL_SIZE_CLASS,
   MACOS_TITLE_BAR_PINNED_TOGGLE_CLASS,
   MACOS_WINDOW_DRAG_CLASS,
@@ -22,6 +23,9 @@ import {
 import { useIsSidebarFramed } from "@/components/ui/sidebar.js";
 import { RootComposeHome } from "./RootComposeHome";
 import { useOptionalPaneContext } from "./thread-detail/PaneContext";
+
+export const ROOT_COMPOSE_TOP_STRIP_CLASS =
+  "bg-[var(--mx-home-strip,transparent)] shadow-[inset_0_-1px_0_var(--mx-strip-hairline,transparent)]";
 
 const ROOT_COMPOSE_PINNED_PANEL_TOGGLE_POSITION_CLASS =
   "right-[calc(1rem+env(safe-area-inset-right))] top-[calc(0.625rem+env(safe-area-inset-top))] max-md:pointer-coarse:top-[calc(0.375rem+env(safe-area-inset-top))]";
@@ -88,6 +92,7 @@ export function RootComposeSecondaryContent({
   const usesDesktopChrome = shouldUseMacosDesktopChrome(desktopInfo);
   const pinnedPanelToggleBoxClassName =
     useRootComposePinnedPanelToggleBoxClassName();
+  const isSidebarFramed = useIsSidebarFramed();
   const rendersWindowDragStrip =
     usesDesktopChrome && paneContext?.isTopRow !== false;
   const { renderBrowserDeck, ...threadSecondaryPanelProps } = secondaryPanel;
@@ -100,6 +105,19 @@ export function RootComposeSecondaryContent({
 
   const mainContent = (
     <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden pt-(--bb-window-frame-top)">
+      {isCompactHomeLayout ? null : (
+        <div
+          data-testid="root-compose-top-strip"
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-(--bb-window-frame-top)",
+            isSidebarFramed
+              ? MACOS_TITLE_BAR_BAND_CLASS
+              : CHROME_ROW_HEIGHT_CLASS,
+            ROOT_COMPOSE_TOP_STRIP_CLASS,
+          )}
+        />
+      )}
       {rendersWindowDragStrip ? (
         <div
           data-testid="root-compose-main-window-drag-strip"

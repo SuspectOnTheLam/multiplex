@@ -1,12 +1,30 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type {
   ExperimentalSidebarNavigationItem,
   ExperimentalSidebarNavigationProps,
+  PluginSidebarProject,
 } from "@get-bb/plugin-sdk/app";
-import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
-import { moreMenuLabel, rowLabel, splitNavigationItems } from "./model.js";
+import {
+  loadPluginApp,
+  renderSlot,
+  type PluginSdkTestFakes,
+} from "@get-bb/plugin-sdk/testing/app";
+import { testThread } from "../testing/thread.js";
+import { moreMenuLabel, splitNavigationItems } from "./model.js";
+import {
+  GIT_WORKTREE_PROVIDER_ID,
+  pickNewWorkspaceProject,
+  resetNewWorkspaceRequestForTest,
+  worktreeOffered,
+} from "./new-workspace.js";
 
 const app = await loadPluginApp(() => import("../../app"));
 const navigation = app.experimentalSidebarNavigations.find(
@@ -14,7 +32,10 @@ const navigation = app.experimentalSidebarNavigations.find(
 );
 if (navigation === undefined) throw new Error("navigation not registered");
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetNewWorkspaceRequestForTest();
+});
 
 function item(
   id: string,
@@ -74,7 +95,6 @@ describe("splitNavigationItems", () => {
     expect(split.more).toEqual([PLUGINS, DOCS]);
     expect(moreMenuLabel(split.more)).toBe("More, 2 drafts");
     expect(moreMenuLabel([PLUGINS])).toBe("More");
-    expect(rowLabel("Search", SEARCH.shortcut)).toBe("Search (⌘K)");
   });
 });
 
@@ -95,16 +115,16 @@ describe("workspace navigation", () => {
       ...screen
         .getByTestId("mx-workspace-navigation")
         .querySelectorAll("[data-mx-navigation-row]"),
-    ].map((row) => row.getAttribute("aria-label"));
-    expect(rows).toEqual([
-      "Home",
-      "New workspace (⌘N)",
-      "Search (⌘K)",
-      "More, 2 drafts",
-    ]);
+    ].map((row) => row.getAttribute("data-mx-navigation-row"));
+    expect(rows).toEqual(["Home", "New workspace", "Search", "More"]);
+    expect(screen.getByRole("button", { name: "More, 2 drafts" })).toBeTruthy();
+    const newWorkspace = screen.getByRole("button", { name: "New workspace" });
+    expect(newWorkspace.getAttribute("aria-label")).toBeNull();
+    expect(newWorkspace.getAttribute("aria-keyshortcuts")).toBe("Meta+N");
+    expect(newWorkspace.textContent).toContain("⌘N");
     expect(
       screen
-        .getByRole("button", { name: "Search (⌘K)" })
+        .getByRole("button", { name: "Search" })
         .getAttribute("aria-keyshortcuts"),
     ).toBe("Meta+K");
     expect(screen.queryByText("Plugins")).toBeNull();
@@ -118,8 +138,8 @@ describe("workspace navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Home" }), {
       metaKey: true,
     });
-    fireEvent.click(screen.getByRole("button", { name: "New workspace (⌘N)" }));
-    fireEvent.click(screen.getByRole("button", { name: "Search (⌘K)" }));
+    fireEvent.click(screen.getByRole("button", { name: "New workspace" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(view.inspection.sidebarNavigationCalls).toEqual([
       { method: "goHome", target: "current" },
       { method: "goHome", target: "tab" },
@@ -149,9 +169,173 @@ describe("workspace navigation", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "New workspace (⌘N)",
+          name: "New workspace",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
+  });
+});
+
+function project(id: string, isPersonal = false): PluginSidebarProject {
+  return {
+    id,
+    name: isPersonal ? "Personal" : id,
+    isPersonal,
+    href: `/projects/${id}`,
+    settingsHref: `/projects/${id}/settings`,
+  };
+}
+
+function active(id: string, projectId: string, updatedAt: number) {
+  return {
+    ...testThread(id, { projectId, environmentId: `env-${id}` }),
+    updatedAt,
+  };
+}
+
+const PROJECTS = [project("personal", true), project("shop"), project("docs")];
+const THREADS = [
+  active("t-shop", "shop", 10),
+  active("t-docs", "docs", 50),
+  active("t-personal", "personal", 90),
+];
+
+function worktreeProviders(status: "available" | "unavailable") {
+  return {
+    environments: {
+      listProviders: async () => [
+        {
+          id: GIT_WORKTREE_PROVIDER_ID,
+          availability: null,
+          machineAvailability: {
+            "host-1":
+              status === "available"
+                ? { status }
+                : { status, message: "Not a git repository" },
+          },
+        },
+      ],
+    },
+  } as unknown as PluginSdkTestFakes;
+}
+
+describe("worktreeOffered", () => {
+  const worktree = (
+    machineAvailability: Record<string, { status: string } | null>,
+  ) => [
+    { id: GIT_WORKTREE_PROVIDER_ID, availability: null, machineAvailability },
+  ];
+
+  it("offers a worktree when a machine has it, or when bb has not checked yet in a git project", () => {
+    expect(
+      worktreeOffered(worktree({ h: { status: "available" } }), false),
+    ).toBe(true);
+    expect(worktreeOffered(worktree({ h: null }), true)).toBe(true);
+    expect(worktreeOffered(worktree({ h: null }), false)).toBe(false);
+    expect(
+      worktreeOffered(worktree({ h: { status: "unavailable" } }), true),
+    ).toBe(false);
+    expect(worktreeOffered([], true)).toBe(false);
+  });
+});
+
+describe("pickNewWorkspaceProject", () => {
+  it("prefers the project on screen, then the most recently active one, never No project", () => {
+    expect(
+      pickNewWorkspaceProject({
+        currentProjectId: "shop",
+        threads: THREADS,
+        projects: PROJECTS,
+      }),
+    ).toBe("shop");
+    expect(
+      pickNewWorkspaceProject({
+        currentProjectId: "personal",
+        threads: THREADS,
+        projects: PROJECTS,
+      }),
+    ).toBe("docs");
+    expect(
+      pickNewWorkspaceProject({
+        currentProjectId: null,
+        threads: [],
+        projects: PROJECTS,
+      }),
+    ).toBe("shop");
+    expect(
+      pickNewWorkspaceProject({
+        currentProjectId: null,
+        threads: [active("t", "personal", 1)],
+        projects: [project("personal", true)],
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("New workspace", () => {
+  it("opens the composer in the most recent project with a new worktree picked", async () => {
+    const view = renderSlot(navigation, props, {
+      sidebarNavigation: { items: [NEW_THREAD, SEARCH] },
+      sidebarThreads: { status: "ready", threads: THREADS, projects: PROJECTS },
+      composer: { scope: { kind: "new-thread", projectId: "docs" } },
+      sdk: worktreeProviders("available"),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "New workspace" }));
+    expect(view.inspection.navigateCalls).toEqual([
+      {
+        method: "toCompose",
+        options: { projectId: "docs", focusPrompt: true },
+      },
+    ]);
+    expect(view.inspection.sidebarNavigationCalls).toEqual([]);
+    await waitFor(() =>
+      expect(view.inspection.composer.selections).toEqual([
+        {
+          environment: {
+            type: "provider",
+            environmentProviderId: GIT_WORKTREE_PROVIDER_ID,
+            inputs: null,
+          },
+        },
+      ]),
+    );
+  });
+
+  it("uses the chat's own project and leaves the environment alone without worktrees", async () => {
+    const view = renderSlot(navigation, props, {
+      sidebarNavigation: { items: [NEW_THREAD, SEARCH] },
+      sidebarThreads: { status: "ready", threads: THREADS, projects: PROJECTS },
+      context: { projectId: "shop", threadId: "t-shop" },
+      composer: { scope: { kind: "new-thread", projectId: "shop" } },
+      sdk: worktreeProviders("unavailable"),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "New workspace" }));
+    expect(view.inspection.navigateCalls).toEqual([
+      {
+        method: "toCompose",
+        options: { projectId: "shop", focusPrompt: true },
+      },
+    ]);
+    await waitFor(() =>
+      expect(view.inspection.sdkCalls.length).toBeGreaterThan(0),
+    );
+    await act(async () => {});
+    expect(view.inspection.composer.selections).toEqual([]);
+  });
+
+  it("falls back to bb's New thread when there is no project yet", () => {
+    const view = renderSlot(navigation, props, {
+      sidebarNavigation: { items: [NEW_THREAD, SEARCH] },
+      sidebarThreads: {
+        status: "ready",
+        threads: [],
+        projects: [project("personal", true)],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "New workspace" }));
+    expect(view.inspection.navigateCalls).toEqual([]);
+    expect(view.inspection.sidebarNavigationCalls).toEqual([
+      { method: "activate", itemId: NEW_THREAD.id, target: "current" },
+    ]);
   });
 });

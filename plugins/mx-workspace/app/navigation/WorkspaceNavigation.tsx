@@ -1,7 +1,10 @@
 import type { MouseEvent, ReactNode } from "react";
 import {
   experimental_SidebarNavigationIcon as SidebarNavigationIcon,
+  experimental_usePluginId as usePluginId,
   experimental_useSidebarNavigation,
+  experimental_useSidebarThreads as useSidebarThreads,
+  useBbContext,
   type ExperimentalSidebarNavigationItem,
   type ExperimentalSidebarNavigationProps,
 } from "@get-bb/plugin-sdk/app";
@@ -20,7 +23,13 @@ import {
   SIDEBAR_ROW_SELECTED_STATE_CLASS,
 } from "@/components/ui/sidebar-row-classes";
 import { cn } from "@/lib/utils";
-import { moreMenuLabel, rowLabel, splitNavigationItems } from "./model.js";
+import { openNewChatEnvironmentId } from "../new-chat/route.js";
+import { moreMenuLabel, splitNavigationItems } from "./model.js";
+import {
+  NewWorkspacePreselect,
+  pickNewWorkspaceProject,
+  useOpenNewWorkspace,
+} from "./new-workspace.js";
 
 const ROW_CLASS = cn(
   SIDEBAR_ROW_BASE_CLASS,
@@ -50,7 +59,6 @@ function NavigationRow({
       type="button"
       data-mx-navigation-row={label}
       disabled={item?.isDisabled === true}
-      aria-label={rowLabel(label, shortcut)}
       aria-keyshortcuts={shortcut?.ariaKeyShortcuts}
       className={ROW_CLASS}
       onClick={onActivate}
@@ -136,8 +144,39 @@ export function WorkspaceNavigation(
 ) {
   const { items, activeItemId, actions } = experimental_useSidebarNavigation();
   const { newWorkspace, search, more } = splitNavigationItems(items);
+  const context = useBbContext();
+  const pluginId = usePluginId();
+  const { threads, projects } = useSidebarThreads();
+  const openNewWorkspace = useOpenNewWorkspace();
+  const untitledEnvironmentId = openNewChatEnvironmentId(
+    context.experimental_pluginPanel,
+    pluginId,
+  );
+  const currentProjectId =
+    context.projectId ??
+    (untitledEnvironmentId === null
+      ? null
+      : (threads.find(
+          (thread) => thread.environment?.id === untitledEnvironmentId,
+        )?.projectId ?? null));
+  const startNewWorkspace = (
+    item: ExperimentalSidebarNavigationItem,
+    event: MouseEvent,
+  ) => {
+    const projectId = opensInNewView(event)
+      ? null
+      : pickNewWorkspaceProject({ currentProjectId, threads, projects });
+    if (projectId === null) {
+      actions.activate(item.id, {
+        target: opensInNewView(event) ? "tab" : "current",
+      });
+      return;
+    }
+    openNewWorkspace(projectId);
+  };
   return (
     <>
+      <NewWorkspacePreselect />
       <div
         data-testid="mx-workspace-navigation"
         className="flex shrink-0 flex-col gap-px px-2 pt-2 pb-1.5"
@@ -157,9 +196,7 @@ export function WorkspaceNavigation(
             label="New workspace"
             item={newWorkspace}
             icon={<SidebarNavigationIcon icon={newWorkspace.icon} />}
-            onActivate={() =>
-              actions.activate(newWorkspace.id, { target: "current" })
-            }
+            onActivate={(event) => startNewWorkspace(newWorkspace, event)}
           />
         )}
         {search === null ? null : (
