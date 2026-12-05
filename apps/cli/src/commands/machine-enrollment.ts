@@ -12,6 +12,7 @@ import {
 import { homedir, hostname } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "node:net";
+import { BRAND } from "@bb/config/brand";
 import { mutateManagedJsonFile } from "@bb/config/managed-json-file";
 import { z } from "zod";
 
@@ -139,12 +140,16 @@ export async function enrollMachine(
         new URL(bootstrap.serverUrl).host.replace(/[^a-zA-Z0-9.-]/gu, "-"),
       ),
   );
+  if (dataDir === resolve(home, BRAND.upstream.dataDirName))
+    throw new Error(
+      `Machine enrollment cannot use ${BRAND.upstream.productName}'s data directory`,
+    );
   if (
-    dataDir === resolve(home, ".bb") &&
+    dataDir === resolve(home, BRAND.dataDirName) &&
     (await readOptional(join(dataDir, "host-id")))?.trim() !== bootstrap.hostId
   )
     throw new Error(
-      "Machine enrollment cannot use the default BB data directory",
+      `Machine enrollment cannot use the default ${BRAND.productName} data directory`,
     );
   const existingAuth = await readOptional(join(dataDir, "auth.json"));
   if (existingAuth !== null) {

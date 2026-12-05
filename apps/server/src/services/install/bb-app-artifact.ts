@@ -20,6 +20,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HOST_DAEMON_PROTOCOL_VERSION } from "@bb/host-daemon-contract";
+import { BRAND } from "@bb/config/brand";
 
 const execFileAsync = execHostFile;
 const HOST_DEPENDENCIES = [
@@ -173,7 +174,7 @@ function hostPackageJson(packageJson: BbAppPackageJson): object {
   return {
     name: packageJson.name,
     version: packageJson.version,
-    description: "bb enrolled host runtime",
+    description: `${BRAND.productName} enrolled host runtime`,
     type: "module",
     os: [...new Set([...packageJson.os, "win32"])],
     bin: {

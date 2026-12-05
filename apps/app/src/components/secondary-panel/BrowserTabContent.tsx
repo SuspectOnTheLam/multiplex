@@ -69,6 +69,7 @@ import { isLocalOnlyUrl } from "@/lib/loopback-hostname";
 import { PluginBrowserToolbarActions } from "@/components/plugin/PluginBrowserToolbarActions";
 import { isImeComposing, isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 import { sliceUtf16Head } from "@bb/text-utils";
+import { BRAND } from "@bb/config/brand";
 
 interface BrowserTabContentProps {
   tabId: string;
@@ -378,8 +379,8 @@ function BrowserUnavailable() {
           COARSE_POINTER_TEXT_SM_CLASS,
         )}
       >
-        The in-app web browser runs in the bb desktop app. Open this thread
-        there to browse the web.
+        The in-app web browser runs in the {BRAND.productName} desktop app. Open
+        this thread there to browse the web.
       </p>
     </div>
   );

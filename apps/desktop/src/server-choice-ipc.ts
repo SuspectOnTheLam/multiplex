@@ -10,6 +10,7 @@ import {
   BB_DESKTOP_SELECT_SERVER_CHANNEL,
   BB_DESKTOP_SIGN_IN_TO_CONNECT_CHANNEL,
 } from "./desktop-window-command-ipc.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 export function registerServerChoiceIpc({
   applicationWindowWebContentsIds,
@@ -35,7 +36,9 @@ export function registerServerChoiceIpc({
     event.senderFrame === event.sender.mainFrame;
   ipcMain.handle(BB_DESKTOP_GET_SERVER_CHOICES_CHANNEL, (event) => {
     if (!fromApplicationWindow(event)) {
-      throw new Error("Server choices are limited to bb windows");
+      throw new Error(
+        `Server choices are limited to ${DESKTOP_BRAND.productName} windows`,
+      );
     }
     onListRequested();
     return list();

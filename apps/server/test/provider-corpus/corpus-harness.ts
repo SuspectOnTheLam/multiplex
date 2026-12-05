@@ -30,6 +30,7 @@ import type { ProviderRegistryService } from "../../src/services/providers/provi
 import { clearStoredEventDecodeCache } from "../../src/services/threads/stored-event-decode-cache.js";
 import { clearTimelineSelectionMemo } from "../../src/services/threads/timeline-selection-memo.js";
 import { clearTimelineProjectionFolds } from "../../src/services/threads/timeline-projection-fold.js";
+import { clearTimelineHeadStates } from "../../src/services/threads/timeline-head-state-memo.js";
 import {
   DEFAULT_MAX_INLINE_OUTPUT_CHARS,
   shortenTimelineResponseOutputs,
@@ -204,6 +205,7 @@ export function clearCrossBuildTimelineCaches(db: DbConnection): void {
   clearStoredEventDecodeCache(db);
   clearTimelineSelectionMemo(db);
   clearTimelineProjectionFolds(db);
+  clearTimelineHeadStates(db);
 }
 
 export function selectionWasReused(

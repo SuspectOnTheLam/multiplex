@@ -74,6 +74,7 @@ import { resolvePromptAttachmentReferences } from "../projects/attachments.js";
 import { requestQueuedMessageDispatch } from "./queued-message-dispatch.js";
 import { assertThreadHostAcceptsWork } from "./thread-host-admission.js";
 import { ThreadContextClearInProgressError } from "./thread-context-mutation-guard.js";
+import { BRAND } from "@bb/config/brand";
 
 interface SendQueuedMessageArgs {
   claimPolicy: QueuedThreadMessageGroupClaimPolicy;
@@ -571,7 +572,7 @@ function describeCoreWait(waitingOn: QueuedMessageWaitingOn | null): string {
     case "stopping":
       return "the thread is still stopping";
     case "app-update":
-      return "bb is restarting to update";
+      return `${BRAND.productName} is restarting to update`;
     case "plugin":
       return `it is waiting on the "${waitingOn.pluginId}" plugin`;
     case "superseded":

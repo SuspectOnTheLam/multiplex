@@ -40,14 +40,14 @@ export function createConnectPlugin(options: ConnectPluginOptions = {}) {
         type: "boolean",
         label: "Remote access",
         description:
-          "Keep this bb reachable at its getbb.app address while it is signed in to your bb account. Turning it off keeps the account signed in.",
+          "Keep this Multiplex reachable at its multiplex.build address while it is signed in to your Multiplex account. Turning it off keeps the account signed in.",
         default: true,
       },
       sendRemoteInstructions: {
         type: "boolean",
         label: "Tell agents about remote access",
         description:
-          "When you use BB remotely, tell agents to share servers through Connect. Applies to new agent sessions.",
+          "When you use Multiplex remotely, tell agents to share servers through Connect. Applies to new agent sessions.",
         default: true,
       },
     });
@@ -141,8 +141,8 @@ export function createConnectPlugin(options: ConnectPluginOptions = {}) {
             REMOTE_ACTIVITY_INSTRUCTIONS_MS);
       if (!recent) return null;
       return (
-        `The user is currently viewing this bb remotely at ${status.url}. ` +
-        "Port shares work from a thread on any enrolled host: when you start an HTTP server they should see, run `bb connect expose <port>` from that thread. " +
+        `The user is currently viewing this Multiplex remotely at ${status.url}. ` +
+        "Port shares work from a thread on any enrolled host: when you start an HTTP server they should see, run `multiplex connect expose <port>` from that thread. " +
         "The command returns the correct public URL for the thread's host; give it to them as a markdown link because a localhost URL will not work remotely."
       );
     });

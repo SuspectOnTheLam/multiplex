@@ -48,7 +48,7 @@ export class ShareHostResolver {
     const primaryHostId = await this.primaryHostId();
     if (primaryHostId !== null) return primaryHostId;
     throw new Error(
-      "this bb has no server machine yet — connect a machine before sharing ports",
+      "this Multiplex has no server machine yet — connect a machine before sharing ports",
     );
   }
 
@@ -124,7 +124,7 @@ export class ShareHostResolver {
     );
     if (nameMatches.length === 0) {
       throw new Error(
-        `unknown host "${query}"; run \`bb machine list\` to list hosts`,
+        `unknown host "${query}"; run \`multiplex machine list\` to list hosts`,
       );
     }
     if (nameMatches.length > 1) {

@@ -9,6 +9,7 @@ import {
   setPluginSafeMode,
   usePluginSafeMode,
 } from "@/hooks/queries/plugin-settings-queries";
+import { BRAND } from "@bb/config/brand";
 
 interface ChangePluginSafeModeArgs {
   enabled: boolean;
@@ -36,7 +37,7 @@ export async function changePluginSafeMode({
           result.enabled ? "Plugin safe mode is on" : "Plugin safe mode is off",
           {
             description: result.enabled
-              ? "Only plugins included with bb are running."
+              ? `Only plugins included with ${BRAND.productName} are running.`
               : "Your enabled plugins are running again.",
           },
         );

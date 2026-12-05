@@ -17,6 +17,7 @@ import {
   type AppSourceOrigin,
 } from "./app-install.js";
 import { CLI_LAUNCHER_ENV_NAME } from "./cli-command.js";
+import { BRAND } from "./brand.js";
 import { defineEnvVar, type EnvVarParseArgs } from "./env.js";
 import {
   APP_SURFACE_ENV_NAME,
@@ -193,7 +194,7 @@ export const BB_HOST_DAEMON_PORT_ENV = defineEnvVar<number>({
 });
 
 export const BB_SERVER_URL_ENV = defineEnvVar<string>({
-  description: "URL of the bb server",
+  description: `URL of the ${BRAND.productName} server`,
   name: "BB_SERVER_URL",
   parse: parseRequiredUrlEnvValue,
 });
@@ -220,8 +221,7 @@ export const BB_APP_UPDATE_MODE_ENV = defineEnvVar<AppUpdateMode>({
 });
 
 export const BB_CLI_LAUNCHER_ENV = defineEnvVar<string>({
-  description:
-    "Internal path the bb-app launcher hands its server child: the bb command launcher it wrote in the data directory for this install. The server offers to put the bb command on PATH only when it is set.",
+  description: `Internal path the bb-app launcher hands its server child: the ${BRAND.cliName} command launcher it wrote in the data directory for this install. The server offers to put the ${BRAND.cliName} command on PATH only when it is set.`,
   name: CLI_LAUNCHER_ENV_NAME,
   parse: parseNonEmptyStringEnvValue,
 });
@@ -277,7 +277,7 @@ export const BB_MARKETPLACE_URL_ENV = defineEnvVar<string>({
 
 export const BB_TELEMETRY_URL_ENV = defineEnvVar<string>({
   description:
-    "Endpoint that anonymous usage telemetry is batched to (bb's telemetry Worker). Telemetry is disabled when empty.",
+    "Endpoint that anonymous usage telemetry is batched to (the Multiplex API Worker). Telemetry is disabled when empty.",
   name: "BB_TELEMETRY_URL",
   parse: parseStringEnvValue,
 });
@@ -345,15 +345,13 @@ export const BB_DEV_APP_PORT_ENV = defineEnvVar<number | undefined>({
 });
 
 export const BB_CLI_DIR_ENV = defineEnvVar<string | undefined>({
-  description:
-    "Directory containing the bb CLI executable to inject into runtime shells",
+  description: `Directory containing the ${BRAND.productName} CLI executable to inject into runtime shells`,
   name: "BB_CLI_DIR",
   parse: parseOptionalTrimmedStringEnvValue,
 });
 
 export const BB_INHERITED_SKILLS_ROOTS_ENV = defineEnvVar<string[]>({
-  description:
-    "Development-only path list of lower-priority inherited bb skill roots",
+  description: `Development-only path list of lower-priority inherited ${BRAND.productName} skill roots`,
   name: "BB_INHERITED_SKILLS_ROOTS",
   parse: parsePathListEnvValue,
 });
@@ -382,15 +380,13 @@ export const BB_SERVER_HEADERS_ENV = defineEnvVar<Record<string, string>>({
 export const BB_CONNECT_MACHINE_CREDENTIAL_ENV = defineEnvVar<
   string | undefined
 >({
-  description:
-    "Daemon-managed bb connect credential for traversing the public machine gate",
+  description: `Daemon-managed ${BRAND.productName} connect credential for traversing the public machine gate`,
   name: "BB_CONNECT_MACHINE_CREDENTIAL",
   parse: parseOptionalTrimmedStringEnvValue,
 });
 
 export const BB_HOST_ENROLL_KEY_ENV = defineEnvVar<string | undefined>({
-  description:
-    "One-time enrollment token used to bootstrap a host daemon with the bb server",
+  description: `One-time enrollment token used to bootstrap a host daemon with the ${BRAND.productName} server`,
   name: "BB_HOST_ENROLL_KEY",
   parse: parseOptionalTrimmedStringEnvValue,
 });
@@ -421,8 +417,7 @@ export const DEFAULT_BB_APP_SURFACE = APP_SURFACE_WEB;
 export const DEFAULT_BB_APP_URL = "";
 export const DEFAULT_BB_SERVER_BIND_HOST: ServerBindHost = BB_LOOPBACK_HOST;
 export const DEFAULT_BB_EXTERNAL_URL = "";
-export const DEFAULT_BB_TELEMETRY_URL =
-  "https://getbb.app/api/telemetry/v1/batch";
+export const DEFAULT_BB_TELEMETRY_URL: string = BRAND.telemetryUrl;
 export const DEFAULT_BB_TELEMETRY = true;
 export const DEFAULT_BB_DEV_APP_HOST = "";
 export const DEFAULT_BB_MARKETPLACE_URL =

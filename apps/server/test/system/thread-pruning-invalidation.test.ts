@@ -31,6 +31,7 @@ import {
   getTimelineGroupingContext,
 } from "../../src/services/threads/timeline-context-order.js";
 import { clearTimelineProjectionFolds } from "../../src/services/threads/timeline-projection-fold.js";
+import { clearTimelineHeadStates } from "../../src/services/threads/timeline-head-state-memo.js";
 import { clearTimelineSelectionMemo } from "../../src/services/threads/timeline-selection-memo.js";
 import { seedEvent, seedThreadFixture } from "../helpers/seed.js";
 import { withTestHarness, type TestAppHarness } from "../helpers/test-app.js";
@@ -154,6 +155,7 @@ function freshLatest(
 ): ThreadTimelineResponse {
   clearTimelineSelectionMemo(harness.db);
   clearTimelineProjectionFolds(harness.db);
+  clearTimelineHeadStates(harness.db);
   clearTimelineOrderingContextCache(harness.db);
   clearStoredEventDecodeCache(harness.db);
   const thread = getThread(harness.db, threadId);

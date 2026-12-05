@@ -1,0 +1,81 @@
+// multiplex-api: the Multiplex cloud backend (docs/protocols.md §4).
+// See cloud/README.md for one-time setup (D1, R2, Queue, secrets, GitHub OAuth app).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "multiplex-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "api.multiplex.build", "custom_domain": true }],
+  "observability": { "enabled": true },
+
+  "vars": {
+    // Public origin of this Worker; used for the GitHub OAuth redirect_uri and as the JWT issuer.
+    "PUBLIC_ORIGIN": "https://api.multiplex.build",
+    // Where the browser lands after GitHub sign-in (the desktop app's URL scheme).
+    "APP_CALLBACK_URL": "multiplex://auth/callback",
+    // Feature flags. "on" enables; anything else disables.
+    "CLOUD_WORKSPACES": "off",
+    "CLOUD_CONTAINERS": "off"
+    // Secrets (wrangler secret put): GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, JWT_PRIVATE_JWK,
+    // optional JWT_PREVIOUS_PUBLIC_JWKS (JSON array of retired public keys still accepted).
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "multiplex",
+      "database_id": "75df764d-5e93-46c7-9321-e4afc02bfebb",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "multiplex-blobs" }],
+  // Anonymous telemetry (POST /api/telemetry/v1/batch). No IPs are stored.
+  "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "multiplex_telemetry" }],
+  // 30 telemetry batches per install id per minute. namespace_id must be unique in the account.
+  "ratelimits": [{ "name": "TELEMETRY_RATE_LIMITER", "namespace_id": "38986", "simple": { "limit": 30, "period": 60 } }],
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "multiplex-jobs" }],
+    "consumers": [{ "queue": "multiplex-jobs", "max_batch_size": 10, "max_batch_timeout": 5 }]
+  },
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_HUB", "class_name": "UserHub" },
+      { "name": "RELAY_HOST", "class_name": "RelayHost" },
+      { "name": "WORKSPACE", "class_name": "Workspace" },
+      { "name": "SESSION", "class_name": "Session" },
+      { "name": "WORKSPACE_CONTAINER", "class_name": "WorkspaceContainer" },
+      // M4: one per team org (presence, team event fan-out).
+      { "name": "ORG_HUB", "class_name": "OrgHub" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserHub", "RelayHost", "Workspace", "Session", "WorkspaceContainer"]
+    },
+    { "tag": "v2", "new_sqlite_classes": ["OrgHub"] }
+  ],
+
+  "containers": [
+    {
+      "class_name": "WorkspaceContainer",
+      "image": "./container/Dockerfile",
+      // The image builds the mx-agent sidecar from the repo, so the context is the repo root.
+      "image_build_context": "..",
+      "instance_type": "basic",
+      "max_instances": 10
+    }
+  ],
+
+  // Hourly sweep of expired auth states and refresh tokens.
+  "triggers": { "crons": ["17 * * * *"] },
+
+  "dev": {
+    // Containers need Docker; tests and `wrangler dev` run without them.
+    // Set to true locally (with Docker running) to exercise WorkspaceContainer.
+    "enable_containers": false
+  }
+}

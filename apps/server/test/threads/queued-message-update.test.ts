@@ -335,7 +335,7 @@ describe("changing when a queued message sends", () => {
   });
 });
 
-describe("a queued bb notice", () => {
+describe("a queued Multiplex notice", () => {
   it("reports its notice, is not editable, and refuses a rewrite", async () => {
     await withTestHarness(async (harness) => {
       const thread = seedIdleThread(harness, "host-notice-not-editable");
@@ -345,7 +345,7 @@ describe("a queued bb notice", () => {
       };
       const row = createQueuedThreadMessage(harness.db, harness.hub, {
         threadId: thread.id,
-        content: textInput("[bb system]\n\nChild thread updates:"),
+        content: textInput("[Multiplex system]\n\nChild thread updates:"),
         senderThreadId: null,
         model: "gpt-5",
         reasoningLevel: "medium",
@@ -376,7 +376,7 @@ describe("a queued bb notice", () => {
       });
       expect(rewrite.status).toBe(409);
       await expect(readJson(rewrite)).resolves.toMatchObject({
-        message: "bb system notices cannot be edited",
+        message: "Multiplex system notices cannot be edited",
       });
       expect(getQueuedThreadMessage(harness.db, row.id)?.content).toBe(
         row.content,

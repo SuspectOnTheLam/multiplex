@@ -1,3 +1,5 @@
+import { BRAND } from "./brand.js";
+
 export const RESERVED_BB_CLI_COMMANDS: readonly string[] = [
   "access",
   "browser",
@@ -23,8 +25,12 @@ export const RESERVED_BB_CLI_COMMANDS: readonly string[] = [
   "voice",
 ];
 
-export function pluginCliCall(pluginId: string, name: string): string {
+export function pluginCliCall(
+  pluginId: string,
+  name: string,
+  cliName: string = BRAND.cliName,
+): string {
   if (RESERVED_BB_CLI_COMMANDS.includes(name))
-    return `bb plugin run ${pluginId}`;
-  return `bb ${name}`;
+    return `${cliName} plugin run ${pluginId}`;
+  return `${cliName} ${name}`;
 }

@@ -14,6 +14,7 @@ import {
   resolveApplicationUrlConfirmation,
   subscribeApplicationUrlConfirmation,
 } from "@/lib/application-url";
+import { BRAND } from "@bb/config/brand";
 
 export function ApplicationUrlDialogView() {
   const confirmation = useSyncExternalStore(
@@ -50,8 +51,8 @@ export function ApplicationUrlDialogView() {
               setRememberedConfirmation(checked === true ? confirmation : null)
             }
           />
-          Always allow {confirmation?.target.scheme} links for this BB site on
-          this device
+          Always allow {confirmation?.target.scheme} links for this{" "}
+          {BRAND.productName} site on this device
         </label>
         <DialogFooter>
           <Button

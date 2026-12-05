@@ -112,6 +112,7 @@ import { abortPluginToolCallsForPlugin } from "./plugin-tool-calls.js";
 import { buildCachedPluginServer } from "./plugin-server-cache.js";
 import { createPluginRpcCallerRegistry } from "./plugin-rpc-caller.js";
 import { ApiError } from "../../errors.js";
+import { BRAND } from "@bb/config/brand";
 
 const serverRuntimeDir = dirname(fileURLToPath(import.meta.url));
 const pluginSdkRuntimePath = join(serverRuntimeDir, "plugin-sdk-runtime.js");
@@ -1201,7 +1202,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
       return undefined;
     }
     if (!semver.satisfies(version, manifest.bbEngineRange)) {
-      return `requires bb ${manifest.bbEngineRange}, this is ${version.version}`;
+      return `requires ${BRAND.productName} ${manifest.bbEngineRange}, this is ${version.version}`;
     }
     return undefined;
   }
@@ -1499,7 +1500,9 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
       }
     }
     return {
-      snapshot: await loadPluginAppBundle(row.id, row.rootDir),
+      snapshot: await loadPluginAppBundle(row.id, row.rootDir, {
+        assetVersion: deps.appVersion,
+      }),
       problem: null,
     };
   }
@@ -1912,7 +1915,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
     args: SafeModeActivationRefusalArgs,
   ): string | null {
     if (isSafeModeExempt(args) || !getPluginSafeMode(deps.db)) return null;
-    return `plugin safe mode is on; turn it off with \`bb plugin safe-mode off\` before you ${args.action} "${args.pluginId}"`;
+    return `plugin safe mode is on; turn it off with \`${BRAND.cliName} plugin safe-mode off\` before you ${args.action} "${args.pluginId}"`;
   }
 
   function failBeforeFactory(
@@ -2304,7 +2307,7 @@ export function createPluginRuntime(context: PluginRuntimeContext) {
       await discardCandidate(plugin);
       let message = error instanceof Error ? error.message : String(error);
       if (/ERR_DLOPEN_FAILED|\.node/.test(message)) {
-        message += " (native dependencies are not supported in BB plugins)";
+        message += ` (native dependencies are not supported in ${BRAND.productName} plugins)`;
       }
       if (previous !== undefined) {
         setStatus(row.id, "running", `reload failed: ${message}`);

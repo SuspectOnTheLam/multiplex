@@ -102,7 +102,7 @@ export class CredentialCopy {
       }
       await store.write(copyOf(shared));
       log.info(
-        "saved a copy of bb account's pairing where older bb builds look for it",
+        "saved a copy of Multiplex account's pairing where older Multiplex builds look for it",
       );
       return false;
     }
@@ -111,7 +111,7 @@ export class CredentialCopy {
     if (marker === credentialMarker(copy.credential)) {
       await store.clear();
       log.info(
-        "bb account signed out, so connect removed its copy of that pairing",
+        "Multiplex account signed out, so connect removed its copy of that pairing",
       );
       return false;
     }
@@ -132,13 +132,13 @@ export class CredentialCopy {
       await this.options.store.writeMarker(credentialMarker(copy.credential));
       this.options.log.info(
         replaces === null
-          ? "copied connect's pairing into bb account; connect keeps its copy for older bb builds"
-          : "bb account now uses the newer pairing connect holds",
+          ? "copied connect's pairing into Multiplex account; connect keeps its copy for older Multiplex builds"
+          : "Multiplex account now uses the newer pairing connect holds",
       );
     } else if (result === "rejected") {
       this.rejected.add(copy.credential);
       this.options.log.info(
-        "getbb.app rejected connect's stored pairing, so bb account kept its own state",
+        "multiplex.build rejected connect's stored pairing, so Multiplex account kept its own state",
       );
     }
     return result;

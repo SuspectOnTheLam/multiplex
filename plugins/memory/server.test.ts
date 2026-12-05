@@ -200,7 +200,9 @@ describe("bb-plugin-memory", () => {
       "reason",
     ]);
     expect(missingProject.exitCode).toBe(1);
-    expect(missingProject.stderr).toContain("requires a BB project context");
+    expect(missingProject.stderr).toContain(
+      "requires a Multiplex project context",
+    );
   });
 
   it("reports every missing write flag at once instead of one per run", async () => {

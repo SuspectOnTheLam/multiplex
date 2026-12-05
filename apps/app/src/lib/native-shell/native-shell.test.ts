@@ -227,7 +227,7 @@ describe("application link compatibility", () => {
       if (bridgeVersion === 2) {
         await waitFor(() =>
           expect(error).toHaveBeenCalledWith("Couldn't open application link", {
-            description: "Update the BB mobile app to open application links.",
+            description: "Update the mobile app to open application links.",
           }),
         );
         expect(posted).toEqual([]);

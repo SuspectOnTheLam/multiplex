@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRAND } from "@bb/domain/brand";
 
 export const bbDesktopServerChoiceSchema = z
   .object({
@@ -28,8 +29,8 @@ export type BbDesktopConnectServersSkipReason = z.infer<
 const CONNECT_SIGN_IN_LABELS: Partial<
   Record<BbDesktopConnectServersSkipReason, string>
 > = {
-  "no-credential": "Sign in to bb Connect…",
-  unauthorized: "Sign in to bb Connect again…",
+  "no-credential": `Sign in to ${BRAND.productName} Connect…`,
+  unauthorized: `Sign in to ${BRAND.productName} Connect again…`,
 };
 
 export function bbDesktopConnectSignInLabel(

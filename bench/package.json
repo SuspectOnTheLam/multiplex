@@ -1,0 +1,20 @@
+{
+  "name": "@multiplex/bench",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Benchmark harness: Multiplex (mx) vs stock bb, headless (H) and windowed (W) tiers.",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "bench:doctor": "node run.ts doctor",
+    "bench:seed": "node run.ts seed",
+    "bench:smoke": "node run.ts smoke",
+    "bench:headless": "node run.ts headless",
+    "bench:windowed": "node windowed/run-w.ts",
+    "bench:report": "node report.ts",
+    "typecheck": "../node_modules/.bin/tsrs -p tsconfig.json"
+  }
+}

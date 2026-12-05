@@ -1,4 +1,6 @@
-export const DEFAULT_BASE_URL = "https://getbb.app";
+import { DEFAULT_CONNECT_BASE_URL } from "@bb/connect-client";
+
+export const DEFAULT_BASE_URL = DEFAULT_CONNECT_BASE_URL;
 
 const STAGING_BASE_URL = "https://vibecodethis.site";
 

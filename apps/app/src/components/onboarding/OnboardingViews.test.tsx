@@ -100,7 +100,7 @@ describe("AgentStep failures and sign-in", () => {
     expect(onCancelSignIn).toHaveBeenCalledExactlyOnceWith("claude-code");
     expect(
       screen.getByText(
-        "Don't see your agent? bb picks up other ACP agents once you have them installed.",
+        "Don't see your agent? Multiplex picks up other ACP agents once you have them installed.",
       ),
     ).toBeTruthy();
   });
@@ -113,7 +113,7 @@ describe("OnboardingLayout stepper", () => {
       <OnboardingLayout
         step="plugins"
         skippedSteps={skipped}
-        title="Make bb yours"
+        title="Make Multiplex yours"
         description=""
         primaryLabel="Continue"
         onPrimary={vi.fn()}
@@ -642,7 +642,7 @@ describe("Agent rows active at once", () => {
 });
 
 describe("DevicesStep", () => {
-  it("hides the machine section until bb connect is on", () => {
+  it("hides the machine section until Multiplex connect is on", () => {
     const props = {
       hostName: "bee",
       connectSection: <li>bb connect</li>,
@@ -657,7 +657,9 @@ describe("DevicesStep", () => {
     );
     expect(screen.queryByText("Where agents run")).toBeNull();
     expect(screen.queryByText("Add another machine")).toBeNull();
-    expect(screen.getByText("Where you use bb").className).toContain("sr-only");
+    expect(screen.getByText("Where you use Multiplex").className).toContain(
+      "sr-only",
+    );
 
     rerender(
       <TooltipProvider>
@@ -665,7 +667,7 @@ describe("DevicesStep", () => {
       </TooltipProvider>,
     );
     screen.getByText("Where agents run");
-    expect(screen.getByText("Where you use bb").className).not.toContain(
+    expect(screen.getByText("Where you use Multiplex").className).not.toContain(
       "sr-only",
     );
     expect(
@@ -679,7 +681,7 @@ describe("DevicesStep", () => {
     expect(props.onAddMachine).toHaveBeenCalledOnce();
   });
 
-  it("adds no row of its own when bb connect contributes nothing", () => {
+  it("adds no row of its own when Multiplex connect contributes nothing", () => {
     render(
       <TooltipProvider>
         <DevicesStep
@@ -693,7 +695,7 @@ describe("DevicesStep", () => {
       </TooltipProvider>,
     );
 
-    expect(screen.queryByText("Where you use bb")).toBeNull();
+    expect(screen.queryByText("Where you use Multiplex")).toBeNull();
     expect(screen.queryByText(/turned off on this server/u)).toBeNull();
     expect(screen.queryByText("Add another machine")).toBeNull();
     expect(screen.queryByText("Get the mobile app")).toBeNull();

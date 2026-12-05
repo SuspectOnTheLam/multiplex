@@ -7,6 +7,7 @@ import { Icon } from "@bb/shared-ui/icon";
 import { applicationLinkApprovals } from "@/lib/application-url";
 import { appToast } from "@/components/ui/app-toast";
 import { SettingsWithControl } from "@bb/shared-ui/settings-section";
+import { BRAND } from "@bb/config/brand";
 
 export function ApplicationLinkApprovalsSettings() {
   const listLabelId = useId();
@@ -32,7 +33,7 @@ export function ApplicationLinkApprovalsSettings() {
     <div className="border-border not-first:border-t not-first:pt-5">
       <SettingsWithControl
         label="App links"
-        description="BB asks before opening links like linear:// in another app. Approvals stay on this device and aren't synced."
+        description={`${BRAND.productName} asks before opening links like linear:// in another app. Approvals stay on this device and aren't synced.`}
         controlPlacement="below"
       >
         {approvals.isPending ? (

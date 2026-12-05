@@ -24,6 +24,7 @@ import type { ServerLogger, ServerRuntimeConfig } from "../../types.js";
 import type { AppUpdateSendHold } from "./app-update-send-hold.js";
 import type { AppVersionService } from "./app-version.js";
 import type { LauncherChannel } from "./launcher-channel.js";
+import { BRAND } from "@bb/config/brand";
 
 const SOURCE_CHECK_TTL_MS = 60 * 60 * 1000;
 const FIRST_STATUS_WAIT_MS = 1_000;
@@ -56,14 +57,14 @@ export function runningThreadsError(
     409,
     "threads_running",
     threadsResume
-      ? `${running} Updating restarts bb, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
-      : `${running} Updating restarts bb and interrupts ${count === 1 ? "it" : "them"}.`,
+      ? `${running} Updating restarts ${BRAND.productName}, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
+      : `${running} Updating restarts ${BRAND.productName} and interrupts ${count === 1 ? "it" : "them"}.`,
     { details: { runningThreadCount: count } },
   );
 }
 
 export function threadsStartedMessage(count: number): string {
-  return `${String(count)} thread${count === 1 ? "" : "s"} started while bb was downloading the update. Update again to restart.`;
+  return `${String(count)} thread${count === 1 ? "" : "s"} started while ${BRAND.productName} was downloading the update. Update again to restart.`;
 }
 
 interface CreateAppUpdateServiceArgs {
@@ -147,7 +148,7 @@ function unsupportedMessage(support: SystemAppUpdateSupport): string {
     case "desktop":
       return "The desktop app updates itself; use its update controls.";
     case "unmanaged":
-      return "In-app updates are off. Start bb with `npx bb-app start` or `pnpm start`, without `--no-in-app-updates`, to turn them on.";
+      return `In-app updates are off. Start ${BRAND.productName} with \`npx ${BRAND.npmPackageName} start\` or \`pnpm start\`, without \`--no-in-app-updates\`, to turn them on.`;
   }
 }
 
@@ -302,7 +303,7 @@ export function createAppUpdateService(
           available: null,
           blocked: {
             reason: "fetch-failed",
-            message: "Couldn't check for a newer bb release.",
+            message: `Couldn't check for a newer ${BRAND.productName} release.`,
           },
         };
       }
@@ -428,7 +429,7 @@ export function createAppUpdateService(
         throw new ApiError(
           409,
           "app_update_unavailable",
-          "bb is already up to date.",
+          `${BRAND.productName} is already up to date.`,
         );
       }
       if (runningThreads.kind === "wait") {
@@ -454,7 +455,7 @@ export function createAppUpdateService(
         throw new ApiError(
           409,
           "app_update_unavailable",
-          "bb is already up to date.",
+          `${BRAND.productName} is already up to date.`,
         );
       }
       runningThreadsPolicy = runningThreads;
@@ -469,7 +470,7 @@ export function createAppUpdateService(
       }
       args.logger.info(
         { targetVersion: available.version, targetCommit: available.commit },
-        "In-app bb update requested",
+        `In-app ${BRAND.productName} update requested`,
       );
       return getStatus({ forceRefresh: false });
     },

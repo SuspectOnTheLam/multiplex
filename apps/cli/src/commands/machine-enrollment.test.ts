@@ -2,6 +2,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rm,
   stat,
   writeFile,
@@ -186,18 +187,31 @@ describe("machine enroll", () => {
     });
   });
 
-  it("uses the default BB data directory only when it already holds this machine", async () => {
+  it("never uses stock bb's data directory", async () => {
     const h = await harness();
-    const defaultDir = join(h.dir, ".bb");
+    const bbDir = join(h.dir, ".bb");
+    await mkdir(bbDir);
+    await writeFile(join(bbDir, "host-id"), "host_test\n");
+    h.env.BB_DATA_DIR = bbDir;
+    await expect(h.run()).rejects.toThrow(
+      "Machine enrollment cannot use bb's data directory",
+    );
+    expect(h.fetchFn).not.toHaveBeenCalled();
+    expect(await readdir(bbDir)).toEqual(["host-id"]);
+  });
+
+  it("uses the default Multiplex data directory only when it already holds this machine", async () => {
+    const h = await harness();
+    const defaultDir = join(h.dir, ".multiplex");
     h.env.BB_DATA_DIR = defaultDir;
     await expect(h.run()).rejects.toThrow(
-      "cannot use the default BB data directory",
+      "cannot use the default Multiplex data directory",
     );
     await mkdir(defaultDir);
     await writeFile(join(defaultDir, "host-id"), "host_other\n");
     h.env.BB_ENROLLMENT = JSON.stringify({ ...bundle(), reconnect: true });
     await expect(h.run()).rejects.toThrow(
-      "cannot use the default BB data directory",
+      "cannot use the default Multiplex data directory",
     );
     expect(h.fetchFn).not.toHaveBeenCalled();
     await writeFile(join(defaultDir, "host-id"), "host_test\n");

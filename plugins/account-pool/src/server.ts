@@ -303,7 +303,8 @@ export function createAccountPoolPlugin(
       {
         name: PARENT_URL_ENV,
         value: { serverPath: HUB_BASE_PATH },
-        reason: "Account Pooler hub for nested bb servers on this machine",
+        reason:
+          "Account Pooler hub for nested Multiplex servers on this machine",
       },
       {
         name: PARENT_TOKEN_ENV,
@@ -316,7 +317,7 @@ export function createAccountPoolPlugin(
         name,
         value: "",
         reason:
-          "Account Pooler is isolated from the parent bb server's pool on this instance",
+          "Account Pooler is isolated from the parent Multiplex server's pool on this instance",
       }));
     const contributeFor =
       (
@@ -361,7 +362,7 @@ export function createAccountPoolPlugin(
             statusMessage:
               proxyingParent() === null
                 ? "Credentials are provided by the Account Pooler hub."
-                : "Credentials are proxied to the parent bb server's Account Pooler.",
+                : "Credentials are proxied to the parent Multiplex server's Account Pooler.",
           }
         : null;
     bb.providers.experimental_contributeEnv(
@@ -399,7 +400,7 @@ export function createAccountPoolPlugin(
           name: "BB_CLAUDE_MODELS_URL",
           value: { serverPath: `${HUB_BASE_PATH}${CLAUDE_MODELS_ROUTE}` },
           reason:
-            "Claude Code lists only its cached models behind a custom base URL; bb lists the pooled accounts' models from the hub",
+            "Claude Code lists only its cached models behind a custom base URL; Multiplex lists the pooled accounts' models from the hub",
         },
         ...(await subscriptionCacheEntries()),
       ]),

@@ -1,0 +1,41 @@
+{
+  "Session": [
+    {"id":"s9","workspaceId":"w9","title":"Codex chat","status":"working","permissionMode":"acceptEdits","model":"gpt-5-codex","costUsd":0,"queuedCount":0,"createdAt":1,"updatedAt":2,"agent":"codex","titleSource":"user","unread":false,"compacting":true,"backgroundTasks":0,"queuePaused":false,"linkedWorkspaceIds":[],"linkedDirectories":[]},
+    {"id":"s10","workspaceId":"w9","title":"Codex chat","status":"working","permissionMode":"acceptEdits","costUsd":0,"queuedCount":0,"createdAt":1,"updatedAt":2,"agent":"cursor","titleSource":"user","unread":false,"compacting":false,"backgroundTasks":0,"queuePaused":false,"linkedWorkspaceIds":[],"linkedDirectories":[]}
+  ],
+  "Harness": [
+    {"id":"claude","name":"Claude Code","available":true,"version":"2.1.0","path":"/Users/me/.local/bin/claude","experimental":false,"models":[{"id":"default","label":"Default"}],"supportsRollback":true},
+    {"id":"codex","name":"Codex","available":false,"experimental":true,"models":[],"reason":"Turn on Codex in Settings › Experimental.","supportsRollback":false}
+  ],
+  "AgentHarnessesResult": [
+    {"harnesses":[{"id":"codex","name":"Codex","available":true,"version":"0.50.0","path":"/opt/homebrew/bin/codex","experimental":true,"models":[{"id":"gpt-5-codex","label":"GPT-5 Codex"}],"supportsRollback":false}]}
+  ],
+  "AgentSyncConfigsParams": [
+    {"from":"claude","items":["mcp","skills","commands"],"dryRun":true}
+  ],
+  "AgentSyncConfigsResult": [
+    {"changes":[{"item":"mcp","name":"linear","action":"add"},{"item":"skills","name":"deploy","action":"skip","reason":"Already in Codex."}]},
+    {"id":"j12","kind":"agentConfigSync","title":"Copying configs to Codex","state":"running","startedAt":1}
+  ],
+  "SessionStartParams": [
+    {"sessionId":"s9","cwd":"/w/shop/lisbon","permissionMode":"plan","additionalDirectories":[],"allowedWriteRoots":["/w/shop/lisbon"],"systemPromptAppend":"","env":{},"agent":"codex","harness":{"path":"/opt/homebrew/bin/codex","args":["--profile","mx"]}}
+  ],
+  "SessionCreateParams": [
+    {"workspaceId":"w9","agent":"codex","strict":true}
+  ],
+  "SessionSetConfigParams": [
+    {"sessionId":"s9","permissionMode":"bypassPermissions","strict":true}
+  ],
+  "SessionForkParams": [
+    {"sessionId":"s1","turnId":"t2","target":"workspace","mode":"conversation"}
+  ],
+  "SessionForkResult": [
+    {"workspace":{"id":"w10","repoId":"r1","number":5,"dirName":"oslo","title":"Step 2","branch":"me/oslo","targetBranch":"me/lisbon","baseCommit":"c","path":"/w/api/oslo","state":"ready","portBase":57310,"createdAt":1,"updatedAt":2,"revision":61,"shortId":21,"unread":false,"openSessionIds":[],"source":{"kind":"stack","parentWorkspaceId":"w8"},"branchNamed":true,"pr":{"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000,"mergeQueue":{"state":"queued","position":2}},"stackParentId":"w8"},"fallback":"summary"}
+  ],
+  "HarnessSpec": [
+    {"path":"/opt/homebrew/bin/codex"}
+  ],
+  "ForkedItemData": [
+    {"fromSessionId":"s1","fromWorkspaceId":"w1","turnId":"t2","title":"Fix login"}
+  ]
+}

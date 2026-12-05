@@ -4,6 +4,7 @@ import {
 } from "@bb/server-contract";
 import type { QueryClient } from "@tanstack/react-query";
 import { applyAppShellPluginList } from "@/hooks/cache-owners/plugin-cache-owner";
+import { BRAND } from "@bb/config/brand";
 
 function parseShellPluginList(text: string) {
   try {
@@ -24,7 +25,9 @@ export function seedPluginListFromAppShell(
   element.remove();
   const plugins = parseShellPluginList(element.textContent ?? "");
   if (plugins === null) {
-    console.warn("bb: ignoring an unreadable plugin list in the app shell");
+    console.warn(
+      `${BRAND.productName}: ignoring an unreadable plugin list in the app shell`,
+    );
     return;
   }
   applyAppShellPluginList({ queryClient, plugins, servedAt });

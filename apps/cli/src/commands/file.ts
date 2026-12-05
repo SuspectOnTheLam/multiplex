@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { action } from "../action.js";
 import { createCliBbSdk } from "../client.js";
 import { confirmDestructiveAction } from "./helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 interface FileTargetOptions {
   host?: string;
@@ -71,7 +72,7 @@ export function registerFileCommands(
 ): void {
   const file = program
     .command("file")
-    .description("Read and manage files on BB machines");
+    .description(`Read and manage files on ${BRAND.productName} machines`);
 
   file
     .command("read <path>")

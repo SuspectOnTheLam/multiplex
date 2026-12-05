@@ -69,6 +69,17 @@ async function main() {
     resolve(packageRoot, "dist", "bb.cmd"),
     '@echo off\r\nnode "%~dp0bb" %*\r\n',
   );
+  // Multiplex: the same CLI under the product command name, so agents can run
+  // either `multiplex` or `bb`.
+  await copyFile(
+    resolve(packageRoot, "dist", "bb"),
+    resolve(packageRoot, "dist", "multiplex"),
+  );
+  await chmod(resolve(packageRoot, "dist", "multiplex"), 0o755);
+  await writeFile(
+    resolve(packageRoot, "dist", "multiplex.cmd"),
+    '@echo off\r\nnode "%~dp0bb" %*\r\n',
+  );
 }
 
 void main().catch((error) => {

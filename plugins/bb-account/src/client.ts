@@ -41,7 +41,7 @@ export interface AccountFetchRequest {
 
 export class AccountUnavailableError extends Error {
   constructor(detail: string) {
-    super(`bb account isn't running (${detail})`);
+    super(`Multiplex account isn't running (${detail})`);
     this.name = "AccountUnavailableError";
   }
 }
@@ -181,7 +181,7 @@ export async function watchAccount(
         options.onAccount(null);
       } else {
         options.log.warn(
-          `could not read the bb account status: ${error instanceof Error ? error.message : String(error)}`,
+          `could not read the multiplex account status: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
       revision = null;

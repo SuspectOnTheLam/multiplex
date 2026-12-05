@@ -145,7 +145,7 @@ function KeepAwakeSettings() {
       <SettingsList>
         <SettingsListItem
           title="Prevent idle sleep"
-          description="Keep selected Macs awake while bb is running. Closing the lid or choosing Sleep still sleeps the Mac."
+          description="Keep selected Macs awake while Multiplex is running. Closing the lid or choosing Sleep still sleeps the Mac."
           control={
             <Switch
               checked={view.enabled}

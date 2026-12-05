@@ -27,7 +27,11 @@ function renderPluginCommandsSkill(
 ): string {
   const sections = contributions.map((contribution) => {
     const direct = `bb ${contribution.name}`;
-    const invocation = pluginCliCall(contribution.pluginId, contribution.name);
+    const invocation = pluginCliCall(
+      contribution.pluginId,
+      contribution.name,
+      "bb",
+    );
     const lines = [
       `## ${invocation} — ${contribution.summary}`,
       "",

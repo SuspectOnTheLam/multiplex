@@ -16,11 +16,11 @@ describe("resource edit thread prompts", () => {
         null,
       ),
     ).toEqual({
-      text: 'Edit the bb plugin "Pattern Atlas" at @/Users/me/plugins/pattern-atlas/. I want to ',
+      text: 'Edit the Multiplex plugin "Pattern Atlas" at @/Users/me/plugins/pattern-atlas/. I want to ',
       mentions: [
         {
-          start: 38,
-          end: 71,
+          start: 45,
+          end: 78,
           resource: {
             kind: "path",
             source: "workspace",
@@ -41,11 +41,11 @@ describe("resource edit thread prompts", () => {
         null,
       ),
     ).toEqual({
-      text: 'Edit the bb skill "Review PR" (ID skill_abc123) at @/Users/me/.bb/skills/review-pr/SKILL.md. Inspect it with bb skill show skill_abc123 --json and pass that revision to bb skill update when saving. I want to ',
+      text: 'Edit the Multiplex skill "Review PR" (ID skill_abc123) at @/Users/me/.bb/skills/review-pr/SKILL.md. Inspect it with multiplex skill show skill_abc123 --json and pass that revision to multiplex skill update when saving. I want to ',
       mentions: [
         {
-          start: 51,
-          end: 91,
+          start: 58,
+          end: 98,
           resource: {
             kind: "path",
             source: "workspace",

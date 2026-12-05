@@ -36,6 +36,7 @@ import {
   APP_SURFACE_ENV_NAME,
 } from "@bb/config/app-surface";
 import { findMachineServiceFile } from "@bb/config/machine-service";
+import { resolveProdDataDir } from "@bb/config/runtime";
 import {
   DEFAULT_CONNECT_BASE_URL,
   deriveConnectBaseUrl,
@@ -212,6 +213,11 @@ import {
   resolveBbDesktopPlatform,
 } from "./desktop-platform.js";
 import { createDesktopUpdateService } from "./desktop-update-check.js";
+import {
+  DESKTOP_BRAND,
+  desktopUserDataDirName,
+  isDesktopBrandUrl,
+} from "./desktop-brand.js";
 import {
   createDesktopUpdateFeedUrl,
   DESKTOP_RELEASE_CHANNEL,
@@ -691,7 +697,7 @@ const desktopLogger = createDesktopLogger({ logDir: formatLogDirectory() });
 function resolveDataDirFromEnv(args: ResolveDataDirFromEnvArgs): string {
   const rawDataDir = args.env.BB_DATA_DIR?.trim();
   if (rawDataDir === undefined || rawDataDir.length === 0) {
-    return join(args.homeDir, ".bb");
+    return resolveProdDataDir({ homeDir: args.homeDir });
   }
   if (rawDataDir === "~") {
     return args.homeDir;
@@ -1009,7 +1015,7 @@ function desktopClientLabel(): string {
   const name = hostname()
     .replace(/\.local$/u, "")
     .trim();
-  return `bb desktop on ${name.length > 0 ? name : "this computer"}`;
+  return `${DESKTOP_BRAND.productName} desktop on ${name.length > 0 ? name : "this computer"}`;
 }
 
 async function fetchSystemConfig(args: SystemConfigRequestArgs) {
@@ -1272,7 +1278,7 @@ async function authenticateConnectTarget(
     }
     if (cachedResult.code === "unauthorized") {
       desktopLogger.info(
-        "[desktop] bb Connect refused the cached machine credential — dropping it",
+        `[desktop] ${DESKTOP_BRAND.productName} Connect refused the cached machine credential — dropping it`,
       );
       await clearCachedConnectCredential();
     } else if (cachedResult.code === "network") {
@@ -1326,7 +1332,7 @@ async function authenticateConnectTarget(
     return (
       cachedFailure ?? {
         code: "unauthorized",
-        detail: "bb Connect rejected this app",
+        detail: `${DESKTOP_BRAND.productName} Connect rejected this app`,
         ok: false,
       }
     );
@@ -1336,8 +1342,7 @@ async function authenticateConnectTarget(
     return (
       cachedFailure ?? {
         code: "network",
-        detail:
-          "the local bb server is unavailable, and this app has no stored bb Connect credential",
+        detail: `the local ${DESKTOP_BRAND.productName} server is unavailable, and this app has no stored ${DESKTOP_BRAND.productName} Connect credential`,
         ok: false,
       }
     );
@@ -1389,7 +1394,7 @@ function resolveConnectAccountUrl(): string {
     return resolveDefaultConnectBaseUrl(process.env);
   } catch (error) {
     desktopLogger.warn(
-      `[desktop] using ${DEFAULT_CONNECT_BASE_URL} for bb Connect: ${error instanceof Error ? error.message : String(error)}`,
+      `[desktop] using ${DEFAULT_CONNECT_BASE_URL} for ${DESKTOP_BRAND.productName} Connect: ${error instanceof Error ? error.message : String(error)}`,
     );
     return DEFAULT_CONNECT_BASE_URL;
   }
@@ -1488,7 +1493,7 @@ async function activateLocalServerMove(move: DesktopServerMove): Promise<void> {
   localServerMove = move;
   stopServerMovedWatcher();
   desktopLogger.info(
-    `[desktop] this computer's bb server moved to ${move.toHostName}; the app now opens that server and runs this computer as a regular machine`,
+    `[desktop] this computer's ${DESKTOP_BRAND.productName} server moved to ${move.toHostName}; the app now opens that server and runs this computer as a regular machine`,
   );
   await applyServerMove({
     move,
@@ -1692,7 +1697,7 @@ async function handleWatchedServerMove(move: DesktopServerMove): Promise<void> {
     await activateLocalServerMove(move);
   } catch (error) {
     desktopLogger.warn(
-      `[desktop] could not switch to the moved bb server: ${error instanceof Error ? error.message : String(error)}`,
+      `[desktop] could not switch to the moved ${DESKTOP_BRAND.productName} server: ${error instanceof Error ? error.message : String(error)}`,
     );
     return;
   }
@@ -1727,7 +1732,7 @@ function ensureDesktopMachineEnrolled(): void {
   }
   if (!cache.canPersist()) {
     desktopLogger.info(
-      "[desktop] no OS keychain available — keeping the local bb server for bb Connect sessions",
+      `[desktop] no OS keychain available — keeping the local ${DESKTOP_BRAND.productName} server for ${DESKTOP_BRAND.productName} Connect sessions`,
     );
     return;
   }
@@ -1738,13 +1743,15 @@ function ensureDesktopMachineEnrolled(): void {
     });
     if (!result.ok) {
       desktopLogger.info(
-        `[desktop] could not enroll this app with bb Connect (${result.code}): ${result.detail}`,
+        `[desktop] could not enroll this app with ${DESKTOP_BRAND.productName} Connect (${result.code}): ${result.detail}`,
       );
       return;
     }
     cachedConnectCredential = result.credential;
     await cache.write(result.credential);
-    desktopLogger.info("[desktop] enrolled this app as a bb Connect machine");
+    desktopLogger.info(
+      `[desktop] enrolled this app as a ${DESKTOP_BRAND.productName} Connect machine`,
+    );
   })().finally(() => {
     enrollingDesktopMachine = null;
   });
@@ -1785,7 +1792,7 @@ async function runStartupAction(
       actions: [],
       details: error instanceof Error ? error.message : String(error),
       logs: "",
-      title: "Could not open bb",
+      title: `Could not open ${DESKTOP_BRAND.productName}`,
     });
   } finally {
     startupActionPending = false;
@@ -1810,7 +1817,9 @@ function openConnectSignIn(parentWindow: BrowserWindow | null): void {
     height: 720,
     parent: parentWindow ?? undefined,
     title:
-      targetUrl === null ? "Sign in to bb Connect" : "Reconnect bb Connect",
+      targetUrl === null
+        ? `Sign in to ${DESKTOP_BRAND.productName} Connect`
+        : `Reconnect ${DESKTOP_BRAND.productName} Connect`,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -1855,7 +1864,7 @@ function openConnectSignIn(parentWindow: BrowserWindow | null): void {
     .remove(accountUrl, cookieName)
     .catch((error: unknown) => {
       desktopLogger.warn(
-        `[desktop] could not clear bb Connect sign-in: ${error instanceof Error ? error.message : String(error)}`,
+        `[desktop] could not clear ${DESKTOP_BRAND.productName} Connect sign-in: ${error instanceof Error ? error.message : String(error)}`,
       );
     })
     .then(async () => {
@@ -1865,7 +1874,7 @@ function openConnectSignIn(parentWindow: BrowserWindow | null): void {
     })
     .catch((error: unknown) => {
       desktopLogger.warn(
-        `[desktop] could not open bb Connect sign-in: ${error instanceof Error ? error.message : String(error)}`,
+        `[desktop] could not open ${DESKTOP_BRAND.productName} Connect sign-in: ${error instanceof Error ? error.message : String(error)}`,
       );
       if (!signInWindow.isDestroyed()) signInWindow.close();
     });
@@ -1900,7 +1909,7 @@ async function loadServerMovedView(move: DesktopServerMove): Promise<void> {
       ? "The old copy on this computer is locked after the move."
       : "The old copy on this computer was deleted.",
     logs: "",
-    title: `bb moved to ${move.toHostName}`,
+    title: `${DESKTOP_BRAND.productName} moved to ${move.toHostName}`,
   });
 }
 
@@ -1943,10 +1952,10 @@ async function applyServerTarget(): Promise<void> {
           { id: "choose-server", label: "Choose server…" },
         ],
         details:
-          `Could not connect to the local bb server on ${process.platform === "darwin" ? "this Mac" : "this computer"}. ` +
-          "Check that the port is free or that a compatible bb server is running.",
+          `Could not connect to the local ${DESKTOP_BRAND.productName} server on ${process.platform === "darwin" ? "this Mac" : "this computer"}. ` +
+          `Check that the port is free or that a compatible ${DESKTOP_BRAND.productName} server is running.`,
         logs: "",
-        title: "Could not connect to bb server",
+        title: `Could not connect to ${DESKTOP_BRAND.productName} server`,
       });
       refreshApplicationMenu();
       return;
@@ -1994,7 +2003,7 @@ async function applyServerTarget(): Promise<void> {
           : "The desktop app could not establish a session for this Connect server. " +
             `(${result.code}: ${result.detail})`,
         logs: "",
-        title: "Could not authenticate with bb Connect",
+        title: `Could not authenticate with ${DESKTOP_BRAND.productName} Connect`,
       });
       refreshApplicationMenu();
       return;
@@ -2255,7 +2264,7 @@ async function loadLogViewerWindow(
     minHeight: 520,
     minWidth: 840,
     show: false,
-    title: "bb - Local Logs",
+    title: `${DESKTOP_BRAND.productName} - Local Logs`,
     titleBarStyle: "default",
     webPreferences: {
       contextIsolation: true,
@@ -2362,8 +2371,8 @@ async function loadLoadingView(): Promise<void> {
     url: createLocalViewUrl({
       viewModel: {
         kind: "loading",
-        message: "Starting local services and opening the bb workspace.",
-        title: "Opening bb",
+        message: `Starting local services and opening the ${DESKTOP_BRAND.productName} workspace.`,
+        title: `Opening ${DESKTOP_BRAND.productName}`,
       },
     }),
   });
@@ -2375,8 +2384,8 @@ async function loadWindowsInstallerWaitView(): Promise<void> {
     url: createLocalViewUrl({
       viewModel: {
         kind: "loading",
-        message: "bb opens when the installer is done.",
-        title: "Finishing the bb update",
+        message: `${DESKTOP_BRAND.productName} opens when the installer is done.`,
+        title: `Finishing the ${DESKTOP_BRAND.productName} update`,
       },
     }),
   });
@@ -2429,7 +2438,7 @@ async function loadBbApp(serverUrl: string): Promise<void> {
   });
   if (localSession.kind === "failed" || localSession.kind === "no-token") {
     desktopLogger.warn(
-      `[desktop] could not sign this window in to the local bb server (${localSession.kind}${localSession.kind === "failed" ? `: ${localSession.detail}` : ""}); it will show the sign-in screen`,
+      `[desktop] could not sign this window in to the local ${DESKTOP_BRAND.productName} server (${localSession.kind}${localSession.kind === "failed" ? `: ${localSession.detail}` : ""}); it will show the sign-in screen`,
     );
   }
   await loadWindowUrl({ url: serverUrl });
@@ -2500,16 +2509,16 @@ const quitController = createDesktopQuitController({
   async confirm(count) {
     const localServerLabel =
       process.platform === "darwin"
-        ? "this Mac's bb server"
-        : "this computer's bb server";
+        ? `this Mac's ${DESKTOP_BRAND.productName} server`
+        : `this computer's ${DESKTOP_BRAND.productName} server`;
     const options: MessageBoxOptions = {
       type: "warning",
-      title: "Quit bb?",
+      title: `Quit ${DESKTOP_BRAND.productName}?`,
       message:
         count === null
           ? `Agents may be working on ${localServerLabel}`
           : `${count} agent${count === 1 ? " is" : "s are"} working on ${localServerLabel}`,
-      detail: `Quitting bb stops ${count === 1 ? "it" : "them"}.`,
+      detail: `Quitting ${DESKTOP_BRAND.productName} stops ${count === 1 ? "it" : "them"}.`,
       buttons: ["Quit anyway", "Cancel"],
       defaultId: 1,
       cancelId: 1,
@@ -2572,7 +2581,9 @@ const quitController = createDesktopQuitController({
     app.quit();
   },
   onError: (error) =>
-    desktopLogger.error(`Could not quit bb: ${String(error)}`),
+    desktopLogger.error(
+      `Could not quit ${DESKTOP_BRAND.productName}: ${String(error)}`,
+    ),
 });
 
 async function finishQuit(): Promise<void> {
@@ -2654,7 +2665,9 @@ function registerDesktopUpdateIpc(): void {
         !applicationWindowWebContentsIds.has(event.sender.id) ||
         event.senderFrame !== event.sender.mainFrame
       ) {
-        throw new Error("Server sign-in is limited to bb windows");
+        throw new Error(
+          `Server sign-in is limited to ${DESKTOP_BRAND.productName} windows`,
+        );
       }
       const request = bbDesktopPairServerRequestSchema.parse(payload);
       return pairCurrentServer(request.code);
@@ -2890,7 +2903,7 @@ function reportOwnedRuntimeExit({ bbProcess, runtime }: OwnedRuntime): void {
       )}.`,
       logs: bbProcess.logs.text(),
       actions: [],
-      title: "bb stopped",
+      title: `${DESKTOP_BRAND.productName} stopped`,
     });
   });
 }
@@ -2907,14 +2920,16 @@ async function waitForWindowsInstallerToFinish(): Promise<boolean> {
     }),
     onWaiting: () => {
       desktopLogger.info(
-        "[desktop] bb-app exited while a bb installer is running; waiting for it to finish",
+        `[desktop] bb-app exited while a ${DESKTOP_BRAND.productName} installer is running; waiting for it to finish`,
       );
       void loadWindowsInstallerWaitView();
     },
     timeoutMs: WINDOWS_INSTALLER_WAIT_TIMEOUT_MS,
   });
   if (result !== "not-running") {
-    desktopLogger.info(`[desktop] bb installer wait ended: ${result}`);
+    desktopLogger.info(
+      `[desktop] ${DESKTOP_BRAND.productName} installer wait ended: ${result}`,
+    );
   }
   return result === "finished" && !quitting;
 }
@@ -2932,7 +2947,7 @@ async function waitForOwnedRuntimeReady(
   clearTimeout(timer);
   if (result === "timed-out") {
     desktopLogger.warn(
-      `[desktop] bb-app did not report this computer connected within ${STARTUP_TIMEOUT_MS}ms; opening bb anyway`,
+      `[desktop] bb-app did not report this computer connected within ${STARTUP_TIMEOUT_MS}ms; opening ${DESKTOP_BRAND.productName} anyway`,
     );
   }
 }
@@ -2972,7 +2987,7 @@ async function startOwnedRuntime(
       )}.`,
       logs: bbProcess.logs.text(),
       actions: [],
-      title: "Could not start bb",
+      title: `Could not start ${DESKTOP_BRAND.productName}`,
     });
     return null;
   }
@@ -2985,11 +3000,11 @@ async function startOwnedRuntime(
   await loadStartupError({
     details:
       raceResult.result.kind === "incompatible"
-        ? `Port ${args.serverUrl} is responding, but it does not look like bb: ${raceResult.result.reason}.`
-        : `Timed out waiting for bb at ${args.serverUrl}: ${raceResult.result.reason}.`,
+        ? `Port ${args.serverUrl} is responding, but it does not look like ${DESKTOP_BRAND.productName}: ${raceResult.result.reason}.`
+        : `Timed out waiting for ${DESKTOP_BRAND.productName} at ${args.serverUrl}: ${raceResult.result.reason}.`,
     logs: bbProcess.logs.text(),
     actions: [],
-    title: "Could not start bb",
+    title: `Could not start ${DESKTOP_BRAND.productName}`,
   });
   await stopOwnedRuntime();
   return null;
@@ -3069,40 +3084,40 @@ async function decideOnExistingServer(
   if (stopResult.kind === "unverified") {
     await loadStartupError({
       details:
-        `The bb at ${probe.serverUrl} records process ${String(stopResult.pid)}, but that ` +
-        "process no longer matches the record. bb did not stop it. Stop it yourself, then open bb again.",
+        `The ${DESKTOP_BRAND.productName} at ${probe.serverUrl} records process ${String(stopResult.pid)}, but that ` +
+        `process no longer matches the record. ${DESKTOP_BRAND.productName} did not stop it. Stop it yourself, then open ${DESKTOP_BRAND.productName} again.`,
       logs: "",
       actions: [],
-      title: "Could not stop the running bb",
+      title: `Could not stop the running ${DESKTOP_BRAND.productName}`,
     });
     return "quit";
   }
   if (stopResult.kind === "still-running") {
     await loadStartupError({
-      details: `bb could not stop process ${String(stopResult.pid)}, even after SIGKILL.`,
+      details: `${DESKTOP_BRAND.productName} could not stop process ${String(stopResult.pid)}, even after SIGKILL.`,
       logs: "",
       actions: [],
-      title: "Could not stop the running bb",
+      title: `Could not stop the running ${DESKTOP_BRAND.productName}`,
     });
     return "quit";
   }
   if (stopResult.kind === "replaced") {
     await loadStartupError({
       details:
-        `Another bb started at ${probe.serverUrl} while the question was open, so bb stopped nothing. ` +
-        "Open bb again to see the copy that runs now.",
+        `Another ${DESKTOP_BRAND.productName} started at ${probe.serverUrl} while the question was open, so ${DESKTOP_BRAND.productName} stopped nothing. ` +
+        `Open ${DESKTOP_BRAND.productName} again to see the copy that runs now.`,
       logs: "",
       actions: [],
-      title: "Could not stop the running bb",
+      title: `Could not stop the running ${DESKTOP_BRAND.productName}`,
     });
     return "quit";
   }
   if (!(await waitForServerToStop(probe.serverUrl))) {
     await loadStartupError({
-      details: `The bb at ${probe.serverUrl} stopped, but the address is still in use.`,
+      details: `The ${DESKTOP_BRAND.productName} at ${probe.serverUrl} stopped, but the address is still in use.`,
       logs: "",
       actions: [],
-      title: "Could not stop the running bb",
+      title: `Could not stop the running ${DESKTOP_BRAND.productName}`,
     });
     return "quit";
   }
@@ -3156,7 +3171,7 @@ async function initializeRuntime(args: InitializeRuntimeArgs): Promise<void> {
 
   if (existingProbe.kind === "incompatible") {
     await loadStartupError({
-      details: `Port ${args.serverUrl} is already in use, but it is not a compatible bb server: ${existingProbe.reason}.`,
+      details: `Port ${args.serverUrl} is already in use, but it is not a compatible ${DESKTOP_BRAND.productName} server: ${existingProbe.reason}.`,
       logs: "",
       actions: [],
       title: "Port conflict",
@@ -3179,8 +3194,20 @@ async function initializeRuntime(args: InitializeRuntimeArgs): Promise<void> {
 async function runDesktopApp(): Promise<void> {
   const applicationName = app.isPackaged
     ? DESKTOP_RELEASE_INFO.applicationName
-    : "bb-dev";
+    : DESKTOP_BRAND.devApplicationName;
   app.setName(applicationName);
+  if (!app.commandLine.hasSwitch("user-data-dir")) {
+    app.setPath(
+      "userData",
+      join(
+        app.getPath("appData"),
+        desktopUserDataDirName({
+          channel: DESKTOP_RELEASE_CHANNEL,
+          isPackaged: app.isPackaged,
+        }),
+      ),
+    );
+  }
   installAboutPanel(applicationName);
 
   if (!app.requestSingleInstanceLock()) {
@@ -3188,7 +3215,7 @@ async function runDesktopApp(): Promise<void> {
     return;
   }
 
-  app.on("second-instance", () => {
+  const focusOrOpenApplicationWindow = (): void => {
     if (desktopWindowFactory?.focusFirstWindow() === true) {
       return;
     }
@@ -3196,7 +3223,18 @@ async function runDesktopApp(): Promise<void> {
       initialUrl: currentWindowUrl,
       stateKey: null,
     });
+  };
+  app.on("second-instance", focusOrOpenApplicationWindow);
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    if (!isDesktopBrandUrl(url) || !app.isReady()) {
+      return;
+    }
+    focusOrOpenApplicationWindow();
   });
+  if (app.isPackaged) {
+    app.setAsDefaultProtocolClient(DESKTOP_BRAND.urlScheme);
+  }
   app.on("before-quit", (event) => quitController.beforeQuit(event));
   nativeAutoUpdater.on("before-quit-for-update", () =>
     quitController.bypassConfirmation(),
@@ -3271,11 +3309,7 @@ async function runDesktopApp(): Promise<void> {
     },
   });
 
-  app.setAppUserModelId(
-    DESKTOP_RELEASE_CHANNEL === "nightly"
-      ? "dev.bb.desktop.nightly"
-      : "dev.bb.desktop",
-  );
+  app.setAppUserModelId(DESKTOP_RELEASE_INFO.appId);
   if (app.isPackaged) {
     await hostToolchain.refresh();
     Object.assign(process.env, hostToolchain.environment());
@@ -3757,6 +3791,6 @@ void runDesktopApp().catch((error) => {
     details: message,
     logs: "",
     actions: [],
-    title: "Could not open bb",
+    title: `Could not open ${DESKTOP_BRAND.productName}`,
   });
 });

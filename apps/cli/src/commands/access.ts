@@ -14,6 +14,7 @@ import {
 } from "../server-credentials.js";
 import { openUrlInBrowser } from "../open-url.js";
 import { columnWidths, printBorderlessTable } from "../table.js";
+import { BRAND } from "@bb/config/brand";
 
 interface JsonOptions {
   json?: boolean;
@@ -46,7 +47,7 @@ async function signInWithPairingCode(
   const result = await createCliBbSdk(serverUrl).experimental_access.pairDevice(
     {
       code,
-      label: label ?? `bb CLI on ${hostname()}`,
+      label: label ?? `${BRAND.productName} CLI on ${hostname()}`,
       signer: createNodeDpopSigner(privateJwk),
     },
   );
@@ -67,7 +68,7 @@ async function signInWithPairingCode(
 function describeRequireSignIn(requireSignIn: boolean): string {
   return requireSignIn
     ? "Sign-in is required: every browser, phone and computer other than the server machine signs in with a pairing code."
-    : "Sign-in is not required: anyone who can reach this bb can use it without signing in.";
+    : `Sign-in is not required: anyone who can reach this ${BRAND.productName} can use it without signing in.`;
 }
 
 export function registerAccessCommands(
@@ -77,13 +78,13 @@ export function registerAccessCommands(
   const access = program
     .command("access")
     .description(
-      "Sign other devices in to this bb, and list or sign out signed-in devices",
+      `Sign other devices in to this ${BRAND.productName}, and list or sign out signed-in devices`,
     );
 
   access
     .command("pair")
     .description(
-      "Make a one-time code (10 minutes) that signs another browser, phone or CLI in to this bb",
+      `Make a one-time code (10 minutes) that signs another browser, phone or CLI in to this ${BRAND.productName}`,
     )
     .option(
       "--url <origin>",
@@ -108,7 +109,7 @@ export function registerAccessCommands(
         console.log(`Pairing code: ${pairing.code}`);
         console.log(`Expires: ${formatTime(pairing.expiresAt)}`);
         console.log(
-          "Open bb on the other device and enter this code, or run `bb access login --code <code>` there.",
+          `Open ${BRAND.productName} on the other device and enter this code, or run \`${BRAND.cliName} access login --code <code>\` there.`,
         );
         if (link !== null) console.log(`Sign-in link: ${link}`);
       }),
@@ -119,7 +120,10 @@ export function registerAccessCommands(
     .description(
       "Sign this CLI in to the server at BB_SERVER_URL with a pairing code",
     )
-    .requiredOption("--code <code>", "Pairing code from `bb access pair`")
+    .requiredOption(
+      "--code <code>",
+      `Pairing code from \`${BRAND.cliName} access pair\``,
+    )
     .option("--label <label>", "Name shown in the signed-in devices list")
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -179,19 +183,19 @@ export function registerAccessCommands(
           session.via === "local"
             ? "this computer runs the server"
             : session.via === "connect"
-              ? "bb connect"
+              ? `${BRAND.productName} connect`
               : session.via === "credential"
                 ? `signed-in device ${session.credentialId ?? ""}`.trim()
                 : session.via === "machine"
                   ? "an enrolled machine's credential"
                   : session.via === "open"
-                    ? "no sign-in needed, because this bb doesn't require one (`bb access require-sign-in on` changes that)"
+                    ? `no sign-in needed, because this ${BRAND.productName} doesn't require one (\`${BRAND.cliName} access require-sign-in on\` changes that)`
                     : null;
         console.log(
           via === null
             ? session.problem === "credential_requires_https"
               ? "Not signed in: this sign-in was made over HTTPS and is not accepted over plain HTTP."
-              : "Not signed in. Run `bb access pair` on the server machine, then `bb access login --code <code>` here."
+              : `Not signed in. Run \`${BRAND.cliName} access pair\` on the server machine, then \`${BRAND.cliName} access login --code <code>\` here.`
             : `Signed in: ${via}.`,
         );
       }),
@@ -200,7 +204,7 @@ export function registerAccessCommands(
   access
     .command("require-sign-in [state]")
     .description(
-      "Show, or turn on or off, whether every device other than the server machine must sign in (on|off). Turning it on needs the serverRoutes experiment (bb settings experiment serverRoutes true), and signs a CLI that isn't signed in in first",
+      `Show, or turn on or off, whether every device other than the server machine must sign in (on|off). Turning it on needs the serverRoutes experiment (${BRAND.cliName} settings experiment serverRoutes true), and signs a CLI that isn't signed in in first`,
     )
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -221,7 +225,7 @@ export function registerAccessCommands(
         }
         if (state !== "on" && state !== "off") {
           throw new Error(
-            `Expected "on" or "off", got "${state}". Run \`bb access require-sign-in\` to see the current setting.`,
+            `Expected "on" or "off", got "${state}". Run \`${BRAND.cliName} access require-sign-in\` to see the current setting.`,
           );
         }
         const enabled = state === "on";
@@ -269,7 +273,7 @@ export function registerAccessCommands(
 
   access
     .command("list")
-    .description("List the devices signed in to this bb")
+    .description(`List the devices signed in to this ${BRAND.productName}`)
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
@@ -304,7 +308,9 @@ export function registerAccessCommands(
 
   access
     .command("revoke <id>")
-    .description("Sign a device out of this bb (see `bb access list`)")
+    .description(
+      `Sign a device out of this ${BRAND.productName} (see \`${BRAND.cliName} access list\`)`,
+    )
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (id: string, opts: JsonOptions) => {

@@ -206,7 +206,7 @@ describe("ServerMoveOverlay", () => {
     expect(overlay.className).toContain("fixed");
     expect(overlay.className).toContain("inset-0");
     expect(stepStatus(overlay, "Stopping running work")).toBe("done");
-    expect(stepStatus(overlay, "Updating bb on desk")).toBe("skipped");
+    expect(stepStatus(overlay, "Updating Multiplex on desk")).toBe("skipped");
     expect(stepStatus(overlay, "Exporting server data")).toBe("running");
     expect(stepStatus(overlay, "Sending data to desk")).toBe("pending");
     expect(stepStatus(overlay, "Starting the new server")).toBe("pending");
@@ -286,12 +286,12 @@ describe("ServerMoveOverlay", () => {
     });
     expect(
       within(overlay).getByText(
-        "desk didn't confirm that it took over, so this server stays up but read-only. bb keeps checking and finishes the move as soon as desk answers.",
+        "desk didn't confirm that it took over, so this server stays up but read-only. Multiplex keeps checking and finishes the move as soon as desk answers.",
       ),
     ).toBeDefined();
     expect(
       within(overlay).getByText(
-        "If desk isn't running the server, abandon the move to keep the server here. If this server stops, run bb server unlock on this computer.",
+        "If desk isn't running the server, abandon the move to keep the server here. If this server stops, run multiplex server unlock on this computer.",
       ),
     ).toBeDefined();
     expect(stepStatus(overlay, "Switching machines over")).toBe("running");
@@ -435,7 +435,7 @@ describe("ServerMoveOverlay", () => {
     expect(navigateTo).toHaveBeenCalledTimes(1);
   });
 
-  it("waits for a bb connect move to answer on the same address, then dismisses with a toast", async () => {
+  it("waits for a Multiplex connect move to answer on the same address, then dismisses with a toast", async () => {
     vi.mocked(sdk.experimental_server.moveStatus).mockResolvedValue({
       move: move({
         state: "completed",

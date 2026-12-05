@@ -5,6 +5,7 @@ import {
 } from "./context-env.js";
 import { getGlobalDispatcher, type Dispatcher } from "undici";
 import { cliFetch } from "./client.js";
+import { BRAND } from "@bb/config/brand";
 
 export interface PluginCliContributionEntry {
   pluginId: string;
@@ -143,12 +144,12 @@ export function describeUnreachableServer(
 
   if (blockedCode !== undefined) {
     return (
-      `Cannot reach bb at ${baseUrl}: ${blockedCode} — the connection was blocked. ` +
-      `bb may still be running; check sandbox or firewall rules for this shell.`
+      `Cannot reach ${BRAND.productName} at ${baseUrl}: ${blockedCode} — the connection was blocked. ` +
+      `${BRAND.productName} may still be running; check sandbox or firewall rules for this shell.`
     );
   }
   if (refused) {
-    return `bb is not running at ${baseUrl} — open the bb app, then re-run this command.`;
+    return `${BRAND.productName} is not running at ${baseUrl} — open the ${BRAND.productName} app, then re-run this command.`;
   }
   if (timedOut || retryable) {
     const tried =
@@ -156,11 +157,11 @@ export function describeUnreachableServer(
         ? ` after ${attempts} attempts (last window ${timeoutMs}ms)`
         : ` within ${timeoutMs}ms`;
     return (
-      `bb did not respond at ${baseUrl}${tried} — it may be busy or temporarily unreachable. ` +
+      `${BRAND.productName} did not respond at ${baseUrl}${tried} — it may be busy or temporarily unreachable. ` +
       `No server response was received and your command did not run; re-run it.`
     );
   }
-  return `Cannot reach bb at ${baseUrl}: ${
+  return `Cannot reach ${BRAND.productName} at ${baseUrl}: ${
     messages.length > 0 ? messages.join(": ") : String(cause)
   }`;
 }

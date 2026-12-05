@@ -20,6 +20,7 @@ import { parseStoredEvent } from "./thread-data.js";
 import { parseStoredTurnRequestEvent } from "./thread-events.js";
 import { resolveTurnProviderCheckpointId } from "./thread-edit-message.js";
 import type { ThreadForkDescriptor } from "./thread-startup-store.js";
+import { BRAND } from "@bb/config/brand";
 
 export interface ThreadForkPoint {
   descriptor: ThreadForkDescriptor;
@@ -193,7 +194,7 @@ export function resolveThreadForkPoint(
   }
   if (sourceSession.kind === "ambiguous") {
     forkPointUnavailable(
-      "Cannot fork: another thread announced the source thread's provider session at the same moment, so bb cannot tell whose it is",
+      `Cannot fork: another thread announced the source thread's provider session at the same moment, so ${BRAND.productName} cannot tell whose it is`,
     );
   }
   if (sourceSession.kind === "foreign") {

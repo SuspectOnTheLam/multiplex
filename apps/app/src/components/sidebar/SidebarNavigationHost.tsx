@@ -16,6 +16,7 @@ import { useSidebar } from "@/components/ui/sidebar.js";
 import type { ExperimentalSidebarNavigationSlot } from "@/lib/plugin-slots";
 import { SidebarNavigationCustomizePopoverContent } from "./SidebarNavigationCustomize";
 import type { ResolvedSidebarNavigation } from "./sidebarNavigationProvider";
+import { BRAND } from "@bb/config/brand";
 
 const SIDEBAR_NAVIGATION_SLOT_KIND = "sidebarNavigation";
 const OPEN_MENU_SELECTOR = '[role="menu"]';
@@ -178,7 +179,7 @@ export function SidebarNavigationProviderMount({
           description:
             fallback === null
               ? `${slot.title} (${pluginId}) stopped working.`
-              : `${slot.title} (${pluginId}) stopped working, so bb drew ${fallback.title} instead.`,
+              : `${slot.title} (${pluginId}) stopped working, so ${BRAND.productName} drew ${fallback.title} instead.`,
         });
       }}
     />

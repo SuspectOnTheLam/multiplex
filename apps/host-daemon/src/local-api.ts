@@ -38,6 +38,7 @@ import { isFsErrorWithCode } from "./fs-errors.js";
 import type { HostDaemonLocalApiConfig } from "./local-api-config.js";
 import { resolveHostPlatform } from "./host-platform.js";
 import { userExecutableProcessOptions } from "./user-executable-env.js";
+import { BRAND } from "@bb/config/brand";
 
 type WorkspaceOpenTargetListHandler = (
   query: ListWorkspaceOpenTargetsOptions,
@@ -267,7 +268,9 @@ export async function startLocalApiServer(
       !(await isAllowedAppOrigin(origin, c.req.url))
     ) {
       return c.json(
-        { error: `origin "${origin}" is not a local BB app origin` },
+        {
+          error: `origin "${origin}" is not a local ${BRAND.productName} app origin`,
+        },
         403,
       );
     }

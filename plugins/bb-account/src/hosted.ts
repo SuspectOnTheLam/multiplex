@@ -20,10 +20,18 @@ export class HostedRequestError extends Error {
     this.name = "HostedRequestError";
   }
 
-  get code(): "network" | "rate_limited" | "unavailable" {
+  get code(): "network" | "rate_limited" | "unavailable" | "not_available" {
     if (this.status === null) return "network";
+    if (isServiceMissingStatus(this.status)) return "not_available";
     return this.status === 429 ? "rate_limited" : "unavailable";
   }
+}
+
+export const ACCOUNT_SERVICE_NOT_AVAILABLE_MESSAGE =
+  "Accounts and remote access aren't available on this service yet";
+
+export function isServiceMissingStatus(status: number): boolean {
+  return status === 404 || status === 501;
 }
 
 export class RedeemError extends Error {
@@ -135,7 +143,7 @@ async function readTextCapped(response: Response): Promise<string> {
   if (Number.isFinite(declared) && declared > FETCH_BODY_MAX_BYTES) {
     await response.body?.cancel().catch(() => undefined);
     throw new HostedRequestError(
-      "getbb.app response exceeded 1 MB",
+      "multiplex.build response exceeded 1 MB",
       response.status,
     );
   }
@@ -150,7 +158,7 @@ async function readTextCapped(response: Response): Promise<string> {
     if (total > FETCH_BODY_MAX_BYTES) {
       await reader.cancel().catch(() => undefined);
       throw new HostedRequestError(
-        "getbb.app response exceeded 1 MB",
+        "multiplex.build response exceeded 1 MB",
         response.status,
       );
     }
@@ -188,14 +196,14 @@ export async function fetchProfile(
   if (response.status === 401) return { kind: "unauthorized" };
   if (!response.ok) {
     throw new HostedRequestError(
-      `getbb.app returned HTTP ${response.status} for the account profile`,
+      `multiplex.build returned HTTP ${response.status} for the account profile`,
       response.status,
     );
   }
   const parsed = profileResponseSchema.safeParse(body);
   if (!parsed.success) {
     throw new HostedRequestError(
-      "getbb.app returned an account profile bb doesn't understand",
+      "multiplex.build returned an account profile Multiplex doesn't understand",
       response.status,
     );
   }
@@ -212,22 +220,28 @@ export async function startLink(
     body: JSON.stringify({ clientName }),
   });
   const body = await readJson(response);
+  if (isServiceMissingStatus(response.status)) {
+    throw new HostedRequestError(
+      ACCOUNT_SERVICE_NOT_AVAILABLE_MESSAGE,
+      response.status,
+    );
+  }
   if (!response.ok) {
     throw new HostedRequestError(
-      `getbb.app returned HTTP ${response.status} when starting sign-in`,
+      `multiplex.build returned HTTP ${response.status} when starting sign-in`,
       response.status,
     );
   }
   const parsed = linkStartResponseSchema.safeParse(body);
   if (!parsed.success) {
     throw new HostedRequestError(
-      "getbb.app returned a sign-in link bb doesn't understand",
+      "multiplex.build returned a sign-in link Multiplex doesn't understand",
       response.status,
     );
   }
   if (new URL(parsed.data.verificationUrl).origin !== new URL(baseUrl).origin) {
     throw new HostedRequestError(
-      "getbb.app returned a sign-in link for a different site",
+      "multiplex.build returned a sign-in link for a different site",
       response.status,
     );
   }
@@ -258,14 +272,14 @@ export async function pollLink(
   }
   if (!response.ok) {
     throw new HostedRequestError(
-      `getbb.app returned HTTP ${response.status} while waiting for approval`,
+      `multiplex.build returned HTTP ${response.status} while waiting for approval`,
       response.status,
     );
   }
   const parsed = linkPollResponseSchema.safeParse(body);
   if (!parsed.success) {
     throw new HostedRequestError(
-      "getbb.app returned a sign-in status bb doesn't understand",
+      "multiplex.build returned a sign-in status Multiplex doesn't understand",
       response.status,
     );
   }
@@ -280,6 +294,9 @@ export async function pollLink(
 }
 
 function redeemErrorCode(status: number, wireError: string): RedeemErrorCode {
+  if (isServiceMissingStatus(status) && wireError.length === 0) {
+    return "not_available";
+  }
   const detail = wireError.toLowerCase();
   if (detail.includes("expired") || status === 410) return "expired_code";
   if (
@@ -324,7 +341,7 @@ export async function redeemCode(
   if (!parsed.success) {
     throw new RedeemError(
       "network",
-      "getbb.app returned a pairing response bb doesn't understand",
+      "multiplex.build returned a pairing response Multiplex doesn't understand",
     );
   }
   return {
@@ -346,7 +363,7 @@ export async function disconnectServer(
   await response.body?.cancel().catch(() => undefined);
   if (!response.ok && response.status !== 401 && response.status !== 403) {
     throw new HostedRequestError(
-      `getbb.app returned HTTP ${response.status}`,
+      `multiplex.build returned HTTP ${response.status}`,
       response.status,
     );
   }

@@ -52,6 +52,7 @@ import {
 } from "@bb/client-core";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 import { sliceUtf16Head } from "@bb/text-utils";
+import { BRAND } from "@bb/config/brand";
 
 interface AutomationLink {
   automationId: string;
@@ -332,7 +333,7 @@ function generatedConversationEmptyText(
     case "automation":
       return "Ran an automation";
     case "system":
-      return "Sent a BB system message";
+      return `Sent a ${BRAND.productName} system message`;
   }
 }
 

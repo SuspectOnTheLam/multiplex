@@ -20,6 +20,7 @@
   "dependencies": {
     "@bb/domain": "workspace:*",
     "@bb/process-utils": "workspace:*",
+    "@multiplex/native": "workspace:*",
     "@parcel/watcher": "2.6.0"
   },
   "devDependencies": {

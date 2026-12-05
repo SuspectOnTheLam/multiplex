@@ -7,6 +7,7 @@ import { ResourceIconFrame } from "@bb/shared-ui/resource-list";
 import { PluginIcon } from "@/components/plugin/PluginIcon";
 import { usePreferredTheme } from "@/hooks/useTheme";
 import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
+import { BRAND } from "@bb/config/brand";
 
 export const UPDATE_ICON_STYLE = {
   color: "color-mix(in oklab, var(--success) 72%, var(--ink))",
@@ -349,8 +350,8 @@ export function RollbackNote({
     >
       <Icon name="RotateCcw" className="mt-0.5 size-3.5 shrink-0" />
       <span>
-        Your plugin data is snapshotted first — if {toVersion} fails to start,
-        bb restores {fromVersion} and its data automatically.
+        Your plugin data is snapshotted first — if {toVersion} fails to start,{" "}
+        {BRAND.productName} restores {fromVersion} and its data automatically.
       </span>
     </div>
   );

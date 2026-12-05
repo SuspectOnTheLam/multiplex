@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { mutateManagedJsonFile } from "./managed-json-file.js";
+import { BRAND } from "./brand.js";
 
 export const APP_UPDATE_SHIM_PROTOCOL_ENV_NAME = "BB_APP_UPDATE_SHIM_PROTOCOL";
 export const APP_UPDATE_SHIM_PROTOCOL_VERSION = 1;
@@ -115,7 +116,7 @@ export function formatAppUpdateShimLockPath(dataDir: string): string {
 export class AppUpdateStateUnreadableError extends Error {
   constructor(path: string) {
     super(
-      `${path} was written by a newer or incompatible bb; in-app updates are paused until a matching bb-app runs.`,
+      `${path} was written by a newer or incompatible ${BRAND.productName}; in-app updates are paused until a matching bb-app runs.`,
     );
   }
 }

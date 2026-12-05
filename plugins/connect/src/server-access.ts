@@ -48,7 +48,8 @@ async function lookupHostName(
   }
 }
 
-const SIGN_IN_REQUIRED = "Sign in to your bb account to use bb connect";
+const SIGN_IN_REQUIRED =
+  "Sign in to your Multiplex account to use Multiplex connect";
 
 const grantSchema = z.object({
   connectMachineId: z.string().min(1),
@@ -134,8 +135,8 @@ export async function registerServerAccess(
   }
   bb.experimental_serverAccess.register({
     id: "connect",
-    displayName: "bb connect",
-    description: "Use a private getbb.app address.",
+    displayName: "Multiplex connect",
+    description: "Use a private multiplex.build address.",
     routeKind: "relay",
     availability: () => {
       const status = deps.status();
@@ -145,7 +146,7 @@ export async function registerServerAccess(
       if (!status.enabled) {
         return {
           status: "setup-required",
-          message: "Turn on remote access with bb connect on",
+          message: "Turn on remote access with multiplex connect on",
         };
       }
       return {

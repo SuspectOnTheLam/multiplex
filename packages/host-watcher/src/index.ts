@@ -2,6 +2,7 @@ import type { HostWatcher } from "./host-watcher-types.js";
 import { createParcelHostWatcher } from "./parcel-host-watcher.js";
 
 export {
+  createHostWatcherBackend,
   createSubprocessParcelWatcherBackend,
   disposeParcelWatcherBackend,
   setParcelWatcherBackend,

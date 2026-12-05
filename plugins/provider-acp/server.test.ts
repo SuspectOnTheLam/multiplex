@@ -486,7 +486,7 @@ describe("the ACP registry", () => {
 
     await expect(
       host.harness.callRpc("addRegistryAgent", { id: "grok" }),
-    ).rejects.toThrow("already built into bb");
+    ).rejects.toThrow("already built into Multiplex");
     await expect(
       host.harness.callRpc("addRegistryAgent", { id: "native-only" }),
     ).rejects.toThrow("only as a downloadable binary");

@@ -1,0 +1,15 @@
+[
+  {"topic":"state","type":"upsert","revision":43,"workspaces":[{"id":"w1","repoId":"r1","number":3,"dirName":"lisbon","title":"t","branch":"b","targetBranch":"main","baseCommit":"c","path":"/p","state":"archiving","portBase":55000,"createdAt":1,"updatedAt":2,"revision":43}]},
+  {"topic":"state","type":"upsert","revision":44,"repos":[],"sessions":[],"settings":{"workspacesRoot":"/w","defaultPermissionMode":"default","defaultModel":"m","followUpBehavior":"steer","notifyOnFinish":true,"remoteControlEnabled":false,"notifyOnNeedsInput":true,"notifyOnError":true,"notificationSound":"default"}},
+  {"topic":"state","type":"delete","revision":45,"repoIds":["r9"],"workspaceIds":["w9"],"sessionIds":["s9"]},
+  {"topic":"state","type":"delete","revision":46,"sessionIds":["s8"]},
+  {"topic":"session:s1","type":"items","items":[{"kind":"assistant","id":"a1","ts":1,"text":"hi"},{"kind":"tool","id":"toolu_1","ts":2,"name":"Glob","summary":"**/*.rs","input":{"pattern":"**/*.rs"},"status":"done","output":"a.rs"}]},
+  {"topic":"session:s1","type":"reset"},
+  {"topic":"pty:p1","type":"data","dataB64":"aGVsbG8NCg==","seq":17},
+  {"topic":"pty:p1","type":"exit","code":0},
+  {"topic":"pty:p2","type":"exit","code":130},
+  {"topic":"notifications","type":"notify","workspaceId":"w1","sessionId":"s1","reason":"finished","title":"lisbon finished","body":"Fix the login bug"},
+  {"topic":"notifications","type":"notify","workspaceId":"w1","sessionId":"s1","reason":"needsInput","title":"lisbon needs you","body":"Permission to run Bash"},
+  {"topic":"notifications","type":"notify","workspaceId":"w1","sessionId":"s1","reason":"needsInput","title":"lisbon","body":"Which color?","interaction":"question"},
+  {"topic":"notifications","type":"notify","workspaceId":"w1","sessionId":"s1","reason":"error","title":"lisbon failed","body":"API error"}
+]

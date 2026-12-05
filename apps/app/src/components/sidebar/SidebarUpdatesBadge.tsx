@@ -18,7 +18,7 @@ import { PluginIcon } from "@/components/plugin/PluginIcon";
 import { useProviderCliInstallRunner } from "@/components/provider-cli/provider-cli-install";
 import { resolveReleaseUpdateVersion } from "@/components/settings/release-notes-model";
 import { ProviderIconMark } from "@/components/settings/ProviderIconMark";
-import { BbLogo } from "@/components/ui/bb-logo";
+import { ProductLogo } from "@/components/ui/product-logo";
 import { SIDEBAR_FOOTER_ACTION_CLASS } from "@bb/shared-ui/sidebar-row-classes";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar.js";
 import { useAppUpdateStatus } from "@/hooks/queries/app-update-queries";
@@ -40,6 +40,7 @@ import {
   skippedSidebarUpdatesAtom,
 } from "./sidebar-update-preferences";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
+import { BRAND } from "@bb/config/brand";
 
 interface SidebarUpdatesBadgeProps {
   onNavigate?: () => void;
@@ -423,11 +424,13 @@ function SidebarBbUpdateSection({
   onRestart: () => void;
 }) {
   return (
-    <section aria-label="bb update">
+    <section aria-label={`${BRAND.productName} update`}>
       <div className="flex items-center gap-1.5 max-md:pointer-coarse:gap-2">
-        <BbLogo className={UPDATE_CARD_ICON_CLASS} />
+        <ProductLogo className={UPDATE_CARD_ICON_CLASS} />
         <span className="text-sm font-medium max-md:pointer-coarse:text-base">
-          {bb.version === null ? "bb update" : `bb ${bb.version}`}
+          {bb.version === null
+            ? `${BRAND.productName} update`
+            : `${BRAND.productName} ${bb.version}`}
         </span>
         {bb.currentVersion === null || bb.version === null ? null : (
           <span className="truncate font-mono text-muted-foreground">
@@ -448,7 +451,7 @@ function SidebarBbUpdateSection({
             ? "Restarting into the update…"
             : bb.installsWhenIdle
               ? "Installs itself when you're idle"
-              : "Installs when bb restarts"}
+              : `Installs when ${BRAND.productName} restarts`}
         </span>
       </div>
       {!bb.canRestart || bb.restarting ? null : (
@@ -460,8 +463,8 @@ function SidebarBbUpdateSection({
           onClick={onRestart}
         >
           {bb.version === null
-            ? "Restart bb now"
-            : `Restart into bb ${bb.version} now`}
+            ? `Restart ${BRAND.productName} now`
+            : `Restart into ${BRAND.productName} ${bb.version} now`}
         </Button>
       )}
     </section>

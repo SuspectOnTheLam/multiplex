@@ -1,4 +1,5 @@
 import { Command } from "commander";
+import { BRAND } from "@bb/config/brand";
 import {
   AI_TASKS,
   AI_TEXT_TASKS,
@@ -48,24 +49,30 @@ interface AiServiceSetOptions extends JsonOptions {
 }
 
 function describeCliCommandStatus(status: SystemCliCommandStatus): string {
+  const cli = BRAND.cliName;
+  const product = BRAND.productName;
   if (!status.supported) {
-    return "The bb CLI can be installed for use outside bb only by an installed bb. Start bb with npx bb-app or the desktop app.";
+    return `The ${cli} command can be installed for use outside ${product} only by an installed ${product}. Start ${product} with npx ${BRAND.npmPackageName} or the desktop app.`;
   }
   if (status.installedPath !== null) {
+    const alias =
+      status.aliasPath === undefined || status.aliasPath === null
+        ? ""
+        : ` The ${BRAND.cliAliasName} alias is at ${status.aliasPath}.`;
     return status.onPath
-      ? `The bb CLI is installed at ${status.installedPath} for use outside bb.`
-      : `The bb CLI is installed at ${status.installedPath}, but its folder is not on your PATH. Add the folder to your PATH to use bb outside bb.`;
+      ? `The ${cli} command is installed at ${status.installedPath} for use outside ${product}.${alias}`
+      : `The ${cli} command is installed at ${status.installedPath}, but its folder is not on your PATH. Add the folder to your PATH to use ${cli} outside ${product}.${alias}`;
   }
   if (status.shadowedBy === null) {
-    return "The bb CLI is not installed for use outside bb. Run bb settings cli-command install to add it.";
+    return `The ${cli} command is not installed for use outside ${product}. Run ${cli} settings cli-command install to add it.`;
   }
   if (status.shadowedBy.source === "npm") {
-    return `bb is already on your PATH at ${status.shadowedBy.path}, installed by npm.`;
+    return `${cli} is already on your PATH at ${status.shadowedBy.path}, installed by npm.`;
   }
   if (status.shadowedBy.source === "machine") {
-    return `The bb machine on this computer added a bb at ${status.shadowedBy.path} that can run an older bb. Run bb settings cli-command install to replace it with this one.`;
+    return `The machine install on this computer added a ${cli} at ${status.shadowedBy.path} that can run an older ${product}. Run ${cli} settings cli-command install to replace it with this one.`;
   }
-  return `The bb CLI is not installed for use outside bb. Another bb at ${status.shadowedBy.path} comes first on your PATH.`;
+  return `The ${cli} command is not installed for use outside ${product}. Another ${cli} at ${status.shadowedBy.path} comes first on your PATH.`;
 }
 
 function requireAiTask(input: string): AiTask {
@@ -390,7 +397,7 @@ export function registerSettingsCommands(
 ): void {
   const settings = program
     .command("settings")
-    .description("Inspect and update BB settings");
+    .description(`Inspect and update ${BRAND.productName} settings`);
 
   settings
     .command("show")
@@ -848,7 +855,7 @@ export function registerSettingsCommands(
 
   settings
     .command("version")
-    .description("Check the running and latest BB versions")
+    .description(`Check the running and latest ${BRAND.productName} versions`)
     .option("--force", "Bypass the latest-version cache")
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -863,11 +870,13 @@ export function registerSettingsCommands(
   const cliCommand = settings
     .command("cli-command")
     .description(
-      "Install the bb CLI for use outside bb, on the computer that runs the bb server",
+      `Install the ${BRAND.cliName} command for use outside ${BRAND.productName}, on the computer that runs the server (plus a ${BRAND.cliAliasName} alias when no other ${BRAND.cliAliasName} is on PATH)`,
     );
   cliCommand
     .command("show", { isDefault: true })
-    .description("Show whether the bb CLI is installed for use outside bb")
+    .description(
+      `Show whether the ${BRAND.cliName} command is installed for use outside ${BRAND.productName}`,
+    )
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
@@ -879,7 +888,7 @@ export function registerSettingsCommands(
     );
   cliCommand
     .command("install")
-    .description("Link the bb CLI into a folder on PATH")
+    .description(`Link the ${BRAND.cliName} command into a folder on PATH`)
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
@@ -893,7 +902,9 @@ export function registerSettingsCommands(
     );
   cliCommand
     .command("remove")
-    .description("Take the bb CLI that bb installed off PATH")
+    .description(
+      `Take the ${BRAND.cliName} command (and its ${BRAND.cliAliasName} alias) that ${BRAND.productName} installed off PATH`,
+    )
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {
@@ -902,7 +913,7 @@ export function registerSettingsCommands(
         if (outputJson(opts, status)) return;
         console.log(
           status.installedPath === null
-            ? "Removed the bb CLI from your PATH."
+            ? `Removed the ${BRAND.cliName} command from your PATH.`
             : describeCliCommandStatus(status),
         );
       }),
@@ -910,7 +921,7 @@ export function registerSettingsCommands(
 
   settings
     .command("reload")
-    .description("Reload BB's managed configuration")
+    .description(`Reload ${BRAND.productName}'s managed configuration`)
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: JsonOptions) => {

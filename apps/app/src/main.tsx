@@ -33,6 +33,7 @@ import { installStaleChunkRecovery } from "./lib/stale-chunk-recovery";
 import { moveStylesheetPropertiesToRegistry } from "./lib/stylesheet-property-registry";
 import { installTouchSelectionPassthrough } from "./lib/touch-selection-passthrough";
 import "./app.css";
+import { BRAND } from "@bb/config/brand";
 
 installStaleChunkRecovery();
 installForeignDomMutationGuard();
@@ -74,7 +75,7 @@ if (typeof CSS.registerProperty === "function") {
 createRoot(document.getElementById("root")!, {
   onUncaughtError: (error, errorInfo) => {
     console.error(
-      "[bb] uncaught render error — the app root was torn down",
+      `[${BRAND.productName}] uncaught render error — the app root was torn down`,
       error,
       errorInfo.componentStack,
     );

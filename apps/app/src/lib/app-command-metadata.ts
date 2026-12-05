@@ -4,6 +4,7 @@ import {
   THREAD_JUMP_APP_COMMAND_IDS,
   type AppCommandId,
 } from "@bb/domain";
+import { BRAND } from "@bb/config/brand";
 
 interface AppCommandMetadata {
   command: AppCommandId;
@@ -88,23 +89,27 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       paletteHiddenCommand(
         "palette.open",
         "Open quick palette",
-        "Search and run bb commands from the keyboard.",
+        `Search and run ${BRAND.productName} commands from the keyboard.`,
       ),
-      command("window.new", "New window", "Open another bb desktop window."),
+      command(
+        "window.new",
+        "New window",
+        `Open another ${BRAND.productName} desktop window.`,
+      ),
       command(
         "window.find",
         "Find in window",
-        "Search the text shown in the current bb desktop window.",
+        `Search the text shown in the current ${BRAND.productName} desktop window.`,
       ),
       command(
         "window.reload",
         "Reload window",
-        "Reload the current bb desktop window.",
+        `Reload the current ${BRAND.productName} desktop window.`,
       ),
       paletteHiddenCommand(
         "window.forceReload",
         "Force reload window",
-        "Reload the current bb desktop window, bypassing the cache.",
+        `Reload the current ${BRAND.productName} desktop window, bypassing the cache.`,
       ),
       command("history.back", "Go back", "Go back in this window's history."),
       command(
@@ -117,11 +122,15 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         "Back to app",
         "Return from Settings, Plugins, Skills, or a plugin page with its own sidebar to the app.",
       ),
-      command("settings.open", "Open settings", "Open bb settings."),
+      command(
+        "settings.open",
+        "Open settings",
+        `Open ${BRAND.productName} settings.`,
+      ),
       command(
         "settings.openServers",
         "Open server settings",
-        "Open settings to add or manage bb servers.",
+        `Open settings to add or manage ${BRAND.productName} servers.`,
       ),
       paletteHiddenCommand(
         "settings.search",
@@ -233,7 +242,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       command(
         "dataDirectory.open",
         "Open data directory",
-        "Reveal the bb data directory in the system file manager.",
+        `Reveal the ${BRAND.productName} data directory in the system file manager.`,
       ),
       command(
         "notifications.open",
@@ -243,7 +252,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       command(
         "plugins.enterSafeMode",
         "Turn on plugin safe mode",
-        "Stop every plugin you installed, keeping each plugin's enabled setting. Plugins included with bb keep running.",
+        `Stop every plugin you installed, keeping each plugin's enabled setting. Plugins included with ${BRAND.productName} keep running.`,
       ),
       command(
         "plugins.exitSafeMode",
@@ -253,7 +262,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
       command(
         "plugins.pruneCache",
         "Clean up plugin cache",
-        "Delete cached plugin versions that no installed plugin uses, such as versions left by earlier bb releases.",
+        `Delete cached plugin versions that no installed plugin uses, such as versions left by earlier ${BRAND.productName} releases.`,
       ),
     ],
   },
@@ -354,7 +363,7 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
         paletteHiddenCommand(
           id,
           `Choose answer ${index + 1}`,
-          `Choose visible answer ${index + 1} when bb asks a question.`,
+          `Choose visible answer ${index + 1} when ${BRAND.productName} asks a question.`,
         ),
       ),
       paletteHiddenCommand(

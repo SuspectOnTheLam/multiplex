@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiplex: run a team of coding agents at once</title>
+  <meta name="description" content="Multiplex is a Mac app that runs several coding agents in parallel, each in its own git worktree. Review their work and merge what's good.">
+  <meta property="og:title" content="Multiplex">
+  <meta property="og:description" content="Run a team of coding agents at once, each in its own git worktree.">
+  <meta property="og:url" content="https://multiplex.build/">
+  <meta name="theme-color" content="#EEF1F5">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="Multiplex home">
+      <svg class="wordmark-mark" viewBox="0 0 28 20" aria-hidden="true">
+        <path d="M2 10h6" stroke="var(--ink)" />
+        <path d="M8 10C12 10 12 2.5 16 2.5H26" stroke="var(--lane-1)" />
+        <path d="M8 10C12 10 12 7.5 16 7.5H26" stroke="var(--lane-2)" />
+        <path d="M8 10C12 10 12 12.5 16 12.5H26" stroke="var(--lane-3)" />
+        <path d="M8 10C12 10 12 17.5 16 17.5H26" stroke="var(--lane-4)" />
+      </svg>
+      <span>multiplex</span>
+    </a>
+    <nav aria-label="Page sections">
+      <a href="#how">How it works</a>
+      <a href="#details">What you get</a>
+    </nav>
+    <p class="status">In development for macOS</p>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Run a team of coding agents at&nbsp;once.</h1>
+        <p class="lede">Multiplex gives every agent its own git worktree, so four tasks can move forward at the same time without touching each other's files. You watch, answer their questions, and merge the work that's good.</p>
+      </div>
+
+      <div class="board" role="img" aria-label="Four agents working at the same time, each on its own branch. Three are working and one is waiting for approval to run a command.">
+        <article class="pane" style="--lane: var(--lane-1)" data-pane="0">
+          <header class="pane-head">
+            <span class="branch">add-oauth-callback</span>
+            <span class="state" data-state>Working</span>
+          </header>
+          <ol class="log" data-log></ol>
+          <footer class="pane-foot"><span class="add" data-add>+0</span> <span class="del" data-del>−0</span></footer>
+        </article>
+        <article class="pane" style="--lane: var(--lane-2)" data-pane="1">
+          <header class="pane-head">
+            <span class="branch">fix-flaky-date-test</span>
+            <span class="state" data-state>Working</span>
+          </header>
+          <ol class="log" data-log></ol>
+          <footer class="pane-foot"><span class="add" data-add>+0</span> <span class="del" data-del>−0</span></footer>
+        </article>
+        <article class="pane" style="--lane: var(--lane-3)" data-pane="2">
+          <header class="pane-head">
+            <span class="branch">upgrade-to-vite-8</span>
+            <span class="state" data-state>Working</span>
+          </header>
+          <ol class="log" data-log></ol>
+          <footer class="pane-foot"><span class="add" data-add>+0</span> <span class="del" data-del>−0</span></footer>
+        </article>
+        <article class="pane" style="--lane: var(--lane-4)" data-pane="3">
+          <header class="pane-head">
+            <span class="branch">dark-mode-settings</span>
+            <span class="state" data-state>Working</span>
+          </header>
+          <ol class="log" data-log></ol>
+          <footer class="pane-foot"><span class="add" data-add>+0</span> <span class="del" data-del>−0</span></footer>
+        </article>
+      </div>
+    </section>
+
+    <section class="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <figure class="graph">
+        <svg viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="trunk" d="M0 110H1000" />
+          <path class="lane" style="--lane: var(--lane-1)" d="M120 110C200 110 200 30 280 30H720C800 30 800 110 880 110" />
+          <path class="lane" style="--lane: var(--lane-2)" d="M120 110C200 110 200 83 280 83H720C800 83 800 110 880 110" />
+          <path class="lane" style="--lane: var(--lane-3)" d="M120 110C200 110 200 137 280 137H720C800 137 800 110 880 110" />
+          <path class="lane" style="--lane: var(--lane-4)" d="M120 110C200 110 200 190 280 190H720C800 190 800 110 880 110" />
+          <circle class="node" cx="120" cy="110" r="7" />
+          <circle class="node" cx="880" cy="110" r="7" />
+        </svg>
+      </figure>
+      <ol class="steps">
+        <li>
+          <h3><span class="step-n">1</span>Hand out the tasks</h3>
+          <p>Describe each job in plain words. Multiplex makes a fresh worktree and branch for each one from your main branch and runs your setup script there.</p>
+        </li>
+        <li>
+          <h3><span class="step-n">2</span>Agents work side by side</h3>
+          <p>Every agent reads, edits and runs tests in its own copy of the repo. When one needs permission to run a command, it asks you and the others keep going.</p>
+        </li>
+        <li>
+          <h3><span class="step-n">3</span>Review and merge</h3>
+          <p>Read each branch's diff turn by turn, undo a turn you don't like, and open a pull request for the work you want to keep.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="details" id="details" aria-labelledby="details-title">
+      <h2 id="details-title">What you get</h2>
+      <dl class="facts">
+        <div>
+          <dt>Separate worktrees, no collisions</dt>
+          <dd>Each agent gets its own branch and folder on disk. Two agents never edit the same file, and your own checkout stays untouched until you merge.</dd>
+        </div>
+        <div>
+          <dt>A checkpoint at every turn</dt>
+          <dd>Multiplex snapshots the worktree before and after each turn, including new files. See exactly what a turn changed, and roll it back in one step.</dd>
+        </div>
+        <div>
+          <dt>Edits stay inside the worktree</dt>
+          <dd>Agents can only write inside their own folder and the folders you allow. Choose which commands need your approval, per session.</dd>
+        </div>
+        <div>
+          <dt>Steer while it works</dt>
+          <dd>Send a follow-up while an agent is mid-task and it picks it up on its next step. No need to stop it and start over.</dd>
+        </div>
+        <div>
+          <dt>Your setup, every time</dt>
+          <dd>Give each repository a setup script for installing dependencies or copying env files. It runs in every new worktree, so agents start from a working project.</dd>
+        </div>
+        <div>
+          <dt>Built on Claude Code</dt>
+          <dd>Multiplex runs agents with the Claude Agent SDK, so they use the tools, skills and settings you already have for Claude Code.</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Multiplex is being built now, Mac first. There's nothing to download yet.</p>
+    <p class="fine">© 2026 Multiplex</p>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

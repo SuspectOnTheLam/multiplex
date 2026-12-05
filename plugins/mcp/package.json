@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Control bb from ChatGPT, Claude and other MCP clients.",
+  "description": "Control Multiplex from ChatGPT, Claude and other MCP clients.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.161"
   },
   "bb": {
     "name": "MCP server",
-    "description": "Control bb from ChatGPT, Claude and other MCP clients.",
+    "description": "Control Multiplex from ChatGPT, Claude and other MCP clients.",
     "branding": {
       "icon": "Cloud"
     },

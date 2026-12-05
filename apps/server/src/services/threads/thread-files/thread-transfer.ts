@@ -35,6 +35,7 @@ import {
   type OpenThreadFile,
   type ThreadFileHeader,
 } from "./thread-file.js";
+import { BRAND } from "@bb/config/brand";
 
 type ThreadFileDeps = Pick<AppDeps, "config" | "db" | "hub" | "logger">;
 
@@ -450,7 +451,7 @@ async function recreateThreadFromFile(
       const now = Date.now();
       if (!insertHiddenThreadRow(tx, threadRow, now)) {
         throw new ThreadFileError(
-          `Thread file has a thread row this version of bb can't insert`,
+          `Thread file has a thread row this version of ${BRAND.productName} can't insert`,
         );
       }
       requestThreadPurge(tx, { now, threadId });

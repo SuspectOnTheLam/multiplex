@@ -31,6 +31,7 @@ import {
   ReplacementProviderSetting,
   type BuiltInChoice,
 } from "./ReplacementProviderSetting";
+import { BRAND } from "@bb/config/brand";
 
 interface ChoiceClaimant {
   pluginId: string;
@@ -66,7 +67,7 @@ interface KeyedChoice {
   builtIn: BuiltInChoice | null;
 }
 
-const BB_BUILT_IN = "bb (built-in)";
+const BB_BUILT_IN = `${BRAND.productName} (built-in)`;
 
 function groupByKey<Registration extends { pluginId: string; id: string }>(
   registrations: readonly Registration[],
@@ -132,7 +133,7 @@ export function usePluginChoices(): PluginChoices {
       rule: REPLACEMENT_RULE,
       builtIn: {
         title: BB_BUILT_IN,
-        description: "Syntax highlighting and gutters from the bb code theme.",
+        description: `Syntax highlighting and gutters from the ${BRAND.productName} code theme.`,
       },
     },
     {
@@ -144,7 +145,7 @@ export function usePluginChoices(): PluginChoices {
       rule: REPLACEMENT_RULE,
       builtIn: {
         title: BB_BUILT_IN,
-        description: "Unified and split diffs from the bb code theme.",
+        description: `Unified and split diffs from the ${BRAND.productName} code theme.`,
       },
     },
     {
@@ -202,7 +203,10 @@ export function usePluginChoices(): PluginChoices {
     ),
     atom: fileOpenerPreferenceAtom,
     rule: REPLACEMENT_RULE,
-    builtIn: { title: "Built-in preview", description: "bb's file preview." },
+    builtIn: {
+      title: "Built-in preview",
+      description: `${BRAND.productName}'s file preview.`,
+    },
   };
   const codeFences: KeyedChoice = {
     kind: "keyed",
@@ -219,7 +223,10 @@ export function usePluginChoices(): PluginChoices {
     ),
     atom: codeFencePicksAtom,
     rule: REPLACEMENT_RULE,
-    builtIn: { title: BB_BUILT_IN, description: "bb's code block." },
+    builtIn: {
+      title: BB_BUILT_IN,
+      description: `${BRAND.productName}'s code block.`,
+    },
   };
   const directives: KeyedChoice = {
     kind: "keyed",

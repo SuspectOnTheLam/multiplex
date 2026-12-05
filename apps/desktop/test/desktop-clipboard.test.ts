@@ -53,16 +53,14 @@ describe("desktop clipboard writes", () => {
 
   it("rejects writes from other web contents", async () => {
     await expect(request(99, { text: "plain" })).rejects.toThrow(
-      "Clipboard writes are limited to bb windows",
+      "Clipboard writes are limited to Multiplex windows",
     );
     expect(mock.writeText).not.toHaveBeenCalled();
   });
 
   it("rejects malformed content", async () => {
     await expect(request(42, { text: 1 })).rejects.toThrow();
-    await expect(
-      request(42, { text: "plain", image: "x" }),
-    ).rejects.toThrow();
+    await expect(request(42, { text: "plain", image: "x" })).rejects.toThrow();
     expect(mock.writeText).not.toHaveBeenCalled();
     expect(mock.write).not.toHaveBeenCalled();
   });

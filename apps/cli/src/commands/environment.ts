@@ -27,6 +27,7 @@ import {
   prependErrorContext,
   printListPageNotice,
 } from "./helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 interface EnvironmentCommitCommandOptions {
   json?: boolean;
@@ -361,7 +362,7 @@ export function registerEnvironmentCommands(
     )
     .option(
       "--inputs <json>",
-      "Provider inputs as JSON; `bb environment providers --json` shows each schema",
+      `Provider inputs as JSON; \`${BRAND.cliName} environment providers --json\` shows each schema`,
     )
     .option("--name <name>", "Environment display name")
     .option("--json", "Print machine-readable JSON output")
@@ -392,7 +393,7 @@ export function registerEnvironmentCommands(
         });
         if (outputJson(opts, env)) return;
         console.log(
-          `Creating environment ${env.id} (${env.environmentProviderId ?? "-"}). Follow it with: bb environment show ${env.id}`,
+          `Creating environment ${env.id} (${env.environmentProviderId ?? "-"}). Follow it with: ${BRAND.cliName} environment show ${env.id}`,
         );
       }),
     );
@@ -554,14 +555,16 @@ export function registerEnvironmentCommands(
   for (const name of RETIRED_GIT_COMMANDS) {
     environment
       .command(name, { hidden: true })
-      .description(`Moved to bb git ${GIT_COMMAND_REPLACEMENTS[name]}`)
+      .description(
+        `Moved to ${BRAND.cliName} git ${GIT_COMMAND_REPLACEMENTS[name]}`,
+      )
       .helpOption(false)
       .allowUnknownOption()
       .allowExcessArguments()
       .argument("[args...]")
       .action(async (args: string[]) => {
         process.stderr.write(
-          `bb environment ${name} moved to bb git ${GIT_COMMAND_REPLACEMENTS[name]}.\n`,
+          `${BRAND.cliName} environment ${name} moved to ${BRAND.cliName} git ${GIT_COMMAND_REPLACEMENTS[name]}.\n`,
         );
         process.exit(
           await runPluginCliCommand(getUrl(), GIT_PLUGIN_ID, [name, ...args]),

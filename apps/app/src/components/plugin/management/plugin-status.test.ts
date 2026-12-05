@@ -44,7 +44,7 @@ describe("pluginRowSignals", () => {
         plugin({
           blockedVersion: "1.9.0",
           blockedLabel: "1.9.0",
-          blockedReasons: ["requires bb >= 0.15"],
+          blockedReasons: ["requires Multiplex >= 0.15"],
         }),
       ),
     ).toEqual({ status: null, update: null });
@@ -214,7 +214,7 @@ describe("pluginRuntimeStatusPresentation", () => {
         ),
       ),
     ).toMatchObject({
-      recovery: "Update or reinstall bb.",
+      recovery: "Update or reinstall Multiplex.",
     });
     expect(
       pluginRuntimeStatusPresentation(plugin({}, { status: "missing" })),

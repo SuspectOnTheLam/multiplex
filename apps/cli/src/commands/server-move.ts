@@ -19,6 +19,7 @@ import {
 import { z } from "zod";
 import { CliExitError } from "../action.js";
 import { getErrorMessage } from "./helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 export const SERVER_MOVE_POLL_INTERVAL_MS = 1_000;
 export const SERVER_MOVE_RECOVERY_EXIT_CODE = 2;
@@ -80,7 +81,7 @@ export function serverMoveStepLabel(
     case "stop-work":
       return "Stop running work";
     case "update-target":
-      return `Update bb on ${targetHostName}`;
+      return `Update ${BRAND.productName} on ${targetHostName}`;
     case "export":
       return "Export server data";
     case "transfer":
@@ -95,7 +96,7 @@ export function serverMoveStepLabel(
 }
 
 function describeMode(mode: ServerMoveMode): string {
-  return mode === "connect" ? "bb connect" : "direct address";
+  return mode === "connect" ? `${BRAND.productName} connect` : "direct address";
 }
 
 export function printServerMoveCheckItems(
@@ -115,7 +116,7 @@ export function printServerMoveCheckItems(
 
 export function printServerMoveCheck(check: ServerMoveCheckResponse): void {
   console.log(
-    `Moving the bb server to ${check.targetHostName} (${describeMode(check.mode)})`,
+    `Moving the ${BRAND.productName} server to ${check.targetHostName} (${describeMode(check.mode)})`,
   );
   if (check.serverUrl !== null) console.log(`New address: ${check.serverUrl}`);
   if (check.targetDataDir !== null) {
@@ -123,7 +124,7 @@ export function printServerMoveCheck(check: ServerMoveCheckResponse): void {
   }
   if (check.existingTargetServerData !== null) {
     console.log(
-      `Existing bb server data on ${check.targetHostName}: ${check.existingTargetServerData.path} (${formatServerDataSize(check.existingTargetServerData.sizeBytes)})`,
+      `Existing ${BRAND.productName} server data on ${check.targetHostName}: ${check.existingTargetServerData.path} (${formatServerDataSize(check.existingTargetServerData.sizeBytes)})`,
     );
   }
   printServerMoveCheckItems(check.items);
@@ -131,7 +132,7 @@ export function printServerMoveCheck(check: ServerMoveCheckResponse): void {
 }
 
 export function missingAddressGuidance(check: ServerMoveCheckResponse): string {
-  return `This bb server uses a direct address, so the new server needs one too. Re-run with --address <url>: the URL every machine and app will use to reach bb on ${check.targetHostName}, such as a Tailscale Serve URL.`;
+  return `This ${BRAND.productName} server uses a direct address, so the new server needs one too. Re-run with --address <url>: the URL every machine and app will use to reach ${BRAND.productName} on ${check.targetHostName}, such as a Tailscale Serve URL.`;
 }
 
 export function existingDataGuidance(check: ServerMoveCheckResponse): string {
@@ -140,7 +141,7 @@ export function existingDataGuidance(check: ServerMoveCheckResponse): string {
     existing === null
       ? ""
       : ` at ${existing.path} (${formatServerDataSize(existing.sizeBytes)})`;
-  return `${check.targetHostName} already has bb server data${location}. Re-run with --archive-existing-data to move it aside to a .before-move-<date> directory; it is never merged.`;
+  return `${check.targetHostName} already has ${BRAND.productName} server data${location}. Re-run with --archive-existing-data to move it aside to a .before-move-<date> directory; it is never merged.`;
 }
 
 export function blockedStartItems(
@@ -189,10 +190,10 @@ export function serverMoveRecoveryGuidance(status: ServerMoveStatus): string[] {
   const name = status.targetHostName;
   const problem = status.error === null ? "" : ` (${status.error.message})`;
   return [
-    `bb couldn't confirm that ${name} took over${problem}.`,
-    `This server stays up but read-only, and bb finishes the move on its own as soon as ${name} answers.`,
-    `If ${name} isn't running the server, run bb server move cancel --yes to abandon the move and keep the server here.`,
-    "If this server stops, run bb server unlock on this computer.",
+    `${BRAND.productName} couldn't confirm that ${name} took over${problem}.`,
+    `This server stays up but read-only, and ${BRAND.productName} finishes the move on its own as soon as ${name} answers.`,
+    `If ${name} isn't running the server, run ${BRAND.cliName} server move cancel --yes to abandon the move and keep the server here.`,
+    `If this server stops, run ${BRAND.cliName} server unlock on this computer.`,
   ];
 }
 
@@ -210,7 +211,7 @@ export function serverMoveAbandonWarning(status: ServerMoveStatus): string[] {
   const name = status.targetHostName;
   return [
     `The move to ${name} wasn't confirmed. Abandoning rolls back the switch and keeps the server on this computer.`,
-    `If ${name} already took over, two servers will run with the same data and bb connect credential. Stop the server on ${name} first.`,
+    `If ${name} already took over, two servers will run with the same data and ${BRAND.productName} connect credential. Stop the server on ${name} first.`,
   ];
 }
 
@@ -261,7 +262,7 @@ export async function followServerMove(
       consecutiveFailures += 1;
       if (consecutiveFailures >= MAX_CONSECUTIVE_STATUS_FAILURES) {
         throw new Error(
-          `Lost contact with the bb server before the switch (${getErrorMessage(error)}). Run bb server move status once it answers again.`,
+          `Lost contact with the ${BRAND.productName} server before the switch (${getErrorMessage(error)}). Run ${BRAND.cliName} server move status once it answers again.`,
         );
       }
       continue;
@@ -275,7 +276,7 @@ export async function followServerMove(
       return { kind: "moved", status };
     }
     throw new Error(
-      "The bb server no longer reports this move. A server restart before the switch abandons the move and keeps the server where it was.",
+      `The ${BRAND.productName} server no longer reports this move. A server restart before the switch abandons the move and keeps the server where it was.`,
     );
   }
 }
@@ -292,7 +293,7 @@ export function formatServerMoveFailure(status: ServerMoveStatus): string {
 
 export function printServerMoveStatus(status: ServerMoveStatus): void {
   console.log(
-    `Moving the bb server to ${status.targetHostName} (${STATE_LABELS[status.state]})`,
+    `Moving the ${BRAND.productName} server to ${status.targetHostName} (${STATE_LABELS[status.state]})`,
   );
   console.log(`Address: ${status.serverUrl} (${describeMode(status.mode)})`);
   console.log(`Started: ${new Date(status.startedAt).toLocaleString()}`);
@@ -316,7 +317,7 @@ export function printServerMoveStatus(status: ServerMoveStatus): void {
   }
   if (status.cancellable) {
     console.log("");
-    console.log("Cancel it with bb server move cancel.");
+    console.log(`Cancel it with ${BRAND.cliName} server move cancel.`);
   }
 }
 

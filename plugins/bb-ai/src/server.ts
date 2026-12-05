@@ -6,32 +6,27 @@ import {
   type BbPluginApi,
   type PluginAiServiceStatus,
 } from "@get-bb/plugin-sdk";
-import { Buffer } from "node:buffer";
 import { z } from "zod";
 import {
-  ACCOUNT_PLUGIN_ID,
-  accountFetchMethod,
-  accountFetchOutputSchema,
-  accountStatusMethod,
-  accountStatusSchema,
-  type Account,
-  type AccountFetchInput,
-  type AccountFetchOutput,
-  type AccountStatus,
-} from "./account-contract.js";
-import { formatResetTime, formatUsage } from "./format.js";
+  AI_PROVIDERS,
+  PROVIDER_LABELS,
+  completeWithProvider,
+  envKeyName,
+  isAiProvider,
+  resolveProviderConfig,
+  transcribeWithProvider,
+  type ProviderConfig,
+  type ProviderResolution,
+} from "./providers.js";
 
 export const BB_AI_SERVICE_ID = "bb";
-const COMPLETE_PATH = "/api/ai/v1/complete";
-const TRANSCRIBE_PATH = "/api/ai/v1/transcribe";
-const USAGE_PATH = "/api/ai/v1/usage";
+const SERVICE_DISPLAY_NAME = "Your API key";
 const COMPLETE_TIMEOUT_MS = 7_000;
 const TRANSCRIBE_TIMEOUT_MS = 65_000;
-export const TRANSCRIBE_MAX_BYTES = 10 * 1024 * 1024;
+export const TRANSCRIBE_MAX_BYTES = 25 * 1024 * 1024;
 const ENABLED_KEY = "enabled";
-const BB_CLOUD_OFF_MESSAGE = "bb cloud is off. Turn it on with `bb ai on`.";
-const SIGN_IN_MESSAGE = "Sign in to your bb account";
-const ACCOUNT_DOWN_MESSAGE = "The bb account plugin is not running";
+export const AI_OFF_MESSAGE =
+  "AI helpers are off. Turn them on with `multiplex ai on`.";
 
 const JSON_OPTION = {
   type: "boolean",
@@ -76,32 +71,6 @@ export function audioFormat(audio: File): string | null {
   return AUDIO_FORMATS_BY_EXTENSION[extension] ?? null;
 }
 
-const completeResponseSchema = z.object({
-  text: z.string(),
-  model: z.string(),
-  usage: z.object({
-    costMicros: z.number().nonnegative(),
-    spentTodayMicros: z.number().nonnegative(),
-    limitMicros: z.number().nonnegative(),
-  }),
-});
-
-export const usageSchema = z.object({
-  day: z.string(),
-  spentMicros: z.number().nonnegative(),
-  limitMicros: z.number().nonnegative(),
-  resetsAt: z.number(),
-});
-export type BbAiUsage = z.infer<typeof usageSchema>;
-
-const gatewayErrorSchema = z.object({
-  error: z.object({
-    code: z.string(),
-    message: z.string(),
-    resetsAt: z.number().optional(),
-  }),
-});
-
 const statusViewSchema = z.discriminatedUnion("ready", [
   z.object({ ready: z.literal(true) }),
   z.object({ ready: z.literal(false), message: z.string() }),
@@ -109,18 +78,17 @@ const statusViewSchema = z.discriminatedUnion("ready", [
 
 const overviewSchema = z.object({
   enabled: z.boolean(),
-  account: z.discriminatedUnion("state", [
-    z.object({ state: z.literal("unavailable") }),
-    z.object({ state: z.literal("signed-out") }),
+  provider: z.discriminatedUnion("state", [
+    z.object({ state: z.literal("unconfigured"), provider: z.string() }),
     z.object({
-      state: z.literal("signed-in"),
-      githubLogin: z.string().nullable(),
-      name: z.string(),
+      state: z.literal("configured"),
+      provider: z.string(),
+      model: z.string(),
+      keySource: z.enum(["settings", "environment"]),
+      voice: z.boolean(),
     }),
   ]),
   status: statusViewSchema,
-  usage: usageSchema.nullable(),
-  usageError: z.string().nullable(),
 });
 export type BbAiOverview = z.infer<typeof overviewSchema>;
 
@@ -128,7 +96,7 @@ export const bbAiRpcContract = defineRpcContract({
   overview: { input: z.null(), output: overviewSchema },
   setEnabled: {
     experimental_description:
-      "Turn bb cloud on or off. While off, bb cloud reports not ready and sends nothing to getbb.app.",
+      "Turn the AI helpers on or off. While off, they report not ready and send nothing to any AI provider.",
     input: z.object({ enabled: z.boolean() }).strict(),
     output: overviewSchema,
   },
@@ -136,339 +104,267 @@ export const bbAiRpcContract = defineRpcContract({
 
 const OFF_STATUS: PluginAiServiceStatus = {
   ready: false,
-  message: BB_CLOUD_OFF_MESSAGE,
+  message: AI_OFF_MESSAGE,
 };
 
-interface Exhaustion {
-  accountKey: string;
-  until: number;
+export interface BbAiPluginOptions {
+  fetch: typeof fetch;
+  env: NodeJS.ProcessEnv;
 }
 
-interface GatewayFailure {
-  message: string;
-  resetsAt: number | null;
+function providerLabel(provider: string): string {
+  return isAiProvider(provider) ? PROVIDER_LABELS[provider] : provider;
 }
 
-function accountKey(account: Account): string {
-  return JSON.stringify([account.baseUrl, account.userId]);
-}
+export function createBbAiPlugin(
+  options: BbAiPluginOptions = {
+    fetch: (input, init) => globalThis.fetch(input, init),
+    env: process.env,
+  },
+) {
+  return async function plugin(bb: BbPluginApi): Promise<void> {
+    const settings = bb.settings.define({
+      provider: {
+        type: "select",
+        label: "Provider",
+        description:
+          "Which AI provider writes thread titles and commit messages and transcribes voice input. Requests go straight from this computer to the provider, billed to your own account.",
+        options: [...AI_PROVIDERS],
+        experimental_optionLabels: { ...PROVIDER_LABELS },
+        default: "openai",
+      },
+      apiKey: {
+        type: "string",
+        label: "API key",
+        description:
+          "Your key for the provider above. Leave empty to use the server's OPENAI_API_KEY, ANTHROPIC_API_KEY, or OPENROUTER_API_KEY.",
+        secret: true,
+      },
+      model: {
+        type: "string",
+        label: "Model",
+        description:
+          "Model for titles and commit messages. Leave empty for the provider's default small model.",
+      },
+      baseUrl: {
+        type: "string",
+        label: "Base URL (OpenAI-compatible only)",
+        description:
+          "API root for an OpenAI-compatible provider, e.g. http://localhost:11434/v1 for Ollama.",
+      },
+    });
 
-function gatewayFailure(response: AccountFetchOutput): GatewayFailure {
-  if (response.status === 401) {
-    return { message: SIGN_IN_MESSAGE, resetsAt: null };
-  }
-  const parsed = gatewayErrorSchema.safeParse(response.body);
-  if (!parsed.success) {
-    return {
-      message: `bb cloud answered HTTP ${response.status}`,
-      resetsAt: null,
-    };
-  }
-  const { code, message, resetsAt } = parsed.data.error;
-  return {
-    message,
-    resetsAt: code === "budget_exhausted" ? (resetsAt ?? null) : null,
+    const stored = z
+      .boolean()
+      .safeParse(await bb.storage.kv.get<unknown>(ENABLED_KEY));
+    let enabled = stored.success ? stored.data : true;
+
+    async function currentConfig(): Promise<ProviderResolution> {
+      return resolveProviderConfig(await settings.get(), options.env);
+    }
+
+    async function status(): Promise<PluginAiServiceStatus> {
+      if (!enabled) return OFF_STATUS;
+      const resolved = await currentConfig();
+      if (resolved.kind === "unconfigured") {
+        return { ready: false, message: resolved.message };
+      }
+      return { ready: true };
+    }
+
+    async function requireConfig(): Promise<ProviderConfig> {
+      if (!enabled) throw new Error(AI_OFF_MESSAGE);
+      const resolved = await currentConfig();
+      if (resolved.kind === "unconfigured") throw new Error(resolved.message);
+      return resolved.config;
+    }
+
+    async function complete(
+      prompt: string,
+      signal: AbortSignal,
+    ): Promise<string> {
+      const config = await requireConfig();
+      return completeWithProvider({
+        config,
+        prompt,
+        fetch: options.fetch,
+        signal: AbortSignal.any([
+          signal,
+          AbortSignal.timeout(COMPLETE_TIMEOUT_MS),
+        ]),
+      });
+    }
+
+    async function transcribe(
+      audio: File,
+      hint: string | null,
+      signal: AbortSignal,
+    ): Promise<string> {
+      const config = await requireConfig();
+      if (audio.size > TRANSCRIBE_MAX_BYTES) {
+        throw new Error(
+          `Recordings over ${TRANSCRIBE_MAX_BYTES / (1024 * 1024)} MB are too large to transcribe`,
+        );
+      }
+      const format = audioFormat(audio);
+      if (format === null) {
+        throw new Error(
+          `Can't transcribe ${audio.type || "this"} audio; use WebM, Ogg, MP4, MP3, WAV, FLAC, or AAC`,
+        );
+      }
+      return transcribeWithProvider({
+        config,
+        audio,
+        format,
+        hint,
+        fetch: options.fetch,
+        signal: AbortSignal.any([
+          signal,
+          AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS),
+        ]),
+      });
+    }
+
+    async function overview(): Promise<BbAiOverview> {
+      const resolved = await currentConfig();
+      const provider: BbAiOverview["provider"] =
+        resolved.kind === "unconfigured"
+          ? { state: "unconfigured", provider: resolved.provider }
+          : {
+              state: "configured",
+              provider: resolved.config.provider,
+              model: resolved.config.model,
+              keySource: resolved.config.keySource,
+              voice: resolved.config.transcribeModel !== null,
+            };
+      return {
+        enabled,
+        provider,
+        status: !enabled
+          ? OFF_STATUS
+          : resolved.kind === "unconfigured"
+            ? { ready: false, message: resolved.message }
+            : { ready: true },
+      };
+    }
+
+    async function setEnabled(next: boolean): Promise<BbAiOverview> {
+      await bb.storage.kv.set(ENABLED_KEY, next);
+      enabled = next;
+      return overview();
+    }
+
+    bb.experimental_aiServices.register({
+      id: BB_AI_SERVICE_ID,
+      displayName: SERVICE_DISPLAY_NAME,
+      complete: (prompt, { signal }) => complete(prompt, signal),
+      transcribe: (audio, { signal, hint }) => transcribe(audio, hint, signal),
+      status,
+    });
+
+    bb.rpc.register(bbAiRpcContract, {
+      overview,
+      setEnabled: ({ enabled: next }, context) => {
+        if (context.experimental_caller.kind !== "client") {
+          throw new Error(
+            "only you can turn the AI helpers on or off, with `multiplex ai on|off`",
+          );
+        }
+        return setEnabled(next);
+      },
+    });
+
+    function describeProvider(view: BbAiOverview): string {
+      const label = providerLabel(view.provider.provider);
+      if (view.provider.state === "unconfigured") {
+        return `Provider: ${label} (no API key yet)`;
+      }
+      const source =
+        view.provider.keySource === "environment" &&
+        isAiProvider(view.provider.provider)
+          ? `key from ${envKeyName(view.provider.provider) ?? "the environment"}`
+          : "key from settings";
+      return `Provider: ${label}, model ${view.provider.model} (${source})`;
+    }
+
+    bb.cli.register(
+      defineCli({
+        name: "ai",
+        summary:
+          "Manage the AI helpers for titles, commit messages, and voice input (your own API key)",
+        description: `The AI helpers write thread titles and commit messages and transcribe voice input with your own provider key (OpenAI, Anthropic, OpenRouter, or any OpenAI-compatible API). Set the provider and key in Settings → Plugins → AI helpers. They are on by default; turn them off with \`multiplex ai off\`. Choose which tasks use them with \`multiplex settings ai-services set\`.`,
+        commands: {
+          status: cliCommand({
+            summary:
+              "Show whether the AI helpers are on and ready, and which provider they use",
+            options: { json: JSON_OPTION },
+            async run(input) {
+              const view = await overview();
+              if (input.options.json) {
+                return { exitCode: 0, stdout: JSON.stringify(view) };
+              }
+              const ready = view.status.ready
+                ? "Ready"
+                : `Not ready: ${view.status.message}`;
+              return {
+                exitCode: 0,
+                stdout: [describeProvider(view), ready].join("\n"),
+              };
+            },
+          }),
+          on: cliCommand({
+            summary:
+              "Turn the AI helpers on for thread titles, commit messages, and voice input",
+            options: { json: JSON_OPTION },
+            async run(input) {
+              const view = await setEnabled(true);
+              if (input.options.json) {
+                return { exitCode: 0, stdout: JSON.stringify(view) };
+              }
+              return {
+                exitCode: 0,
+                stdout: view.status.ready
+                  ? "AI helpers are on and ready for thread titles, commit messages, and voice input."
+                  : `AI helpers are on but not ready: ${view.status.message}`,
+              };
+            },
+          }),
+          off: cliCommand({
+            summary: "Turn the AI helpers off; nothing is sent to any provider",
+            options: { json: JSON_OPTION },
+            async run(input) {
+              const view = await setEnabled(false);
+              return {
+                exitCode: 0,
+                stdout: input.options.json
+                  ? JSON.stringify(view)
+                  : "AI helpers are off. Nothing is sent to an AI provider. Run `multiplex ai on` to turn them back on.",
+              };
+            },
+          }),
+          usage: cliCommand({
+            summary: "Where to see AI spend (billed by your provider)",
+            options: { json: JSON_OPTION },
+            async run() {
+              const view = await overview();
+              throw new PluginCliError(
+                "Usage is billed to your own provider account; there are no hosted credits.",
+                {
+                  code: "billed_by_provider",
+                  hint:
+                    view.provider.state === "configured"
+                      ? `Check your ${providerLabel(view.provider.provider)} account dashboard.`
+                      : view.status.ready
+                        ? "Check your provider's dashboard."
+                        : view.status.message,
+                },
+              );
+            },
+          }),
+        },
+      }),
+    );
   };
 }
 
-function limitReachedMessage(until: number): string {
-  return `Daily limit reached; resets ${formatResetTime(until)} UTC`;
-}
-
-export default async function plugin(bb: BbPluginApi): Promise<void> {
-  const stored = z
-    .boolean()
-    .safeParse(await bb.storage.kv.get<unknown>(ENABLED_KEY));
-  let enabled = stored.success ? stored.data : true;
-  let exhaustion: Exhaustion | null = null;
-
-  async function accountStatus(): Promise<AccountStatus | null> {
-    try {
-      return await bb.sdk.plugins.callRpc({
-        pluginId: ACCOUNT_PLUGIN_ID,
-        method: accountStatusMethod,
-        input: {},
-        outputSchema: accountStatusSchema,
-      });
-    } catch {
-      return null;
-    }
-  }
-
-  async function currentAccountKey(): Promise<string | null> {
-    const current = await accountStatus();
-    return current?.signedIn === true ? accountKey(current.account) : null;
-  }
-
-  function accountFetch(
-    input: AccountFetchInput,
-    signal?: AbortSignal,
-  ): Promise<AccountFetchOutput> {
-    return bb.sdk.plugins.callRpc({
-      pluginId: ACCOUNT_PLUGIN_ID,
-      method: accountFetchMethod,
-      input,
-      outputSchema: accountFetchOutputSchema,
-      ...(signal === undefined ? {} : { signal }),
-    });
-  }
-
-  function exhaustedUntil(key: string): number | null {
-    if (exhaustion === null || exhaustion.accountKey !== key) return null;
-    return exhaustion.until > Date.now() ? exhaustion.until : null;
-  }
-
-  function statusFor(account: AccountStatus | null): PluginAiServiceStatus {
-    if (account === null)
-      return { ready: false, message: ACCOUNT_DOWN_MESSAGE };
-    if (!account.signedIn) return { ready: false, message: SIGN_IN_MESSAGE };
-    const until = exhaustedUntil(accountKey(account.account));
-    if (until !== null) {
-      return { ready: false, message: limitReachedMessage(until) };
-    }
-    return { ready: true };
-  }
-
-  async function status(): Promise<PluginAiServiceStatus> {
-    if (!enabled) return OFF_STATUS;
-    return statusFor(await accountStatus());
-  }
-
-  async function generate(
-    path: string,
-    body: () => Promise<AccountFetchInput["body"]>,
-    timeoutMs: number,
-    signal: AbortSignal,
-  ): Promise<string> {
-    if (!enabled) throw new Error(BB_CLOUD_OFF_MESSAGE);
-    const account = await accountStatus();
-    if (account === null) throw new Error(ACCOUNT_DOWN_MESSAGE);
-    if (!account.signedIn) throw new Error(SIGN_IN_MESSAGE);
-    const key = accountKey(account.account);
-    const until = exhaustedUntil(key);
-    if (until !== null) throw new Error(limitReachedMessage(until));
-    const payload = await body();
-    if (!enabled) throw new Error(BB_CLOUD_OFF_MESSAGE);
-    const response = await accountFetch(
-      { target: "api", method: "POST", path, body: payload, timeoutMs },
-      signal,
-    );
-    if (response.status !== 200) {
-      const failure = gatewayFailure(response);
-      if (failure.resetsAt !== null && (await currentAccountKey()) === key) {
-        exhaustion = { accountKey: key, until: failure.resetsAt };
-      }
-      throw new Error(failure.message);
-    }
-    const parsed = completeResponseSchema.safeParse(response.body);
-    if (!parsed.success) {
-      throw new Error("bb cloud returned an invalid reply");
-    }
-    return parsed.data.text;
-  }
-
-  function complete(prompt: string, signal: AbortSignal): Promise<string> {
-    return generate(
-      COMPLETE_PATH,
-      async () => ({ prompt }),
-      COMPLETE_TIMEOUT_MS,
-      signal,
-    );
-  }
-
-  function transcribe(
-    audio: File,
-    hint: string | null,
-    signal: AbortSignal,
-  ): Promise<string> {
-    if (audio.size > TRANSCRIBE_MAX_BYTES) {
-      return Promise.reject(
-        new Error(
-          `Recordings over ${TRANSCRIBE_MAX_BYTES / (1024 * 1024)} MB are too large for bb cloud`,
-        ),
-      );
-    }
-    const format = audioFormat(audio);
-    if (format === null) {
-      return Promise.reject(
-        new Error(
-          `bb cloud can't transcribe ${audio.type || "this"} audio; use WebM, Ogg, MP4, MP3, WAV, FLAC, or AAC`,
-        ),
-      );
-    }
-    return generate(
-      TRANSCRIBE_PATH,
-      async () => ({
-        audio: Buffer.from(await audio.arrayBuffer()).toString("base64"),
-        format,
-        hint,
-      }),
-      TRANSCRIBE_TIMEOUT_MS,
-      signal,
-    );
-  }
-
-  async function usage(): Promise<BbAiUsage> {
-    const response = await accountFetch({
-      target: "api",
-      method: "GET",
-      path: USAGE_PATH,
-      body: null,
-    });
-    if (response.status !== 200) {
-      throw new Error(gatewayFailure(response).message);
-    }
-    const parsed = usageSchema.safeParse(response.body);
-    if (!parsed.success) {
-      throw new Error("bb cloud returned an invalid usage report");
-    }
-    return parsed.data;
-  }
-
-  async function overview(): Promise<BbAiOverview> {
-    const account = await accountStatus();
-    let usageView: BbAiUsage | null = null;
-    let usageError: string | null = null;
-    if (enabled && account?.signedIn === true) {
-      try {
-        usageView = await usage();
-      } catch (error) {
-        usageError = error instanceof Error ? error.message : String(error);
-      }
-    }
-    return {
-      enabled,
-      account:
-        account === null
-          ? { state: "unavailable" }
-          : account.signedIn
-            ? {
-                state: "signed-in",
-                githubLogin: account.account.githubLogin,
-                name: account.account.name,
-              }
-            : { state: "signed-out" },
-      status: enabled ? statusFor(account) : OFF_STATUS,
-      usage: usageView,
-      usageError,
-    };
-  }
-
-  async function setEnabled(next: boolean): Promise<BbAiOverview> {
-    await bb.storage.kv.set(ENABLED_KEY, next);
-    enabled = next;
-    return overview();
-  }
-
-  bb.experimental_aiServices.register({
-    id: BB_AI_SERVICE_ID,
-    displayName: "bb cloud",
-    complete: (prompt, { signal }) => complete(prompt, signal),
-    transcribe: (audio, { signal, hint }) => transcribe(audio, hint, signal),
-    status,
-  });
-
-  bb.rpc.register(bbAiRpcContract, {
-    overview,
-    setEnabled: ({ enabled: next }, context) => {
-      if (context.experimental_caller.kind !== "client") {
-        throw new Error(
-          "only you can turn bb cloud on or off, with `bb ai on|off`",
-        );
-      }
-      return setEnabled(next);
-    },
-  });
-
-  bb.cli.register(
-    defineCli({
-      name: "ai",
-      summary:
-        "Manage bb cloud AI for titles, commit messages, and voice input",
-      description: `bb cloud writes thread titles and commit messages and transcribes voice input for signed-in bb accounts. It is on by default; turn it off with \`bb ai off\`. Choose which tasks use it with \`bb settings ai-services set\`.`,
-      commands: {
-        status: cliCommand({
-          summary: "Show whether bb cloud is on and ready, and today's usage",
-          options: { json: JSON_OPTION },
-          async run(input) {
-            const view = await overview();
-            if (input.options.json) {
-              return { exitCode: 0, stdout: JSON.stringify(view) };
-            }
-            const account =
-              view.account.state === "signed-in"
-                ? `Signed in as ${view.account.githubLogin ?? view.account.name}`
-                : view.account.state === "signed-out"
-                  ? "Signed out. Run `bb account login`."
-                  : "The bb account plugin is not running.";
-            const ready = view.status.ready
-              ? "Ready"
-              : `Not ready: ${view.status.message}`;
-            const usageLine =
-              view.usage !== null
-                ? `Usage: ${formatUsage(view.usage)}`
-                : view.usageError !== null
-                  ? `Usage unavailable: ${view.usageError}`
-                  : null;
-            return {
-              exitCode: 0,
-              stdout: [account, ready, usageLine]
-                .filter((line) => line !== null)
-                .join("\n"),
-            };
-          },
-        }),
-        on: cliCommand({
-          summary:
-            "Turn bb cloud on for thread titles, commit messages, and voice input",
-          options: { json: JSON_OPTION },
-          async run(input) {
-            const view = await setEnabled(true);
-            if (input.options.json) {
-              return { exitCode: 0, stdout: JSON.stringify(view) };
-            }
-            return {
-              exitCode: 0,
-              stdout: view.status.ready
-                ? "bb cloud is on and ready for thread titles, commit messages, and voice input."
-                : `bb cloud is on but not ready: ${view.status.message}`,
-            };
-          },
-        }),
-        off: cliCommand({
-          summary: "Turn bb cloud off; bb sends nothing to getbb.app",
-          options: { json: JSON_OPTION },
-          async run(input) {
-            const view = await setEnabled(false);
-            return {
-              exitCode: 0,
-              stdout: input.options.json
-                ? JSON.stringify(view)
-                : "bb cloud is off. bb no longer sends prompts or diffs to getbb.app. Run `bb ai on` to turn it back on.",
-            };
-          },
-        }),
-        usage: cliCommand({
-          summary: "Show today's bb cloud spend against the daily limit",
-          options: { json: JSON_OPTION },
-          async run(input) {
-            const account = await accountStatus();
-            if (account?.signedIn !== true) {
-              throw new PluginCliError("Not signed in to a bb account", {
-                code: "signed_out",
-                hint: "Run `bb account login`.",
-              });
-            }
-            const current = await usage();
-            return {
-              exitCode: 0,
-              stdout: input.options.json
-                ? JSON.stringify(current)
-                : formatUsage(current),
-            };
-          },
-        }),
-      },
-    }),
-  );
-}
+export default createBbAiPlugin();

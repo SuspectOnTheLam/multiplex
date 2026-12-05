@@ -276,14 +276,14 @@ describe("plugin CLI commands (bb.cli.register + endpoints + skill + logs)", () 
         id: "acme",
         argv: ["throw"],
         code: "command_failed",
-        message: "bb acme failed: kaboom",
+        message: "multiplex acme failed: kaboom",
       },
       {
         id: "acme",
         argv: ["malformed"],
         code: "command_failed",
         message:
-          "bb acme failed: cli run() must return { exitCode: number, stdout?, stderr? }",
+          "multiplex acme failed: cli run() must return { exitCode: number, stdout?, stderr? }",
       },
       {
         id: "bare",

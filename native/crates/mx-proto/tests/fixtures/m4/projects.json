@@ -1,0 +1,33 @@
+{
+  "Project": [
+    {"id":"p1","name":"Shop","repoIds":["r1","r2"],"createdAt":1764700000000,"updatedAt":1764700000500}
+  ],
+  "ProjectListResult": [
+    {"projects":[{"id":"p1","name":"Shop","repoIds":["r1","r2"],"createdAt":1764700000000,"updatedAt":1764700000500}]},
+    {"projects":[]}
+  ],
+  "ProjectCreateParams": [
+    {"name":"Shop","repoIds":["r1","r2"]}
+  ],
+  "ProjectUpdateParams": [
+    {"id":"p1","name":"Storefront","repoIds":["r2","r1","r3"]},
+    {"id":"p1"}
+  ],
+  "ProjectEffectiveSettings": [
+    {"setupScripts":[{"repoId":"r1","dir":"api","script":"bun install"}],"archiveScripts":[],"envKeys":[{"key":"API_URL","repoId":"r1"}],"prompts":{"general":"In the api repository: be brief."},"archiveOnMerge":false,"conflicts":["Run modes differ; using nonconcurrent."]}
+  ],
+  "IdParams": [
+    {"id":"p1"}
+  ],
+  "WorkspaceCreateParams": [
+    {"repoId":"","task":"Add orders","projectId":"p1","agent":"codex"},
+    {"repoId":"r1","source":{"kind":"stack","parentWorkspaceId":"w8"}}
+  ],
+  "StateGetResult": [
+    {"revision":7,"repos":[],"workspaces":[],"sessions":[],"settings":{"workspacesRoot":"/w","defaultPermissionMode":"default","defaultModel":"default","followUpBehavior":"steer","notifyOnFinish":true,"remoteControlEnabled":false,"notifyOnNeedsInput":true,"notifyOnError":true,"notificationSound":"default","messageSendKey":"enter","autoConvertLongText":true,"autoResumeAfterUsageLimit":false,"caffeinate":false,"expandToolCalls":false,"showArtifactsTab":true,"artifactsEnabled":true,"defaultFastMode":false,"loadouts":[],"hiddenModelIds":[],"prompts":{},"defaultBranchPrefixType":"none","defaultBranchPrefix":"","autoRenameBranches":true,"renameWorkspaceOnBranchName":true,"archiveOnMerge":false,"treatOptionalChecksAsBlocking":false,"automergeButton":false,"includeWorkspaceLinkInPr":false,"allowAgentsEditWorkspaces":false,"enterprisePrivacy":true,"chromeMode":false,"githubAuth":"gh","terminalScrollbackBytes":4194304,"terminalPresets":[],"bigTerminalPreset":"none","experimental":["multiRepo","splitTabs","stackedPrs","codexAgent","cloudWorkspaces","pokes","artifactsPage"],"activeOrgId":"o1","remoteKeepAwake":false,"allowAgentsUsePreviews":false,"codexSandbox":"workspaceWrite","presenceSharing":true,"teamNotifications":{"pokes":true,"mentions":true,"watched":true,"comments":true}},"sections":[],"projects":[{"id":"p1","name":"Shop","repoIds":["r1","r2"],"createdAt":1764700000000,"updatedAt":1764700000500}]}
+  ],
+  "Event": [
+    {"topic":"state","type":"upsert","revision":61,"projects":[{"id":"p1","name":"Shop","repoIds":["r1","r2"],"createdAt":1764700000000,"updatedAt":1764700000500}]},
+    {"topic":"state","type":"delete","revision":62,"projectIds":["p1"]}
+  ]
+}

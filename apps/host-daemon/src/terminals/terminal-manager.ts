@@ -28,6 +28,7 @@ import {
   terminalShellKind,
   terminalShellTitle,
 } from "./terminal-shell.js";
+import { resolveTerminalPtyAdapter } from "./native-pty-adapter.js";
 
 const DEFAULT_SCROLLBACK_MAX_BYTES = 4 * 1024 * 1024;
 const DEFAULT_SCROLLBACK_MAX_CHUNKS = 10_000;
@@ -40,6 +41,11 @@ const DEFAULT_TERMINAL_CLOSE_GRACE_PERIOD_MS = 2_000;
 const DEFAULT_MAX_EXITED_TERMINALS = 32;
 const DEFAULT_MAX_EXITED_SCROLLBACK_BYTES = 16 * 1024 * 1024;
 const PRIMARY_DEVICE_ATTRIBUTES_QUERY_PATTERN = /\u001b\[(?:0)?c/g;
+const PRIMARY_DEVICE_ATTRIBUTES_QUERY_PREFIX = Buffer.from("\u001b[", "latin1");
+const ASCII_ESCAPE = 0x1b;
+const ASCII_LEFT_BRACKET = 0x5b;
+const ASCII_ZERO = 0x30;
+const ASCII_LOWER_C = 0x63;
 const PRIMARY_DEVICE_ATTRIBUTES_RESPONSE = "\u001b[?1;2c";
 const MAX_PRIMARY_DEVICE_ATTRIBUTES_REPLIES_PER_CHUNK = 8;
 const NODE_PTY_NATIVE_DIRS: readonly string[] = [
@@ -65,6 +71,7 @@ export interface TerminalPtyProcess {
   dispose(): void;
   hasExited(): boolean;
   kill(signal?: NodeJS.Signals): void;
+  onBinaryData?(listener: (data: Buffer) => void): TerminalPtyDisposable;
   onData(listener: (data: string) => void): TerminalPtyDisposable;
   onExit(listener: (event: TerminalPtyExit) => void): TerminalPtyDisposable;
   pause(): void;
@@ -157,7 +164,7 @@ interface TerminalSession {
   terminalId: string;
 }
 
-type PendingPrimaryDeviceAttributesQuery =
+export type PendingPrimaryDeviceAttributesQuery =
   | ""
   | "\u001b"
   | "\u001b["
@@ -165,6 +172,12 @@ type PendingPrimaryDeviceAttributesQuery =
 
 interface PrimaryDeviceAttributesQueryResult {
   output: string;
+  pendingQuery: PendingPrimaryDeviceAttributesQuery;
+  queryCount: number;
+}
+
+interface PrimaryDeviceAttributesQueryBytesResult {
+  output: Buffer;
   pendingQuery: PendingPrimaryDeviceAttributesQuery;
   queryCount: number;
 }
@@ -255,7 +268,7 @@ export function nodePtyPlatformOptions(platform: NodeJS.Platform): {
   return platform === "win32" ? { useConptyDll: true } : {};
 }
 
-const nodePtyAdapter: TerminalPtyAdapter = {
+export const nodePtyAdapter: TerminalPtyAdapter = {
   spawn(args) {
     ensureNodePtySpawnHelperExecutable(args.logger);
     const launch = prepareHostPtyCommand(args.file, args.args, {
@@ -465,7 +478,83 @@ function createTerminalOperationCompletion(): TerminalOperationCompletion {
   return { promise, resolve: resolveCompletion };
 }
 
-function consumePrimaryDeviceAttributesQueries(
+function pendingPrimaryDeviceAttributesQueryBytes(
+  input: Buffer,
+): PendingPrimaryDeviceAttributesQuery {
+  const length = input.length;
+  if (
+    length >= 3 &&
+    input[length - 3] === ASCII_ESCAPE &&
+    input[length - 2] === ASCII_LEFT_BRACKET &&
+    input[length - 1] === ASCII_ZERO
+  ) {
+    return "\u001b[0";
+  }
+  if (
+    length >= 2 &&
+    input[length - 2] === ASCII_ESCAPE &&
+    input[length - 1] === ASCII_LEFT_BRACKET
+  ) {
+    return "\u001b[";
+  }
+  if (length >= 1 && input[length - 1] === ASCII_ESCAPE) {
+    return "\u001b";
+  }
+  return "";
+}
+
+export function consumePrimaryDeviceAttributesQueryBytes(
+  pendingQuery: PendingPrimaryDeviceAttributesQuery,
+  data: Buffer,
+): PrimaryDeviceAttributesQueryBytesResult {
+  const input =
+    pendingQuery.length === 0
+      ? data
+      : Buffer.concat([Buffer.from(pendingQuery, "latin1"), data]);
+  const nextPendingQuery = pendingPrimaryDeviceAttributesQueryBytes(input);
+  const completeInput =
+    nextPendingQuery.length === 0
+      ? input
+      : input.subarray(0, input.length - nextPendingQuery.length);
+  const segments: Buffer[] = [];
+  let queryCount = 0;
+  let segmentStart = 0;
+  let index = completeInput.indexOf(PRIMARY_DEVICE_ATTRIBUTES_QUERY_PREFIX);
+  while (index !== -1) {
+    const next = completeInput[index + 2];
+    const queryLength =
+      next === ASCII_LOWER_C
+        ? 3
+        : next === ASCII_ZERO && completeInput[index + 3] === ASCII_LOWER_C
+          ? 4
+          : 0;
+    if (queryLength === 0) {
+      index = completeInput.indexOf(
+        PRIMARY_DEVICE_ATTRIBUTES_QUERY_PREFIX,
+        index + 1,
+      );
+      continue;
+    }
+    segments.push(completeInput.subarray(segmentStart, index));
+    segmentStart = index + queryLength;
+    queryCount += 1;
+    index = completeInput.indexOf(
+      PRIMARY_DEVICE_ATTRIBUTES_QUERY_PREFIX,
+      segmentStart,
+    );
+  }
+  const output =
+    queryCount === 0
+      ? completeInput
+      : Buffer.concat([...segments, completeInput.subarray(segmentStart)]);
+  return {
+    output,
+    pendingQuery: nextPendingQuery,
+    queryCount,
+  };
+}
+
+export function consumePrimaryDeviceAttributesQueries(
   pendingQuery: PendingPrimaryDeviceAttributesQuery,
   data: string,
 ): PrimaryDeviceAttributesQueryResult {
@@ -517,7 +606,8 @@ export class TerminalManager {
       options.maxExitedScrollbackBytes ?? DEFAULT_MAX_EXITED_SCROLLBACK_BYTES;
     this.maxExitedTerminals =
       options.maxExitedTerminals ?? DEFAULT_MAX_EXITED_TERMINALS;
-    this.ptyAdapter = options.ptyAdapter ?? nodePtyAdapter;
+    this.ptyAdapter =
+      options.ptyAdapter ?? resolveTerminalPtyAdapter(nodePtyAdapter);
     this.resolveShell = options.resolveShell ?? resolveDefaultTerminalShell;
   }
 
@@ -651,7 +741,11 @@ export class TerminalManager {
         );
       }
       session.disposables.push(
-        pty.onData((data) => this.handleTerminalOutput(session, data)),
+        pty.onBinaryData
+          ? pty.onBinaryData((data) =>
+              this.handleTerminalOutputBytes(session, data),
+            )
+          : pty.onData((data) => this.handleTerminalOutput(session, data)),
         pty.onExit((event) => {
           void this.runTerminalOperation({
             operation: () =>
@@ -898,18 +992,48 @@ export class TerminalManager {
       data,
     );
     session.pendingPrimaryDeviceAttributesQuery = result.pendingQuery;
-    if (result.queryCount > 0) {
+    this.answerPrimaryDeviceAttributesQueries(session, result.queryCount);
+    this.bufferTerminalOutput(session, result.output);
+  }
+
+  private handleTerminalOutputBytes(
+    session: TerminalSession,
+    data: Buffer,
+  ): void {
+    if (this.sessions.get(session.terminalId) !== session) {
+      return;
+    }
+
+    const result = consumePrimaryDeviceAttributesQueryBytes(
+      session.pendingPrimaryDeviceAttributesQuery,
+      data,
+    );
+    session.pendingPrimaryDeviceAttributesQuery = result.pendingQuery;
+    this.answerPrimaryDeviceAttributesQueries(session, result.queryCount);
+    this.bufferTerminalOutputBytes(session, result.output);
+  }
+
+  private answerPrimaryDeviceAttributesQueries(
+    session: TerminalSession,
+    queryCount: number,
+  ): void {
+    if (queryCount > 0) {
       const replyCount = Math.min(
-        result.queryCount,
+        queryCount,
         MAX_PRIMARY_DEVICE_ATTRIBUTES_REPLIES_PER_CHUNK,
       );
       session.pty.write(PRIMARY_DEVICE_ATTRIBUTES_RESPONSE.repeat(replyCount));
     }
-    this.bufferTerminalOutput(session, result.output);
   }
 
   private bufferTerminalOutput(session: TerminalSession, data: string): void {
-    const buffer = Buffer.from(data, "utf8");
+    this.bufferTerminalOutputBytes(session, Buffer.from(data, "utf8"));
+  }
+
+  private bufferTerminalOutputBytes(
+    session: TerminalSession,
+    buffer: Buffer,
+  ): void {
     if (buffer.byteLength === 0) {
       return;
     }
@@ -953,7 +1077,10 @@ export class TerminalManager {
       return;
     }
 
-    const buffer = Buffer.concat(session.outputBuffers, session.outputBytes);
+    const buffer =
+      session.outputBuffers.length === 1 && session.outputBuffers[0]
+        ? session.outputBuffers[0]
+        : Buffer.concat(session.outputBuffers, session.outputBytes);
     session.outputBuffers = [];
     session.outputBytes = 0;
     session.lastOutputFlushAt = performance.now();

@@ -8,6 +8,7 @@ import { action, CliExitError } from "../action.js";
 import { createCliBbSdk } from "../client.js";
 import { outputJson } from "../command-result.js";
 import { columnWidths, printBorderlessTable } from "../table.js";
+import { BRAND } from "@bb/config/brand";
 
 interface JsonCommandOptions {
   json?: boolean;
@@ -48,7 +49,7 @@ function requireKnownProviders(
   const unknown = providerIds.filter((providerId) => !known.has(providerId));
   if (unknown.length > 0) {
     throw new CliExitError(
-      `Unknown route ${unknown.join(", ")}. Run "bb server access list" for the available IDs.`,
+      `Unknown route ${unknown.join(", ")}. Run "${BRAND.cliName} server access list" for the available IDs.`,
       1,
     );
   }
@@ -117,7 +118,7 @@ export function registerServerAccessCommands(
           const provider = requireCoreRoute(config.serverAccess, providerId);
           if (provider.id === MANUAL_SERVER_ACCESS_PROVIDER_ID && !url) {
             throw new CliExitError(
-              "Give the URL machines should use, for example: bb server access add direct https://bb.example.com",
+              `Give the URL machines should use, for example: ${BRAND.cliName} server access add direct https://bb.example.com`,
               1,
             );
           }

@@ -1,0 +1,5 @@
+# Everything generated at run time stays out of git: datasets, repos (DS-C),
+# PTY payloads, per-run data dirs, compiled tools, the echo plugin build, results.
+/data.noindex/
+/results/
+*.log

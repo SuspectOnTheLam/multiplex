@@ -4,6 +4,7 @@ import {
   type BridgeProtocolAdapter,
 } from "./bridge-protocol-adapter.js";
 import { resolveBridgeWorkerProcessArgs } from "./shared/bridge-path.js";
+import { inheritedCompileCacheArgs } from "./shared/compile-cache-args.js";
 import type { CreateBridgeAdapterOptions } from "./provider-adapter.js";
 
 function buildPluginStaticProviderOptions(
@@ -20,6 +21,7 @@ export function createProviderForId(
   adapterOptions: CreateBridgeAdapterOptions,
 ): BridgeProtocolAdapter {
   const { bridgeLaunch } = adapterOptions;
+  const command = adapterOptions.bridgeNodeExecutablePath ?? "node";
   return createBridgeProtocolAdapter({
     id: providerId,
     capabilities: {
@@ -27,9 +29,12 @@ export function createProviderForId(
       permissionModes: [...bridgeLaunch.capabilities.permissionModes],
     },
     process: {
-      command: adapterOptions.bridgeNodeExecutablePath ?? "node",
+      command,
       args: [
         ...inheritedNodeNetworkArgs(process.execArgv),
+        ...(command === process.execPath
+          ? inheritedCompileCacheArgs(process.execArgv)
+          : []),
         ...resolveBridgeWorkerProcessArgs({
           ...(adapterOptions.bridgeBundleDir === undefined
             ? {}

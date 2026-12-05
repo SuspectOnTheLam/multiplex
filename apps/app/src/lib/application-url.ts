@@ -15,6 +15,7 @@ import {
 import { getBbDesktopInfo } from "./bb-desktop";
 import { getNativeShell } from "./native-shell";
 import { appToast } from "@/components/ui/app-toast";
+import { BRAND } from "@bb/config/brand";
 
 const deviceApprovals = createApplicationLinkApprovals({
   read: () =>
@@ -85,14 +86,16 @@ async function dispatchApplicationUrl(url: string): Promise<void> {
   const desktop = getBbDesktopInfo();
   if (desktop !== null) {
     if (!desktop.openApplicationUrl)
-      throw new Error("Update the BB desktop app to open application links.");
+      throw new Error(
+        `Update the ${BRAND.productName} desktop app to open application links.`,
+      );
     await desktop.openApplicationUrl(url);
     return;
   }
   const native = getNativeShell();
   if (native !== null) {
     if (native.handshake.bridgeVersion < 3)
-      throw new Error("Update the BB mobile app to open application links.");
+      throw new Error("Update the mobile app to open application links.");
     await native.request("open-application", { url });
     return;
   }

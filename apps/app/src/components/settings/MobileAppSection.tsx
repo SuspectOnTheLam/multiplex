@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SettingsSection } from "@bb/shared-ui/settings-section";
 import { sdk } from "@/lib/sdk";
 import { getNativeShell } from "@/lib/native-shell";
+import { BRAND } from "@bb/config/brand";
 
 export function MobileAppSection() {
   const releases = useQuery({
@@ -23,7 +24,7 @@ export function MobileAppSection() {
       <div>
         <h2 className="text-base font-semibold">Mobile apps</h2>
         <p className="mt-1 text-sm text-subtle-foreground">
-          Use bb from your phone
+          Use {BRAND.productName} from your phone
         </p>
       </div>
       <div className="space-y-5">
@@ -47,7 +48,8 @@ export function MobileAppSection() {
             >
               TestFlight
             </a>
-            , then join the bb beta to install the app on your iPhone.
+            , then join the {BRAND.upstream.productName} mobile beta (it works
+            with {BRAND.productName}) to install the app on your iPhone.
           </p>
           <a
             href={mobileAppDownloads.ios}

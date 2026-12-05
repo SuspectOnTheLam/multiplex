@@ -178,6 +178,7 @@ import {
 } from "../lib/operation-response.js";
 import { defineItemSweep, type ItemSweep } from "../system/item-sweep.js";
 import { sliceUtf16Head } from "@bb/text-utils";
+import { BRAND } from "@bb/config/brand";
 
 type Deps = ThreadProvisioningDeps;
 
@@ -1282,7 +1283,7 @@ function writeEnvironmentTeardownFailure(
       retireAt === null
         ? needsRecoveryMessage(
             message,
-            `Inspect the workspace, then run bb environment cleanup ${environmentId} --recover.`,
+            `Inspect the workspace, then run ${BRAND.cliName} environment cleanup ${environmentId} --recover.`,
           )
         : message,
     retireAt,
@@ -1517,7 +1518,7 @@ function environmentNeedsRecoveryError(environmentId: string): ApiError {
   return new ApiError(
     409,
     "environment_needs_recovery",
-    `Needs recovery. Inspect the workspace, then run bb environment cleanup ${environmentId} --recover.`,
+    `Needs recovery. Inspect the workspace, then run ${BRAND.cliName} environment cleanup ${environmentId} --recover.`,
   );
 }
 
@@ -2478,7 +2479,7 @@ async function runEnvironmentSetup(
   },
 ): Promise<"ready" | "stopped" | { failed: Error }> {
   const environment = args.environment;
-  const unknownOutcomeReason = `An earlier setup has an unknown outcome. Archive its threads, inspect the workspace, then run bb environment cleanup ${environment.id} --recover.`;
+  const unknownOutcomeReason = `An earlier setup has an unknown outcome. Archive its threads, inspect the workspace, then run ${BRAND.cliName} environment cleanup ${environment.id} --recover.`;
   const hooks = [
     ...environment.setupFolderPaths.flatMap((path, index) => {
       const id = folderHookOperationId(environment, "setup", index);

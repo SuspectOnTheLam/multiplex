@@ -18,6 +18,7 @@ import {
   STEER_UNCONFIRMED_ERROR_CODE,
   TURN_START_UNCONFIRMED_ERROR_CODE,
 } from "@bb/host-daemon-contract";
+import { BRAND } from "@bb/config/brand";
 
 export interface ThreadLifecycleState extends StoredThreadRunState {
   activeTurnId: string | null;
@@ -322,8 +323,8 @@ function interruptionFailureMessage(
 ): { message: string; detail: string } | null {
   if (resuming) {
     return {
-      message: "Thread interrupted because bb restarted",
-      detail: "bb will resume the thread shortly.",
+      message: `Thread interrupted because ${BRAND.productName} restarted`,
+      detail: `${BRAND.productName} will resume the thread shortly.`,
     };
   }
   switch (reason) {
@@ -768,8 +769,7 @@ function failLostStart(draft: Draft): void {
     kind: "append-system-error",
     code: "thread_command_failed",
     message: "Thread start was interrupted",
-    detail:
-      "bb lost the answer to the thread start and the machine is not running it. Send a message to try again.",
+    detail: `${BRAND.productName} lost the answer to the thread start and the machine is not running it. Send a message to try again.`,
     turnId: null,
   });
   draft.effect({ kind: "clear-provision-schedule" });
@@ -1064,7 +1064,7 @@ export function transitionThreadLifecycle(
       draft.effect({
         kind: "append-system-error",
         code: "provider_turn_start_deadline",
-        message: `The provider did not start the turn within ${input.deadlineMinutes} minutes, so bb stopped it. Send a message to try again.`,
+        message: `The provider did not start the turn within ${input.deadlineMinutes} minutes, so ${BRAND.productName} stopped it. Send a message to try again.`,
         detail: null,
         turnId: null,
       });
@@ -1073,7 +1073,7 @@ export function transitionThreadLifecycle(
         kind: "notify-parent",
         notice: {
           turnStatus: "failed",
-          failureContext: `was stopped by bb because its provider did not start the turn within ${input.deadlineMinutes} minutes`,
+          failureContext: `was stopped by ${BRAND.productName} because its provider did not start the turn within ${input.deadlineMinutes} minutes`,
           turnId: null,
         },
       });

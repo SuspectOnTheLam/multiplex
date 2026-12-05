@@ -1,0 +1,162 @@
+name: Native addon and JS fallback
+
+# Typechecks and tests the packages that use @multiplex/native on Linux and
+# Windows twice: once with the addon built for the runner, once with no addon
+# and MX_NATIVE=0, so bb's JS code paths keep working where the addon is
+# missing. Runs on GitHub-hosted runners.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "native/**"
+      - "packages/native/**"
+      - "packages/host-watcher/**"
+      - "packages/process-utils/**"
+      - "apps/host-daemon/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/native-fallback.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "native/**"
+      - "packages/native/**"
+      - "packages/host-watcher/**"
+      - "packages/process-utils/**"
+      - "apps/host-daemon/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/native-fallback.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-fallback-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PNPM_VERSION: "9.15.0"
+  TURBO_TELEMETRY_DISABLED: "1"
+  BB_TELEMETRY: "false"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  test:
+    name: ${{ matrix.os }} (${{ matrix.addon }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+        addon: [native, fallback]
+    env:
+      MX_NATIVE: ${{ matrix.addon == 'fallback' && '0' || '' }}
+      MX_NATIVE_SKIP_BUILD: ${{ matrix.addon == 'fallback' && '1' || '' }}
+      MX_NATIVE_REQUIRE_BUILD: ${{ matrix.addon == 'native' && '1' || '' }}
+      MX_NATIVE_REQUIRE: ${{ matrix.addon == 'native' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Set up pnpm
+        shell: bash
+        run: |
+          npm install -g "pnpm@${PNPM_VERSION}"
+          pnpm --version
+
+      - name: Set up Rust
+        if: matrix.addon == 'native'
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc -vV
+
+      - name: Cache cargo
+        if: matrix.addon == 'native'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            native/target
+          key: native-fallback-${{ runner.os }}-${{ hashFiles('native/Cargo.lock') }}
+          restore-keys: native-fallback-${{ runner.os }}-
+
+      - name: Install
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
+      - name: Build @multiplex/native
+        shell: bash
+        run: pnpm --filter @multiplex/native build
+
+      - name: Rust unit tests
+        if: matrix.addon == 'native'
+        shell: bash
+        run: cargo test --manifest-path native/Cargo.toml -p mx-bb-native
+
+      - name: Addon state
+        shell: bash
+        run: |
+          node -e '
+            import("./packages/native/dist/index.js").then((m) => {
+              const s = m.getNativeState();
+              console.log(JSON.stringify({ reason: s.reason, info: s.info, capabilities: s.capabilities }));
+              const wantAddon = process.env.MX_NATIVE !== "0";
+              if (wantAddon !== (s.addon !== null)) process.exit(1);
+            });
+          '
+
+      - name: Typecheck native dependents
+        if: runner.os != 'Windows'
+        shell: bash
+        run: >-
+          pnpm exec turbo run typecheck
+          --filter=@multiplex/native
+          --filter=@bb/process-utils
+          --filter=@bb/host-watcher
+          --filter=@bb/host-daemon
+
+      - name: Test @multiplex/native, process-utils, host-watcher
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          VITEST_MAX_WORKERS: "2"
+        run: >-
+          pnpm exec turbo run test --concurrency=1
+          --filter=@multiplex/native
+          --filter=@bb/process-utils
+          --filter=@bb/host-watcher
+
+      - name: Test @multiplex/native, host-watcher, process-utils cwd (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          VITEST_MAX_WORKERS: "2"
+        run: |
+          pnpm exec turbo run test --concurrency=1 --filter=@multiplex/native --filter=@bb/host-watcher
+          cd packages/process-utils && pnpm exec vitest run --config vitest.config.ts test/cwd-process
+
+      - name: Test host-daemon native seams
+        shell: bash
+        env:
+          VITEST_MAX_WORKERS: "2"
+        working-directory: apps/host-daemon
+        run: >-
+          pnpm exec vitest run --config vitest.config.ts
+          src/command-handlers/file-list
+          src/command-handlers/content-search
+          src/workspace-processes
+          src/plugin-host-worker
+          src/terminals

@@ -1,6 +1,7 @@
 import { execPortableFile } from "@bb/process-utils";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { BRAND } from "@bb/domain/brand";
 
 const OPENCODE_API_TIMEOUT_MS = 15_000;
 const BB_MANAGED_ACTIONS = [
@@ -66,14 +67,14 @@ export async function applyOpenCodeSessionPermissions(args: {
 }): Promise<void> {
   const sessionPath = `/api/session/${encodeURIComponent(args.sessionId)}`;
   if (args.agentArgs.at(-1) !== "acp") {
-    const problem = `bb cannot apply its permission mode to OpenCode ${args.agentCommand} ${args.agentArgs.join(" ")}: the launch command must end with "acp".`;
+    const problem = `${BRAND.productName} cannot apply its permission mode to OpenCode ${args.agentCommand} ${args.agentArgs.join(" ")}: the launch command must end with "acp".`;
     if (args.permissionMode !== "full") {
       throw new Error(problem);
     }
     if (!reportedUnmanagedLaunch) {
       reportedUnmanagedLaunch = true;
       process.stderr.write(
-        `acp bridge: ${problem} Full Access has nothing to enforce, so the session continues without bb's rules.\n`,
+        `acp bridge: ${problem} Full Access has nothing to enforce, so the session continues without ${BRAND.productName}'s rules.\n`,
       );
     }
     return;

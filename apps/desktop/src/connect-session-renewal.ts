@@ -1,3 +1,4 @@
+import { BRAND } from "@bb/config/brand";
 const CONNECT_SESSION_RENEWAL_LEAD_MS = 5 * 60 * 1000;
 const CONNECT_SESSION_MIN_RENEWAL_DELAY_MS = 30 * 1000;
 
@@ -94,7 +95,7 @@ export function createConnectSessionRenewal(
       return;
     }
     args.log?.(
-      `could not renew the bb Connect session: ${result.detail} — retrying`,
+      `could not renew the ${BRAND.productName} Connect session: ${result.detail} — retrying`,
     );
     start({ expiresAt: now() + leadMs, remoteServerUrl });
   }

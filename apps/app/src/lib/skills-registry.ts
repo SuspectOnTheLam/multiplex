@@ -8,6 +8,7 @@ import type {
 } from "@bb/server-contract";
 import { RESOURCE_GRID_PAGE_SIZE } from "@bb/shared-ui/resource-pagination";
 import { sdk } from "@/lib/sdk";
+import { BRAND } from "@bb/config/brand";
 
 export type { RegistryRanking, RegistrySkill, RegistrySkillDetail };
 
@@ -88,7 +89,7 @@ export function buildRegistrySkillReferencePrompt(
   skill: RegistrySkill,
 ): string {
   return [
-    "Create a new, distinct bb skill using the skills.sh entry below as a reference.",
+    `Create a new, distinct ${BRAND.productName} skill using the skills.sh entry below as a reference.`,
     "",
     `Reference name: ${JSON.stringify(skill.name)}`,
     `Reference skill ID: ${JSON.stringify(skill.id)}`,

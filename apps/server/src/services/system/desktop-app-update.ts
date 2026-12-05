@@ -22,6 +22,7 @@ import {
 } from "./app-update.js";
 import type { AppUpdateSendHold } from "./app-update-send-hold.js";
 import type { DesktopUpdateChannel } from "./desktop-update-channel.js";
+import { BRAND } from "@bb/config/brand";
 
 const stateSchema = z
   .object({
@@ -76,7 +77,7 @@ export function createDesktopAppUpdateService(args: {
           finishedAt: new Date().toISOString(),
           message: updated
             ? null
-            : `bb started ${args.currentVersion} instead of ${state.pending.to.version}.`,
+            : `${BRAND.productName} started ${args.currentVersion} instead of ${state.pending.to.version}.`,
           outcome: updated ? ("updated" as const) : ("failed" as const),
           phase: updated ? null : ("startup" as const),
         },
@@ -136,7 +137,7 @@ export function createDesktopAppUpdateService(args: {
         info?.supported === true && (updaterUnavailable || version === null)
           ? {
               reason: "fetch-failed",
-              message: "Couldn't check for a newer bb release.",
+              message: `Couldn't check for a newer ${BRAND.productName} release.`,
             }
           : null,
       activity,
@@ -272,7 +273,7 @@ export function createDesktopAppUpdateService(args: {
           throw new ApiError(
             409,
             "app_update_unavailable",
-            "bb is already up to date.",
+            `${BRAND.productName} is already up to date.`,
           );
         if (runningThreads.kind === "wait") {
           if (runningThreads.shouldDefer(status.runningThreadCount)) {

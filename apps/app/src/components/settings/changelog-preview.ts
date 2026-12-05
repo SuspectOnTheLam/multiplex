@@ -5,6 +5,7 @@ import {
   type ChangelogEntry,
 } from "../../../../../changelog-parser";
 import { RELEASE_META } from "../../../../../changelog-metadata";
+import { BRAND } from "@bb/config/brand";
 
 export { RELEASE_META };
 export type {
@@ -12,10 +13,12 @@ export type {
   ChangelogEntry,
 } from "../../../../../changelog-parser";
 
-const LATEST_CHANGELOG_SOURCE_URL =
-  "https://raw.githubusercontent.com/get-bb/bb/main/CHANGELOG.md";
-const LATEST_RELEASE_META_SOURCE_URL =
-  "https://raw.githubusercontent.com/get-bb/bb/main/changelog-metadata.ts";
+const RAW_REPOSITORY_URL = BRAND.repositoryUrl.replace(
+  "https://github.com/",
+  "https://raw.githubusercontent.com/",
+);
+const LATEST_CHANGELOG_SOURCE_URL = `${RAW_REPOSITORY_URL}/HEAD/CHANGELOG.md`;
+const LATEST_RELEASE_META_SOURCE_URL = `${RAW_REPOSITORY_URL}/HEAD/changelog-metadata.ts`;
 const RELEASE_META_ENTRY_PATTERN =
   /"(\d+(?:\.\d+){1,3})":\s*\{\s*date:\s*"([^"\\]+)",\s*headline:\s*"([^"\\]+)",?\s*\}/g;
 

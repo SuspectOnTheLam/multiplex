@@ -115,13 +115,13 @@ async function waitForLogin(
 
 describe("base URL", () => {
   it("uses the worktree-local Cloud only in development", () => {
-    expect(resolveDefaultBaseUrl({})).toBe("https://getbb.app");
+    expect(resolveDefaultBaseUrl({})).toBe("https://api.multiplex.build");
     expect(
       resolveDefaultBaseUrl({
         NODE_ENV: "production",
         BB_DEV_CONNECT_BASE_URL: "http://bb.localhost:59329",
       }),
-    ).toBe("https://getbb.app");
+    ).toBe("https://api.multiplex.build");
     expect(
       resolveDefaultBaseUrl({
         NODE_ENV: "development",
@@ -153,7 +153,7 @@ describe("base URL", () => {
   });
 });
 
-describe("bb account sign-in", () => {
+describe("multiplex account sign-in", () => {
   it("starts signed out and answers fetch with a local 401", async () => {
     const host = await loadAccount();
     const initial = await status(host);
@@ -339,12 +339,38 @@ describe("bb account sign-in", () => {
       host.harness.callRpc("login.start", { baseUrl: stub.apexUrl }),
     ).rejects.toThrow("rate_limited");
     stub.route("POST", "/api/account/link/start", () => ({
-      status: 404,
-      body: { error: "not-found" },
+      status: 503,
+      body: { error: "down" },
     }));
     await expect(
       host.harness.callRpc("login.start", { baseUrl: stub.apexUrl }),
-    ).rejects.toThrow("unavailable");
+    ).rejects.toThrow(/^unavailable$/);
+  });
+
+  it("says accounts are not available yet when the service has no account routes", async () => {
+    const host = await loadAccount();
+    stub.route("POST", "/api/account/link/start", () => ({
+      status: 404,
+      body: { error: { code: "NOT_FOUND", message: "No such route." } },
+    }));
+    await expect(
+      host.harness.callRpc("login.start", { baseUrl: stub.apexUrl }),
+    ).rejects.toThrow(/^not_available$/);
+    expect(stub.requestsTo("/api/account/link/start")).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(stub.requestsTo("/api/account/link/start")).toHaveLength(1);
+    expect(stub.requestsTo("/api/account/link/poll")).toHaveLength(0);
+
+    stub.route("POST", "/api/connect/redeem", () => ({
+      status: 404,
+      body: { error: { code: "NOT_FOUND", message: "No such route." } },
+    }));
+    await expect(
+      host.harness.callRpc("redeemCode", {
+        code: "ABCD-EFGH",
+        baseUrl: stub.apexUrl,
+      }),
+    ).rejects.toThrow(/^not_available$/);
   });
 
   it("cancels a pending link", async () => {
@@ -894,7 +920,7 @@ describe("sign-out, profile refresh, and adoption", () => {
   });
 });
 
-describe("bb account CLI", () => {
+describe("Multiplex account CLI", () => {
   it("reports status, pairs with a code, and signs out", async () => {
     const host = await loadAccount();
     const signedOut = await host.harness.runCli(["status"]);
@@ -940,7 +966,7 @@ describe("bb account CLI", () => {
     ]);
     expect(text.stdout).toContain(login.verificationUrl);
     expect(text.stdout).toContain(login.userCode);
-    expect(text.stdout).toContain("bb account login --wait");
+    expect(text.stdout).toContain("multiplex account login --wait");
 
     const waiting = host.harness.runCli(["login", "--wait"]);
     await vi.waitFor(() =>
@@ -988,7 +1014,7 @@ describe("bb account CLI", () => {
   });
 });
 
-describe("who may use bb account", () => {
+describe("who may use Multiplex account", () => {
   it("lets any caller reach /api/ai/ and only connect reach /api/connect/", async () => {
     const host = await loadAccount();
     await signInWithCode(host);
@@ -1108,9 +1134,10 @@ describe("who may use bb account", () => {
 });
 
 describe("base URL overrides", () => {
-  it("allows only getbb.app and staging, plus bb.localhost in development", () => {
+  it("allows only api.multiplex.build and staging, plus bb.localhost in development", () => {
     for (const env of [{}, { NODE_ENV: "production" }, { NODE_ENV: "test" }]) {
-      expect(isAllowedBaseUrl("https://getbb.app", env)).toBe(true);
+      expect(isAllowedBaseUrl("https://api.multiplex.build", env)).toBe(true);
+      expect(isAllowedBaseUrl("https://getbb.app", env)).toBe(false);
       expect(isAllowedBaseUrl("https://vibecodethis.site", env)).toBe(true);
       expect(isAllowedBaseUrl("http://bb.localhost:59329", env)).toBe(false);
     }
@@ -1145,11 +1172,13 @@ describe("base URL overrides", () => {
     ]);
     expect(cli.exitCode).toBe(1);
     expect(cli.stderr).toContain(
-      "https://getbb.app or https://vibecodethis.site",
+      "https://api.multiplex.build or https://vibecodethis.site",
     );
     await expect(
       host.harness.callRpc("login.start", { baseUrl: "https://evil.test" }),
-    ).rejects.toThrow("https://getbb.app or https://vibecodethis.site");
+    ).rejects.toThrow(
+      "https://api.multiplex.build or https://vibecodethis.site",
+    );
     expect(stub.requests).toEqual([]);
   });
 });
@@ -1320,7 +1349,7 @@ describe("pairings without a profile, and replaced servers", () => {
       stub.apexUrl,
     ]);
     expect(cli.exitCode).toBe(1);
-    expect(cli.stderr).toContain("bb saved the new pairing");
+    expect(cli.stderr).toContain("Multiplex saved the new pairing");
 
     expect(await status(host)).toMatchObject({
       state: "profile-pending",

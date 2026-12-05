@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join, relative, resolve } from "node:path";
+import { BRAND } from "./brand.js";
 
 export type BbRuntimeMode = "dev" | "prod";
 
@@ -78,10 +79,10 @@ interface ResolvePortFromEnvArgs {
   name: string;
 }
 
-const BB_PROD_DATA_DIR_NAME = ".bb";
-const BB_DEV_DATA_ROOT_DIR = ".bb-dev";
-export const BB_PROD_SERVER_PORT = 38886;
-export const BB_PROD_HOST_DAEMON_PORT = 38887;
+const BB_PROD_DATA_DIR_NAME = BRAND.dataDirName;
+const BB_DEV_DATA_ROOT_DIR = BRAND.devDataRootDir;
+export const BB_PROD_SERVER_PORT: number = BRAND.ports.server;
+export const BB_PROD_HOST_DAEMON_PORT: number = BRAND.ports.hostDaemon;
 export const BB_LOOPBACK_HOST = "127.0.0.1";
 const BB_SQLITE_DATABASE_FILE_NAME = "bb.db";
 
@@ -141,6 +142,8 @@ function resolvePortOffset(repoRootPath: string): number {
 function reservePackagedAppPorts(port: number): number {
   if (port === BB_PROD_SERVER_PORT) return 59_000;
   if (port === BB_PROD_HOST_DAEMON_PORT) return 59_001;
+  if (port === BRAND.upstream.ports.server) return 59_002;
+  if (port === BRAND.upstream.ports.hostDaemon) return 59_003;
   return port;
 }
 

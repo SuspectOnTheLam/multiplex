@@ -1,0 +1,52 @@
+{
+  "Repo": [
+    {"id":"r1","name":"multiplex","path":"/Users/me/code/multiplex","defaultBranch":"main","remoteUrl":"git@github.com:me/multiplex.git","settings":{"setupScript":"bun install","runScript":"","archiveScript":"","filesToCopy":[],"allowedDirs":[],"branchPrefix":"me/","deleteBranchOnArchive":true,"branchPrefixType":"custom","archiveOnMerge":null,"pushAutoSetupRemote":true,"envFiles":[".env.local"],"previewUrls":[{"name":"App","url":"http://localhost:$MULTIPLEX_PORT"}],"previewPlainLocalhost":false,"actions":[{"id":"0193a1b2-0000-7000-8000-0000000000a1","name":"Dev server","command":"bun dev","icon":"play.fill","isDefault":true,"hidden":false},{"id":"a2","name":"Tests","command":"bun test","icon":"checkmark.circle","cwd":"packages/core","isDefault":false,"hidden":true}],"runMode":"nonconcurrent","spotlight":false,"prompts":{"general":"Prefer small commits.","renameBranch":"Use kebab-case."},"importedFrom":"multiplex.json@4b825dc"},"createdAt":1764700000000,"updatedAt":1764700000500,"displayName":"Multiplex","hidden":false,"sortOrder":2,"remote":"upstream","icon":{"kind":"image","source":"favicon","updatedAt":1764700000600}},
+    {"id":"r2","name":"site","path":"/tmp/site","defaultBranch":"trunk","settings":{"setupScript":"","runScript":"","archiveScript":"","filesToCopy":[],"allowedDirs":[],"branchPrefix":"","deleteBranchOnArchive":false,"branchPrefixType":"githubUsername","archiveOnMerge":true,"pushAutoSetupRemote":false,"envFiles":[],"previewUrls":[],"previewPlainLocalhost":true,"actions":[],"runMode":"concurrent","spotlight":true,"prompts":{}},"createdAt":1,"updatedAt":2,"hidden":true,"remote":"origin","icon":{"kind":"symbol","symbol":"globe","color":"#3366FF","updatedAt":3}}
+  ],
+  "RepoSettingsPatch": [
+    {"branchPrefixType":"none","archiveOnMerge":null,"pushAutoSetupRemote":true,"envFiles":["a.env"],"previewUrls":[],"previewPlainLocalhost":false,"actions":[],"runMode":"concurrent","spotlight":false,"prompts":{"codeReview":"Be strict."}},
+    {"archiveOnMerge":false}
+  ],
+  "Workspace": [
+    {"id":"w1","repoId":"r1","number":3,"dirName":"lisbon","title":"Fix the login bug","branch":"fix-login-bug","targetBranch":"main","baseCommit":"4b825dc642cb6eb9a060e54bf8d69288fbee4904","path":"/w/multiplex/lisbon","state":"ready","portBase":57210,"activeSessionId":"s1","createdAt":1764700000000,"updatedAt":1764700000900,"revision":42,"shortId":12,"status":"inReview","sectionId":"sec1","sortOrder":1,"unread":true,"openSessionIds":["s1","s2"],"source":{"kind":"pr","number":12,"url":"https://github.com/me/multiplex/pull/12","headRef":"feature-x","baseRef":"main","fork":true},"intro":{"branchedFrom":"PR #12","createdBranch":true,"copiedFiles":3,"fetch":"ok"},"setup":{"state":"succeeded","runId":"run1","ptyId":"p1","startedAt":1764700000100,"endedAt":1764700000300,"exitCode":0,"logPath":".multiplex/tmp/setup-1764700000100.log"},"run":{"actionId":"a1","state":"running","ptyId":"p2","startedAt":1764700000400,"urls":["http://localhost:57210/"],"ports":[57210]},"spotlight":{"state":"on","lastSyncAt":1764700000800},"linkedPr":{"number":12,"url":"https://github.com/me/multiplex/pull/12","provenance":"branch"},"branchNamed":true,"archivedAt":1764700000950},
+    {"id":"w2","repoId":"r1","number":4,"dirName":"oslo","title":"oslo","branch":"me/oslo-a1b2c","targetBranch":"main","baseCommit":"c","path":"/w/multiplex/oslo","state":"initializing","portBase":57220,"createdAt":1,"updatedAt":1,"revision":43,"shortId":13,"unread":false,"openSessionIds":[],"source":{"kind":"new"},"setup":{"state":"none"},"branchNamed":false},
+    {"id":"w3","repoId":"r1","number":5,"dirName":"kyoto","title":"t","branch":"b","targetBranch":"main","baseCommit":"c","path":"/p","state":"ready","portBase":57230,"createdAt":1,"updatedAt":1,"revision":44,"shortId":14,"unread":false,"openSessionIds":[],"source":{"kind":"issue","provider":"linear","key":"ENG-42","title":"Crash on save","url":"https://linear.app/x/issue/ENG-42"},"branchNamed":true},
+    {"id":"w4","repoId":"r1","number":6,"dirName":"lima","title":"t","branch":"b","targetBranch":"main","baseCommit":"c","path":"/p","state":"ready","portBase":57240,"createdAt":1,"updatedAt":1,"revision":45,"shortId":15,"unread":false,"openSessionIds":[],"source":{"kind":"checkpoint","workspaceId":"w1","sessionId":"s1","turnId":"t3"},"branchNamed":true},
+    {"id":"w5","repoId":"r1","number":7,"dirName":"rome","title":"t","branch":"feature","targetBranch":"main","baseCommit":"c","path":"/p","state":"ready","portBase":57250,"createdAt":1,"updatedAt":1,"revision":46,"shortId":16,"unread":false,"openSessionIds":[],"source":{"kind":"remoteBranch","branch":"feature"},"branchNamed":true},
+    {"id":"w6","repoId":"r1","number":8,"dirName":"pune","title":"t","branch":"feature","targetBranch":"main","baseCommit":"c","path":"/p","state":"ready","portBase":57260,"createdAt":1,"updatedAt":1,"revision":47,"shortId":17,"unread":false,"openSessionIds":[],"source":{"kind":"branch","branch":"feature"},"branchNamed":true}
+  ],
+  "Session": [
+    {"id":"s1","workspaceId":"w1","title":"Fix login","status":"idle","permissionMode":"auto","model":"claude-opus-4-5","effort":"high","sdkSessionId":"sdk-1","costUsd":0.42,"contextTokens":1000,"contextWindow":200000,"queuedCount":1,"createdAt":1,"updatedAt":2,"agent":"claude","titleSource":"generated","unread":true,"forkedFrom":{"sessionId":"s0","turnId":"t2"},"fastMode":true,"compacting":false,"waitingFor":"usage","usageResetsAt":1764710000000,"autoResume":true,"backgroundTasks":2,"queuePaused":true,"linkedWorkspaceIds":["w2"],"linkedDirectories":["/Users/me/docs"]},
+    {"id":"s2","workspaceId":"w1","title":"Untitled","status":"working","permissionMode":"default","costUsd":0,"queuedCount":0,"createdAt":1,"updatedAt":2,"agent":"claude","titleSource":"user","unread":false,"closedAt":5,"waitingFor":"backgroundTasks","backgroundTasks":0,"queuePaused":false,"linkedWorkspaceIds":[],"linkedDirectories":[]}
+  ],
+  "Settings": [
+    {"workspacesRoot":"/Users/me/multiplex/workspaces","defaultPermissionMode":"default","defaultModel":"claude-opus-4-5","followUpBehavior":"steer","notifyOnFinish":true,"remoteControlEnabled":false,"notifyOnNeedsInput":true,"notifyOnError":true,"notificationSound":"default","messageSendKey":"cmdEnter","autoConvertLongText":false,"autoResumeAfterUsageLimit":true,"caffeinate":true,"expandToolCalls":true,"showArtifactsTab":false,"artifactsEnabled":false,"defaultFastMode":true,"loadouts":[{"id":"l1","model":"claude-opus-4-5","effort":"high","fastMode":true},{"id":"l2","model":"claude-haiku-4-5"}],"hiddenModelIds":["claude-3-haiku"],"reviewModel":"claude-opus-4-5","outputStyle":"Explanatory","prompts":{"general":"Be brief.","createPr":"Use the template.","fixErrors":"Fix only what fails.","resolveConflicts":"Keep both."},"defaultBranchPrefixType":"custom","defaultBranchPrefix":"me/","autoRenameBranches":false,"renameWorkspaceOnBranchName":false,"archiveOnMerge":true,"treatOptionalChecksAsBlocking":true,"automergeButton":true,"includeWorkspaceLinkInPr":true,"allowAgentsEditWorkspaces":true,"enterprisePrivacy":true,"claudeExecutablePath":"/usr/local/bin/claude","chromeMode":true,"githubAuth":"token","terminalScrollbackBytes":8388608,"terminalPresets":[{"name":"Claude","command":"claude"}],"bigTerminalPreset":"Claude","experimental":["bigTerminal","voice"],"activeOrgId":"o1","remoteKeepAwake":true,"allowAgentsUsePreviews":false,"codexSandbox":"workspaceWrite","presenceSharing":true,"teamNotifications":{"pokes":true,"mentions":true,"watched":true,"comments":true}},
+    {"workspacesRoot":"/w","defaultPermissionMode":"plan","defaultModel":"m","followUpBehavior":"queue","notifyOnFinish":false,"remoteControlEnabled":false,"notifyOnNeedsInput":true,"notifyOnError":true,"notificationSound":"none","messageSendKey":"enter","autoConvertLongText":true,"autoResumeAfterUsageLimit":false,"caffeinate":false,"expandToolCalls":false,"showArtifactsTab":true,"artifactsEnabled":true,"defaultFastMode":false,"loadouts":[],"hiddenModelIds":[],"prompts":{},"defaultBranchPrefixType":"none","defaultBranchPrefix":"","autoRenameBranches":true,"renameWorkspaceOnBranchName":true,"archiveOnMerge":false,"treatOptionalChecksAsBlocking":false,"automergeButton":false,"includeWorkspaceLinkInPr":false,"allowAgentsEditWorkspaces":false,"enterprisePrivacy":false,"chromeMode":false,"githubAuth":"gh","terminalScrollbackBytes":4194304,"terminalPresets":[],"bigTerminalPreset":"none","experimental":[],"remoteKeepAwake":false,"allowAgentsUsePreviews":false,"codexSandbox":"workspaceWrite","presenceSharing":true,"teamNotifications":{"pokes":true,"mentions":true,"watched":true,"comments":true}}
+  ],
+  "SettingsPatch": [
+    {"messageSendKey":"cmdEnter","loadouts":[{"id":"l1","model":"m"}],"reviewModel":null,"outputStyle":"Learning","claudeExecutablePath":null,"activeOrgId":null,"experimental":["autoPermissionMode"],"defaultPermissionMode":"auto"},
+    {"terminalScrollbackBytes":1048576,"prompts":{"general":"x"},"githubAuth":"gh"}
+  ],
+  "Section": [
+    {"id":"sec1","name":"Launch","sortOrder":0,"createdAt":1,"updatedAt":2}
+  ],
+  "Job": [
+    {"id":"j1","kind":"clone","title":"Cloning me/multiplex","state":"running","progress":{"message":"Receiving objects","fraction":0.42},"startedAt":1764700000000},
+    {"id":"j2","kind":"clone","title":"Cloning x","state":"failed","error":{"reason":"GIT_FAILED","kind":"auth","message":"Authentication failed"},"startedAt":1,"endedAt":2},
+    {"id":"j3","kind":"diskCleanup","title":"Cleaning up","state":"succeeded","result":{"freedBytes":1024},"startedAt":1,"endedAt":3},
+    {"id":"j4","kind":"rootMove","title":"Moving","state":"cancelled","progress":{"message":"Stopped"},"startedAt":1,"endedAt":2}
+  ],
+  "Toast": [
+    {"id":"t1","level":"warning","title":"Couldn't fetch remote updates. Creating the workspace from the latest local revision.","workspaceId":"w1"},
+    {"id":"t2","level":"error","title":"Archive script failed","body":"exit code 1","workspaceId":"w1","action":{"label":"View logs","url":"multiplex://workspace/w1/setup-log?which=archive"}},
+    {"id":"t3","level":"success","title":"PR merged and workspace archived"},
+    {"id":"t4","level":"info","title":"Stopped Dev server in lisbon"}
+  ],
+  "TokenUsage": [
+    {"input":100,"output":20,"cacheRead":3000,"cacheWrite":40}
+  ],
+  "Prompts": [
+    {},
+    {"general":"a","codeReview":"b","createPr":"c","fixErrors":"d","resolveConflicts":"e","renameBranch":"f"}
+  ]
+}

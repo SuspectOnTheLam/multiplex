@@ -62,6 +62,7 @@ import {
 } from "@/hooks/queries/skills-queries";
 import { CreateWithTemplatesButton } from "@/components/create-via-prompt-examples";
 import { useLocalOpenTargets } from "@/hooks/useLocalOpenTargets";
+import { BRAND } from "@bb/config/brand";
 
 const EMPTY_SKILLS: readonly SkillSummary[] = [];
 
@@ -582,7 +583,7 @@ export function SkillsLibrary() {
               action={
                 <CreateWithTemplatesButton
                   kind="skill"
-                  label="New bb skill"
+                  label={`New ${BRAND.productName} skill`}
                   onCreate={handleCreateSkill}
                 />
               }

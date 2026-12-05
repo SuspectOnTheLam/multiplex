@@ -2,9 +2,9 @@ import { readServerConnectHoldFile } from "@bb/server-archive";
 import type { ServerLogger } from "../../types.js";
 import type { PluginLoadHold } from "../plugins/plugin-runtime.js";
 import { BB_ACCOUNT_PLUGIN_SOURCE, CONNECT_PLUGIN_SOURCE } from "./mode.js";
+import { BRAND } from "@bb/config/brand";
 
-export const CONNECT_HOLD_DETAIL =
-  "Off after bb server import so this server can't take the original server's tunnel or use its bb account. Stop the original server, run bb server allow-connect, then restart bb.";
+export const CONNECT_HOLD_DETAIL = `Off after ${BRAND.cliName} server import so this server can't take the original server's tunnel or use its ${BRAND.productName} account. Stop the original server, run ${BRAND.cliName} server allow-connect, then restart ${BRAND.productName}.`;
 
 export const CONNECT_HOLD_SOURCES = [
   CONNECT_PLUGIN_SOURCE,
@@ -26,7 +26,7 @@ export function createConnectHold(args: CreateConnectHoldArgs): PluginLoadHold {
       } catch (error) {
         args.logger.warn(
           { err: error },
-          "Could not read server-connect-hold.json, so bb connect and bb account stay off",
+          `Could not read server-connect-hold.json, so ${BRAND.productName} connect and ${BRAND.productName} account stay off`,
         );
         return true;
       }

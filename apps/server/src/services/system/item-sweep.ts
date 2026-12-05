@@ -10,6 +10,7 @@ import {
   SWEEP_ITEM_RETRY_DELAYS_MS,
   nextSlowPersistedRetryAt,
 } from "../lib/persisted-retry.js";
+import { BRAND } from "@bb/config/brand";
 
 const FORGET_UNLISTED_FAILURE_AFTER_MS = 60 * 60_000;
 const ITEM_DETACH_AFTER_MS = 60_000;
@@ -93,7 +94,7 @@ function recordSweepFailure(
   if (attempts === SWEEP_ITEM_RETRY_DELAYS_MS.length + 1) {
     deps.logger.error(
       log,
-      "Sweep item needs recovery; retrying hourly until it succeeds or bb server sweeps retry",
+      `Sweep item needs recovery; retrying hourly until it succeeds or ${BRAND.cliName} server sweeps retry`,
     );
   } else if (persistedRetryExhausted(SWEEP_ITEM_RETRY_DELAYS_MS, attempts)) {
     deps.logger.warn(log, "Sweep item still needs recovery; retrying hourly");

@@ -1,3 +1,4 @@
+import { BRAND } from "@bb/config/brand";
 import {
   findForeignManagedEnvironmentAtHostPath,
   findProjectEnvironmentByHostPath,
@@ -15,11 +16,9 @@ interface SuppliedWorkspacePathCheckArgs extends ForeignProjectPathCheckArgs {
   dataDir: string | null;
 }
 
-const FOREIGN_PROJECT_REFUSAL =
-  "Workspace path is a bb-managed workspace owned by another project";
+const FOREIGN_PROJECT_REFUSAL = `Workspace path is a ${BRAND.productName}-managed workspace owned by another project`;
 
-const UNRECORDED_MANAGED_REFUSAL =
-  "Workspace path is inside bb-managed storage but is not a workspace of this project";
+const UNRECORDED_MANAGED_REFUSAL = `Workspace path is inside ${BRAND.productName}-managed storage but is not a workspace of this project`;
 
 export function foreignProjectOwnedPathRefusal(
   db: DbConnection,

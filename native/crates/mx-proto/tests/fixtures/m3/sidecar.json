@@ -1,0 +1,9 @@
+[
+  {"method":"session.start","params":{"sessionId":"s1","cwd":"/w","permissionMode":"auto","additionalDirectories":[],"allowedWriteRoots":["/w"],"systemPromptAppend":"","env":{"MULTIPLEX_SESSION_ID":"s1"},"mcpServers":{"linear":{"type":"http","url":"https://mcp.linear.app/mcp","headers":{"Authorization":"Bearer x"}},"docs":{"type":"sse","url":"https://example.com/sse"}},"multiplexTools":[{"name":"GetWorkspaceDiff","description":"Read the workspace diff","inputSchema":{"type":"object","properties":{"scope":{"type":"string"}}}}],"plugins":[{"type":"local","path":"/Applications/Multiplex.app/Contents/Resources/MultiplexPlugin"}],"fastMode":true,"outputStyle":"Explanatory","chrome":false},"result":{}},
+  {"method":"session.setFastMode","params":{"sessionId":"s1","fastMode":true},"result":{"applied":false}},
+  {"method":"session.mcpStatus","params":{"sessionId":"s1"},"result":{"servers":[{"name":"multiplex","status":"connected","toolCount":7,"scope":"multiplex"},{"name":"linear","status":"needsAuth","toolCount":0,"scope":"managed","error":"401"}]}},
+  {"method":"session.mcpReconnect","params":{"sessionId":"s1","name":"linear"},"result":{}},
+  {"method":"session.stopTask","params":{"sessionId":"s1","taskId":"bt1"},"result":{"stopped":true}},
+  {"method":"tool.call","params":{"sessionId":"s1","tool":"GetWorkspaceDiff","input":{"scope":"branch"},"toolUseId":"toolu_1"},"result":{"content":[{"type":"text","text":"diff --git a/x b/x"}]}},
+  {"method":"tool.call","params":{"sessionId":"s1","tool":"Nope","input":{}},"result":{"content":[{"type":"text","text":"unknown tool"}],"isError":true}}
+]

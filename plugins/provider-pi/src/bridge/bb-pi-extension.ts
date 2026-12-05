@@ -21,7 +21,7 @@ function openBridgeChannel() {
   delete process.env[BRIDGE_CHANNEL_ENV];
   delete process.env[BRIDGE_CHANNEL_TOKEN_ENV];
   if (!address || !token) {
-    return Promise.reject(new Error("bb did not provide its Pi bridge channel"));
+    return Promise.reject(new Error("Multiplex did not provide its Pi bridge channel"));
   }
   return new Promise((resolve, reject) => {
     const socket = connect(address);

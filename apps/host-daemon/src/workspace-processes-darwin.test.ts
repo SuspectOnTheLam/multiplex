@@ -3,6 +3,7 @@ import { constants } from "node:fs";
 import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import * as native from "@multiplex/native";
 import { afterEach, expect, it, vi } from "vitest";
 import { inspectWorkspaceProcesses } from "./workspace-processes.js";
 
@@ -16,6 +17,7 @@ const directories: string[] = [];
 
 afterEach(async () => {
   vi.mocked(execFile).mockRestore();
+  vi.mocked(native.loadNativeModule).mockRestore?.();
   for (const child of children.splice(0)) child.kill("SIGKILL");
   await Promise.all(
     directories
@@ -46,6 +48,7 @@ async function start(
 }
 
 function fakeTools(outputs: Record<string, string[]>): void {
+  vi.spyOn(native, "loadNativeModule").mockReturnValue(null);
   vi.mocked(execFile).mockImplementation(((
     command: string,
     _args: string[],

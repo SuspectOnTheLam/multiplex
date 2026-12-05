@@ -69,7 +69,7 @@ function servedView(status: TailscaleStatus): View {
   if (status.https.result === "other-server") {
     return {
       tone: "bad",
-      title: "Reaches a different bb server",
+      title: "Reaches a different Multiplex server",
       body: status.https.error,
       primary: remove,
     };
@@ -104,7 +104,7 @@ function viewOf(status: TailscaleStatus): View {
       return {
         tone: "muted",
         title: "Install Tailscale",
-        body: "Install Tailscale on the machine running this bb server, then sign in.",
+        body: "Install Tailscale on the machine running this Multiplex server, then sign in.",
         primary: adminLink(status, "Download Tailscale"),
       };
     case "not-running":
@@ -118,7 +118,7 @@ function viewOf(status: TailscaleStatus): View {
       return {
         tone: "muted",
         title: "Sign in to Tailscale",
-        body: "Sign in to Tailscale on the machine running this bb server.",
+        body: "Sign in to Tailscale on the machine running this Multiplex server.",
         primary: null,
       };
     case "needs-approval":
@@ -139,7 +139,7 @@ function viewOf(status: TailscaleStatus): View {
       return {
         tone: "warn",
         title: "Turn on HTTPS certificates",
-        body: "Tailscale needs HTTPS certificates to serve bb at an https:// address. They're in the same DNS settings.",
+        body: "Tailscale needs HTTPS certificates to serve Multiplex at an https:// address. They're in the same DNS settings.",
         primary: adminLink(status, "Open DNS settings"),
       };
     case "not-served":
@@ -148,8 +148,8 @@ function viewOf(status: TailscaleStatus): View {
         title: "Not set up",
         body:
           status.dnsName === null
-            ? "Gives bb a private HTTPS address on your tailnet."
-            : `Gives bb a private HTTPS address at ${status.dnsName}. Only devices on your tailnet can open it.`,
+            ? "Gives Multiplex a private HTTPS address on your tailnet."
+            : `Gives Multiplex a private HTTPS address at ${status.dnsName}. Only devices on your tailnet can open it.`,
         primary: { kind: "setup" },
       };
     case "conflict":
@@ -240,7 +240,7 @@ function useTailscaleStatus() {
       const id = toast.loading(
         method === "setup"
           ? "Setting up Tailscale Serve…"
-          : "Removing bb's Tailscale Serve mapping…",
+          : "Removing Multiplex's Tailscale Serve mapping…",
       );
       rpc.call(method).then(
         (result) => {
@@ -250,7 +250,7 @@ function useTailscaleStatus() {
           if (probe !== null && probe.result !== "ok") {
             toast.warning(
               probe.result === "other-server"
-                ? "Tailscale Serve is set up, but the address reaches a different bb server"
+                ? "Tailscale Serve is set up, but the address reaches a different Multiplex server"
                 : "Tailscale Serve is set up, but the address isn't answering yet",
               { id, description: probe.error ?? undefined },
             );
@@ -258,7 +258,7 @@ function useTailscaleStatus() {
           }
           toast.success(
             method === "setup"
-              ? "bb is reachable on your tailnet"
+              ? "Multiplex is reachable on your tailnet"
               : "Tailscale Serve mapping removed",
             {
               id,
@@ -405,8 +405,8 @@ function TailscaleSettingsSection() {
         {serve !== null ? (
           <p className="text-xs text-subtle-foreground">
             {serve.owner === "adopted"
-              ? "Set up outside bb, so bb won't remove it"
-              : "Set up by bb"}{" "}
+              ? "Set up outside Multiplex, so Multiplex won't remove it"
+              : "Set up by Multiplex"}{" "}
             · forwards to {status.target}
           </p>
         ) : null}
@@ -418,8 +418,8 @@ function TailscaleSettingsSection() {
       </div>
       {serve?.owner === "bb" ? (
         <p className="text-xs text-subtle-foreground">
-          Stays on if bb stops or this plugin is turned off. Remove turns it
-          off.
+          Stays on if Multiplex stops or this plugin is turned off. Remove turns
+          it off.
         </p>
       ) : null}
     </div>

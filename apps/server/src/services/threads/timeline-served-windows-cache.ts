@@ -2,7 +2,7 @@ import type { ThreadTimelineResponse } from "@bb/server-contract";
 import { timelineWindowJsonLength } from "./timeline-window-tag.js";
 
 const DEFAULT_MAX_THREADS = 16;
-const DEFAULT_MAX_BYTES = 32 * 1024 * 1024;
+const DEFAULT_MAX_BYTES = 16 * 1024 * 1024;
 const READ_HOLD_MS = 30_000;
 
 interface ServedTimelineWindow {

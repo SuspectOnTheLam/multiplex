@@ -1690,7 +1690,7 @@ it("finds worktrees created outside BB, removes only safe ones in bulk, and forc
         paths: [managed],
         force: true,
       }),
-    ).rejects.toThrow("Not a worktree created outside BB");
+    ).rejects.toThrow("Not a worktree created outside Multiplex");
     await expect(
       host.harness.callRpc("startRemoveExternalWorktree", {
         hostId: "host_test",
@@ -2132,7 +2132,7 @@ it.skipIf(process.platform === "win32")(
           names: ["self", "spare"],
           stopRunning: true,
         }),
-      ).rejects.toThrow("this BB is running from");
+      ).rejects.toThrow("this Multiplex server is running from");
       await expect(
         host.harness.callRpc("removeDevInstances", {
           hostId: "host_test",
@@ -3381,12 +3381,12 @@ it("recovers interrupted checkouts without uncommitted changes and explains the 
         {
           environmentId: "env_old_daemon",
           message:
-            "Kept because this machine’s BB can’t check for running programs yet; update BB on this machine",
+            "Kept because this machine’s Multiplex can’t check for running programs yet; update Multiplex on this machine",
         },
         {
           environmentId: "env_raced",
           message:
-            "Cleanup was interrupted. BB removes it once nothing is running in it and it has no uncommitted changes",
+            "Cleanup was interrupted. Multiplex removes it once nothing is running in it and it has no uncommitted changes",
         },
       ],
     });

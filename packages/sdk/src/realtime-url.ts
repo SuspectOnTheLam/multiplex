@@ -1,3 +1,4 @@
+import { BRAND } from "@bb/config/brand";
 import type { BbSdkTransport } from "./transport.js";
 
 export interface ResolveRealtimeUrlArgs {
@@ -72,6 +73,6 @@ export function resolveRealtimeUrl(args: ResolveRealtimeUrlArgs): string {
   }
 
   throw new Error(
-    "BB SDK realtime requires an absolute baseUrl or realtimeUrl in this runtime.",
+    `${BRAND.productName} SDK realtime requires an absolute baseUrl or realtimeUrl in this runtime.`,
   );
 }

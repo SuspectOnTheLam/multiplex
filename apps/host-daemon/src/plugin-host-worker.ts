@@ -605,6 +605,17 @@ async function handleCall(
 process.once("disconnect", () => void dispose());
 if (!process.connected) void dispose();
 
+Reflect.set(
+  globalThis,
+  Symbol.for("multiplex.processCwdLister"),
+  async (directories: readonly string[]) => {
+    const { loadNativeModule } = await import("@multiplex/native");
+    const native = loadNativeModule("cwd");
+    if (native === null) throw new Error("Native cwd listing is unavailable");
+    return native.cwdProcessesUnder(directories);
+  },
+);
+
 try {
   const imported = await import(pathToFileURL(artifactPath).href);
   if (disposing) process.exit(0);

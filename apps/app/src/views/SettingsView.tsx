@@ -108,9 +108,10 @@ import { getWorkspaceOpenTargetFallbackLabel } from "@/components/workspace-open
 import type { LocalHostDaemonAccessState } from "@/lib/local-host-daemon-access";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { BRAND } from "@bb/config/brand";
+import { ImportBbSettingsSection } from "@/components/import-bb/ImportBbOffer";
 
-const LOCAL_EDITOR_INTEGRATION_DOCS_URL =
-  "https://github.com/get-bb/bb/blob/main/docs/multiple-devices.md#open-bb-from-another-browser";
+const LOCAL_EDITOR_INTEGRATION_DOCS_URL = `${BRAND.repositoryUrl}/blob/HEAD/docs/multiple-devices.md#open-bb-from-another-browser`;
 
 interface ThemePreferenceOption {
   label: string;
@@ -268,10 +269,8 @@ const SETTINGS_DROPDOWN_TRIGGER_CLASS =
 const SETTINGS_DROPDOWN_CONTENT_CLASS =
   "min-w-[var(--radix-dropdown-menu-trigger-width)]";
 
-const CREATE_CUSTOM_PALETTE_PROMPT =
-  "Create a custom bb palette. First run `bb theme dir` to find the custom theme directory. Ask me for the palette name and visual direction, then create `<theme-dir>/<name>/theme.css` with light and dark theme variables compatible with bb's theme tokens.";
-const PALETTE_SETTING_DESCRIPTION =
-  "Palettes change bb's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.";
+const CREATE_CUSTOM_PALETTE_PROMPT = `Create a custom ${BRAND.productName} palette. First run \`${BRAND.cliName} theme dir\` to find the custom theme directory. Ask me for the palette name and visual direction, then create \`<theme-dir>/<name>/theme.css\` with light and dark theme variables compatible with ${BRAND.productName}'s theme tokens.`;
+const PALETTE_SETTING_DESCRIPTION = `Palettes change ${BRAND.productName}'s colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.`;
 
 interface PaletteMenuItemProps {
   active: boolean;
@@ -499,7 +498,7 @@ async function requestLocalOpenTargetAccess(
   } catch (error) {
     showMutationErrorToast({
       error,
-      fallbackMessage: "Failed to connect to bb on this device",
+      fallbackMessage: `Failed to connect to ${BRAND.productName} on this device`,
     });
   } finally {
     setPending(false);
@@ -529,10 +528,10 @@ export function LocalOpenTargetSettingsSection({
     const accessDenied = accessState === "denied";
     const accessAvailable = accessState === "available";
     const descriptionText = accessDenied
-      ? "Your browser blocked access to bb on this device. Allow local network access for this site in browser settings, then reload bb."
+      ? `Your browser blocked access to ${BRAND.productName} on this device. Allow local network access for this site in browser settings, then reload ${BRAND.productName}.`
       : accessAvailable
-        ? "bb couldn’t connect to its local editor helper. Make sure the bb desktop app or CLI is running on this device, then retry. If it is already running, a remote browser origin may need to be configured."
-        : "Connect this browser to bb on this device so it can discover installed editors. bb only contacts the local helper after you choose Enable; your browser may ask for local network access.";
+        ? `${BRAND.productName} couldn’t connect to its local editor helper. Make sure the ${BRAND.productName} desktop app or CLI is running on this device, then retry. If it is already running, a remote browser origin may need to be configured.`
+        : `Connect this browser to ${BRAND.productName} on this device so it can discover installed editors. ${BRAND.productName} only contacts the local helper after you choose Enable; your browser may ask for local network access.`;
     const buttonLabel = accessRequestPending
       ? accessAvailable
         ? "Retrying…"
@@ -662,7 +661,7 @@ function ManagedBranchPrefixSetting({
       label={MANAGED_BRANCH_PREFIX_SETTING_LABEL}
       description={
         valid ? (
-          `bb puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
+          `${BRAND.productName} puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
         ) : (
           <span className="text-destructive" role="alert">
             This prefix cannot start a valid git branch name.
@@ -972,7 +971,7 @@ export function GeneralSettingsSection({
           {desktopQuitConfirmationAvailable ? (
             <SettingsWithControl
               label="Ask before quitting"
-              description="Ask first when quitting the desktop app would stop agents working on this computer's bb server. Shown only while this window uses that server."
+              description={`Ask first when quitting the desktop app would stop agents working on this computer's ${BRAND.productName} server. Shown only while this window uses that server.`}
             >
               <Switch
                 checked={confirmDesktopQuit}
@@ -1052,7 +1051,7 @@ export function GeneralSettingsSection({
           {desktopBrowserAvailable ? (
             <SettingsWithControl
               label={IN_APP_BROWSER_LINK_SETTING_LABEL}
-              description="Open web links inside bb."
+              description={`Open web links inside ${BRAND.productName}.`}
             >
               <Switch
                 checked={openLinksInAppBrowser}
@@ -1133,7 +1132,7 @@ export function PrivacySettingsSection({
 
         <SettingsWithControl
           label="Share anonymous usage data"
-          description="Send anonymous usage data, such as app starts, setup progress and feature use, to help improve bb. Turning this off takes effect immediately for this server."
+          description={`Send anonymous usage data, such as app starts, setup progress and feature use, to help improve ${BRAND.productName}. Turning this off takes effect immediately for this server.`}
         >
           <Switch
             checked={telemetryEnabled}
@@ -1180,13 +1179,11 @@ const EXPERIMENT_DEFINITIONS: Record<
   },
   serverRoutes: {
     label: "Multiple server routes and device sign-in",
-    description:
-      "Machines learn every route in Settings → Machines (such as bb connect, Tailscale, the local network or your own address) and connect over the highest one in your order that answers. Adds Settings → Devices, where you sign in other browsers, phones and computers and can require sign-in, which the Local network route needs. Turning this off also turns off Require sign-in.",
+    description: `Machines learn every route in Settings → Machines (such as ${BRAND.productName} connect, Tailscale, the local network or your own address) and connect over the highest one in your order that answers. Adds Settings → Devices, where you sign in other browsers, phones and computers and can require sign-in, which the Local network route needs. Turning this off also turns off Require sign-in.`,
   },
   inlineVisEmbedAssets: {
     label: "Show images in remote inline visualizations",
-    description:
-      "Inline visualizations of HTML files carry the images, stylesheets, scripts and media they reference, so those load when you use bb through bb connect. A page with many or large files takes longer to appear.",
+    description: `Inline visualizations of HTML files carry the images, stylesheets, scripts and media they reference, so those load when you use ${BRAND.productName} through ${BRAND.productName} connect. A page with many or large files takes longer to appear.`,
   },
   replyToThreads: {
     label: "Reply to several threads",
@@ -1195,8 +1192,7 @@ const EXPERIMENT_DEFINITIONS: Record<
   },
   serverMove: {
     label: "Server move",
-    description:
-      "Move the bb server to another machine from Settings → Machines, and export or import server data with bb server.",
+    description: `Move the ${BRAND.productName} server to another machine from Settings → Machines, and export or import server data with ${BRAND.cliName} server.`,
   },
 };
 export function visibleExperimentKeys(
@@ -1535,6 +1531,7 @@ export function SettingsView() {
         />
         <CliCommandSettingsSection />
         <CliSkillsSettingsSection />
+        <ImportBbSettingsSection />
         <VoiceInputSettingsSection />
         <PrivacySettingsSection
           telemetryEnabled={generalSettings.telemetryEnabled}

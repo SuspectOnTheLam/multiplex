@@ -146,6 +146,7 @@ import {
   readPluginSettingsValues,
   writePluginSettingsUpdate,
 } from "./plugin-settings.js";
+import { BRAND } from "@bb/config/brand";
 
 export type {
   BbPluginApi,
@@ -1310,7 +1311,7 @@ export function createPluginApi(options: {
       const provider =
         validatePluginEnvironmentProviderDeclaration(declaration);
       if (provider.apiVersion === 1) {
-        const problem = `environment provider "${provider.id}" uses the version-1 provider API, which bb still runs but will remove. Declare apiVersion: 2 and use locate(), branchName() and setup()`;
+        const problem = `environment provider "${provider.id}" uses the version-1 provider API, which ${BRAND.productName} still runs but will remove. Declare apiVersion: 2 and use locate(), branchName() and setup()`;
         if (activated) reportRegistrationProblem(problem);
         else pendingRegistrationProblems.push(problem);
       }

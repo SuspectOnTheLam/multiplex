@@ -1,0 +1,46 @@
+{
+  "WorkspaceMember": [
+    {"repoId":"r1","path":"/w/shop/lisbon/api","dir":"api","branch":"me/lisbon","baseBranch":"main","state":"ready","prUrl":"https://github.com/me/api/pull/12","pr":{"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000},"stats":{"files":3,"additions":20,"deletions":4}},
+    {"repoId":"r2","path":"/w/shop/lisbon/web","dir":"web","branch":"me/lisbon","baseBranch":"develop","targetBranch":"develop","state":"failed","error":"git worktree add failed"},
+    {"repoId":"r3","path":"/w/shop/lisbon/web-2","dir":"web-2","branch":"me/lisbon","baseBranch":"main","state":"creating"}
+  ],
+  "IntroMember": [
+    {"repoId":"r1","dir":"api","branchedFrom":"origin/main","copiedFiles":2}
+  ],
+  "Workspace": [
+    {"id":"w9","repoId":"r1","number":1,"dirName":"lisbon","title":"Orders","branch":"me/lisbon","targetBranch":"main","baseCommit":"c","path":"/w/shop/lisbon","state":"ready","portBase":57300,"createdAt":1,"updatedAt":2,"revision":60,"shortId":20,"unread":false,"openSessionIds":["s9"],"source":{"kind":"new"},"intro":{"branchedFrom":"origin/main","createdBranch":true,"copiedFiles":0,"fetch":"pending","members":[{"repoId":"r1","dir":"api","branchedFrom":"origin/main","copiedFiles":1},{"repoId":"r2","dir":"web","branchedFrom":"origin/develop","copiedFiles":0}]},"branchNamed":true,"projectId":"p1","members":[{"repoId":"r1","path":"/w/shop/lisbon/api","dir":"api","branch":"me/lisbon","baseBranch":"main","state":"ready","prUrl":"https://github.com/me/api/pull/12","pr":{"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000},"stats":{"files":3,"additions":20,"deletions":4}},{"repoId":"r2","path":"/w/shop/lisbon/web","dir":"web","branch":"me/lisbon","baseBranch":"develop","targetBranch":"develop","state":"failed","error":"git worktree add failed"}]},
+    {"id":"w10","repoId":"r1","number":5,"dirName":"oslo","title":"Step 2","branch":"me/oslo","targetBranch":"me/lisbon","baseCommit":"c","path":"/w/api/oslo","state":"ready","portBase":57310,"createdAt":1,"updatedAt":2,"revision":61,"shortId":21,"unread":false,"openSessionIds":[],"source":{"kind":"stack","parentWorkspaceId":"w8"},"branchNamed":true,"pr":{"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000,"mergeQueue":{"state":"queued","position":2}},"stackParentId":"w8"}
+  ],
+  "WorkspaceIntro": [
+    {"branchedFrom":"origin/main","createdBranch":true,"copiedFiles":0,"fetch":"pending"}
+  ],
+  "PrSummary": [
+    {"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000,"mergeQueue":{"state":"queued","position":2}},
+    {"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000,"mergeQueue":{"state":"queued"}}
+  ],
+  "WorkspaceGitStatusParams": [
+    {"id":"w9","fetch":true,"repoId":"r2"}
+  ],
+  "WorkspaceDiffParams": [
+    {"id":"w9","scope":"branch","repoId":"r2"}
+  ],
+  "WorkspaceCommitParams": [
+    {"id":"w9","message":"Add orders","repoId":"r2"}
+  ],
+  "WorkspacePushParams": [
+    {"id":"w9","repoId":"r2"}
+  ],
+  "WorkspaceCreatePrParams": [
+    {"id":"w9","title":"Add orders","body":"","draft":false,"repoId":"r2"}
+  ],
+  "WorkspacePrStatusParams": [
+    {"id":"w9","refresh":true,"repoId":"r2"}
+  ],
+  "WorkspaceMergePrParams": [
+    {"id":"w9","method":"squash","repoId":"r2"}
+  ],
+  "MemberIdParams": [
+    {"id":"w9","repoId":"r2"},
+    {"id":"w9"}
+  ]
+}

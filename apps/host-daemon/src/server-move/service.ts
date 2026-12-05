@@ -8,6 +8,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { readBbAppRuntimeFile } from "@bb/config/app-runtime-file";
+import { BRAND } from "@bb/config/brand";
 import { resolveCodexHome } from "@bb/config/codex-home";
 import { isLoopbackHostname } from "@bb/config/loopback";
 import { createNodeVerifiedProcessOps } from "@bb/config/verified-process-stop";
@@ -147,7 +148,7 @@ const PROGRESS_INTERVAL_MS = 1_000;
 const BB_APP_MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 const SERVER_DATABASE_PATHS = ["bb.db", "bb.db-wal", "bb.db-shm"] as const;
 const HOST_ARTIFACT_DIGEST_FILE_NAME = "host-artifact.sha256";
-const STANDALONE_DATA_DIR_NAME = ".bb";
+const STANDALONE_DATA_DIR_NAME = BRAND.dataDirName;
 const SERVER_DATABASE_FILE_NAME = "bb.db";
 const SERVER_MOVE_LOG_FILE_NAME = "server-move.log";
 const INSTALL_DAEMON_PID_FILE_NAME = "install-daemon.pid";
@@ -409,7 +410,7 @@ export class ServerMoveService {
         reachable: false,
         message:
           health === null
-            ? `${command.url} answered, but it is not the new bb server`
+            ? `${command.url} answered, but it is not the new ${BRAND.productName} server`
             : `${command.url} answered for a different server move`,
         state: null,
       };
@@ -575,7 +576,7 @@ export class ServerMoveService {
     });
     this.options.logger.info(
       { moveId: marker.moveId, entries: marker.oldCopyEntries.length },
-      "Deleted the old bb server copy",
+      `Deleted the old ${BRAND.productName} server copy`,
     );
     return { deleted: true };
   }
@@ -644,13 +645,13 @@ export class ServerMoveService {
     } catch (error) {
       this.options.logger.warn(
         { err: error, manager: definition.manager, path: definition.path },
-        "Added the current OOM settings to the bb service definition, but systemctl daemon-reload failed; systemd applies them at its next reload",
+        `Added the current OOM settings to the ${BRAND.productName} service definition, but systemctl daemon-reload failed; systemd applies them at its next reload`,
       );
       return;
     }
     this.options.logger.info(
       { manager: definition.manager, path: definition.path },
-      "Added the current OOM settings to the bb service definition",
+      `Added the current OOM settings to the ${BRAND.productName} service definition`,
     );
   }
 
@@ -712,7 +713,7 @@ export class ServerMoveService {
     await rm(join(dataDir, SERVER_IMPORT_FILE_NAME), { force: true });
     this.options.logger.info(
       { moveId: state.moveId, plan: plan.kind },
-      "Activated the imported bb server; switching this machine to run it",
+      `Activated the imported ${BRAND.productName} server; switching this machine to run it`,
     );
     if (plan.kind === "launcher") {
       await rm(join(dataDir, SERVER_MOVED_FILE_NAME), { force: true });
@@ -744,7 +745,7 @@ export class ServerMoveService {
     const { dataDir } = this.options;
     if ((await this.resolveServerEntry()) === null) {
       throw rejectActivation(
-        "This machine's bb installation does not include the bb server",
+        `This machine's ${BRAND.productName} installation does not include the ${BRAND.productName} server`,
       );
     }
     if (fixedKind === "launcher") {
@@ -755,7 +756,7 @@ export class ServerMoveService {
       if (movedMode !== null) {
         if (movedMode.serverPort !== state.serverPort) {
           throw rejectActivation(
-            `The bb launcher on this machine serves port ${String(movedMode.serverPort)}, but the move expects port ${state.serverPort}`,
+            `The ${BRAND.productName} launcher on this machine serves port ${String(movedMode.serverPort)}, but the move expects port ${state.serverPort}`,
           );
         }
         return { kind: "launcher" };
@@ -766,7 +767,7 @@ export class ServerMoveService {
       definition = await this.findServiceDefinition();
     } catch (error) {
       throw rejectActivation(
-        `Could not read this machine's bb service definition: ${errorMessage(error)}`,
+        `Could not read this machine's ${BRAND.productName} service definition: ${errorMessage(error)}`,
       );
     }
     if (definition !== null && fixedKind !== "replacement") {
@@ -790,20 +791,20 @@ export class ServerMoveService {
         return { kind: "service", definition, programArguments };
       } catch (error) {
         throw rejectActivation(
-          `Cannot switch ${definition.path} to run the bb server: ${errorMessage(error)}`,
+          `Cannot switch ${definition.path} to run the ${BRAND.productName} server: ${errorMessage(error)}`,
         );
       }
     }
     if (fixedKind === "service") {
       throw new Error(
-        `The bb service definition for ${dataDir} disappeared during activation`,
+        `The ${BRAND.productName} service definition for ${dataDir} disappeared during activation`,
       );
     }
     if (fixedKind === null) {
       const supervisor = await this.detectUnrecognizedSupervisor();
       if (supervisor !== null) {
         throw rejectActivation(
-          `This machine's bb runs under ${supervisor}, but no bb service definition for ${dataDir} was found`,
+          `This machine's ${BRAND.productName} runs under ${supervisor}, but no ${BRAND.productName} service definition for ${dataDir} was found`,
         );
       }
     }
@@ -901,7 +902,7 @@ export class ServerMoveService {
     } catch (error) {
       this.options.logger.error(
         { err: error, moveId: state.moveId },
-        "The old bb server moved to this machine, but this machine cannot start the server",
+        `The old ${BRAND.productName} server moved to this machine, but this machine cannot start the server`,
       );
       return true;
     }
@@ -924,7 +925,7 @@ export class ServerMoveService {
     await writeIncomingMoveState(dataDir, activatingState);
     this.options.logger.warn(
       { moveId: state.moveId, serverUrl },
-      "The old bb server committed the move to this machine without confirming; finishing activation",
+      `The old ${BRAND.productName} server committed the move to this machine without confirming; finishing activation`,
     );
     void this.startActivation(activatingState, false);
     return true;
@@ -997,7 +998,7 @@ export class ServerMoveService {
     }
     throw new ExpectedCommandDispatchError(
       "server_move_rejected",
-      `bb is running from ${standaloneDataDir} on this machine (pid ${runtime.pid}). Quit bb there first, then start the move again.`,
+      `${BRAND.productName} is running from ${standaloneDataDir} on this machine (pid ${runtime.pid}). Quit ${BRAND.productName} there first, then start the move again.`,
     );
   }
 
@@ -1065,7 +1066,7 @@ export class ServerMoveService {
       if (this.options.now() >= deadline) {
         throw new CommandDispatchError(
           SERVER_MOVE_START_FAILED,
-          `Port ${port} is still in use on this machine after ${Math.round(this.options.portReleaseTimeoutMs / 1000)}s. Stop whatever answers on that port (for bb, restart bb on this machine), then start the move again.`,
+          `Port ${port} is still in use on this machine after ${Math.round(this.options.portReleaseTimeoutMs / 1000)}s. Stop whatever answers on that port (for ${BRAND.productName}, restart ${BRAND.productName} on this machine), then start the move again.`,
         );
       }
       await this.options.sleep(PORT_RELEASE_POLL_INTERVAL_MS);
@@ -1268,7 +1269,7 @@ export class ServerMoveService {
       if (serverEntry === null) {
         throw new CommandDispatchError(
           "server_move_server_entry_unavailable",
-          "This machine's bb installation does not include the bb server",
+          `This machine's ${BRAND.productName} installation does not include the ${BRAND.productName} server`,
         );
       }
       const archivePath = join(moveDir, ARCHIVE_FILE_NAME);
@@ -1413,7 +1414,7 @@ export class ServerMoveService {
     await this.download({
       moveId: command.moveId,
       step: "update-target",
-      label: `bb ${bbApp.version}`,
+      label: `${BRAND.productName} ${bbApp.version}`,
       downloadPath: bbApp.downloadPath,
       destinationPath: tarballPath,
       sha256: bbApp.sha256,
@@ -1425,14 +1426,14 @@ export class ServerMoveService {
     this.emitProgress(
       command.moveId,
       "update-target",
-      `Installing bb ${bbApp.version}`,
+      `Installing ${BRAND.productName} ${bbApp.version}`,
     );
     try {
       await this.options.installBbApp(tarballPath);
     } catch (error) {
       throw new CommandDispatchError(
         "server_move_install_failed",
-        `Could not install bb ${bbApp.version}: ${errorMessage(error)}`,
+        `Could not install ${BRAND.productName} ${bbApp.version}: ${errorMessage(error)}`,
       );
     }
     await rm(join(this.options.dataDir, HOST_ARTIFACT_DIGEST_FILE_NAME), {
@@ -1442,7 +1443,7 @@ export class ServerMoveService {
     this.emitProgress(
       command.moveId,
       "update-target",
-      `Installed bb ${bbApp.version}`,
+      `Installed ${BRAND.productName} ${bbApp.version}`,
     );
   }
 
@@ -1503,7 +1504,7 @@ export class ServerMoveService {
     this.emitProgress(
       moveId,
       "start-target",
-      `Archiving the existing bb server data in ${originalPath}`,
+      `Archiving the existing ${BRAND.productName} server data in ${originalPath}`,
     );
     const archivedPath = await archiveExistingServerData({
       dataDir: originalPath,
@@ -1574,7 +1575,7 @@ export class ServerMoveService {
   ): Promise<boolean> {
     this.options.logger.info(
       { manager: definition.manager, path: definition.path, reason },
-      "Restarting the bb service with its updated definition",
+      `Restarting the ${BRAND.productName} service with its updated definition`,
     );
     try {
       await restartService({
@@ -1589,7 +1590,7 @@ export class ServerMoveService {
     } catch (error) {
       this.options.logger.error(
         { err: error, manager: definition.manager, path: definition.path },
-        "The service manager could not restart bb; exiting so it restarts the daemon",
+        `The service manager could not restart ${BRAND.productName}; exiting so it restarts the daemon`,
       );
       await this.options.requestShutdown(`${reason}-restart-failed`, 1);
       return false;
@@ -1629,7 +1630,7 @@ export class ServerMoveService {
     ) {
       this.options.logger.info(
         { serverUrl },
-        "The bb server moved; exiting so the bb-app launcher reconnects to the new server",
+        `The ${BRAND.productName} server moved; exiting so the bb-app launcher reconnects to the new server`,
       );
       await this.options.requestShutdown("server-moved", 0);
       return;
@@ -1638,7 +1639,7 @@ export class ServerMoveService {
     if (supervisor !== null) {
       this.options.logger.warn(
         { serverUrl, supervisor },
-        "The bb server moved, but this daemon runs under a service bb does not manage; updated config.json and exiting instead of starting a second daemon",
+        `The ${BRAND.productName} server moved, but this daemon runs under a service ${BRAND.productName} does not manage; updated config.json and exiting instead of starting a second daemon`,
       );
       await this.options.requestShutdown("server-moved", 0);
       return;
@@ -1647,7 +1648,7 @@ export class ServerMoveService {
     if (launcherEntry === null) {
       this.options.logger.warn(
         { serverUrl },
-        "The bb server moved, but this daemon has no bb-app launcher to restart through; exiting",
+        `The ${BRAND.productName} server moved, but this daemon has no bb-app launcher to restart through; exiting`,
       );
       await this.options.requestShutdown("server-moved", 0);
       return;

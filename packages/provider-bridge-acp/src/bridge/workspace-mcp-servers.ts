@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import type { AcpAgentCapabilities } from "../client/capabilities.js";
 import type { AcpMcpServerConfig } from "./tool-proxy-mcp.js";
+import { BRAND } from "@bb/domain/brand";
 
 const WORKSPACE_MCP_CONFIG_FILE = ".mcp.json";
 
@@ -169,7 +170,7 @@ export async function readWorkspaceMcpServers(args: {
   for (const [name, entry] of Object.entries(config.data.mcpServers)) {
     if (args.reservedNames.has(name)) {
       args.warn(
-        `Skipped MCP server "${name}" from ${configPath}: name is reserved by bb`,
+        `Skipped MCP server "${name}" from ${configPath}: name is reserved by ${BRAND.productName}`,
       );
       continue;
     }

@@ -4,9 +4,10 @@ import {
   nightlyBaseVersion,
   type SourceUpdateNotes,
 } from "./release-notes-model";
+import { BRAND } from "@bb/config/brand";
 
-const RELEASE_NOTES_BASE_URL = "https://getbb.app/changelog";
-const SOURCE_REPOSITORY_URL = "https://github.com/get-bb/bb";
+const RELEASE_NOTES_BASE_URL = `${BRAND.websiteUrl}/changelog`;
+const SOURCE_REPOSITORY_URL = BRAND.repositoryUrl;
 
 export type ReleaseNotesView = "inline" | "web";
 

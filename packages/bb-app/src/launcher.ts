@@ -11,6 +11,7 @@ import { relayDesktopAppUpdates } from "@bb/config/desktop-app-update";
 import { announceDesktopRuntimeReady } from "@bb/config/desktop-runtime-ready";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { spawnLoggedProcess } from "./logged-process.js";
+import { compileCacheNodeArgs } from "./node-compile-cache.js";
 import {
   formatServerMovedNotice,
   startMovedResponder,
@@ -71,6 +72,7 @@ import {
   parseClientConfig,
   type ClientConfig,
 } from "@bb/config/client-config";
+import { BRAND } from "@bb/config/brand";
 import { validateLogLevel } from "@bb/config/log-level";
 import { validateOptionalUrl } from "@bb/config/public-url";
 import { parseServerBindHost, type ServerBindHost } from "@bb/config/server";
@@ -148,7 +150,7 @@ import {
 const HOST_AUTH_FILE_NAME = "auth.json";
 const HOST_ID_FILE_NAME = "host-id";
 const HEALTH_CHECK_TIMEOUT_MS = 60_000;
-const HEALTH_CHECK_INTERVAL_MS = 100;
+const HEALTH_CHECK_INTERVAL_MS = 25;
 const HEALTH_CHECK_REQUEST_TIMEOUT_MS = 1_000;
 const MANAGED_PROCESS_TERMINATION_TIMEOUT_MS = 5_000;
 const MANAGED_PROCESS_KILL_TIMEOUT_MS = 1_000;
@@ -453,6 +455,7 @@ interface StartFullStackServerProcessArgs {
   beforeStart?: () => Promise<void> | void;
   context: BbAppStartContext;
   env: NodeJS.ProcessEnv;
+  launchId?: string;
   onSpawned?: (childProcess: ChildProcess) => void;
   processes: ManagedFullStackProcesses;
 }
@@ -461,6 +464,7 @@ interface StartDaemonProcessArgs {
   context: BbAppStartContext;
   env: NodeJS.ProcessEnv;
   processes: ManagedFullStackProcesses;
+  serverReady?: Promise<void>;
   serverUrl: string;
 }
 
@@ -535,8 +539,15 @@ export type FullStackEntry = "startup" | "unlocked";
 
 interface FullStackStarters {
   prepareDaemon: () => Promise<StartManagedProcess>;
+  prepareParallelDaemon?: (
+    serverReady: Promise<void>,
+  ) => Promise<StartManagedProcess | null>;
   startServer: StartManagedProcess;
 }
+
+type ParallelDaemonStartResult =
+  | { ok: true; run: ManagedProcessRun }
+  | { error: unknown; ok: false };
 
 interface SuperviseBbAppStartArgs {
   context: BbAppStartContext;
@@ -799,12 +810,20 @@ function formatReadyOutputRow(label: string, value: string): string {
 function warnExistingDaemonLock(lockDir: string): void {
   log(yellow("!"), "Daemon lock exists - waiting or reclaiming if stale");
   log(" ", dim(`lock: ${lockDir}`));
-  log(" ", dim("If startup fails, stop the other bb process or remove it."));
+  log(
+    " ",
+    dim(
+      `If startup fails, stop the other ${BRAND.productName} process or remove it.`,
+    ),
+  );
   process.stdout.write("\n");
 }
 
 function warnExistingRuntimeRecord(dataDir: string): void {
-  log(yellow("!"), "Another bb already runs on this data directory");
+  log(
+    yellow("!"),
+    `Another ${BRAND.productName} already runs on this data directory`,
+  );
   log(" ", dim(`record: ${formatBbAppRuntimeFilePath(dataDir)}`));
   log(" ", dim("Run `bb-app stop` to stop it."));
   process.stdout.write("\n");
@@ -1888,7 +1907,9 @@ async function refreshRunningServerConfig(
     });
   } catch {
     if (args.required) {
-      throw new Error(`Could not reach bb server at ${args.serverUrl}`);
+      throw new Error(
+        `Could not reach ${BRAND.productName} server at ${args.serverUrl}`,
+      );
     }
     return false;
   }
@@ -1897,7 +1918,7 @@ async function refreshRunningServerConfig(
     return true;
   }
 
-  let message = `bb server rejected config reload with HTTP ${response.status}`;
+  let message = `${BRAND.productName} server rejected config reload with HTTP ${response.status}`;
   try {
     const parsed = apiErrorResponseSchema.safeParse(await response.json());
     if (parsed.success) {
@@ -1963,12 +1984,14 @@ async function refreshRunningServerConfigAfterWrite(
     if (isStartupOnlyManagedKey(source, key)) {
       printStartupOnlyChangeNotice(key);
     } else {
-      process.stdout.write("Reloaded running bb server config.\n");
+      process.stdout.write(
+        `Reloaded running ${BRAND.productName} server config.\n`,
+      );
     }
     return;
   }
   process.stdout.write(
-    `No running bb server found at ${target.serverUrl}; config will apply on next start.\n`,
+    `No running ${BRAND.productName} server found at ${target.serverUrl}; config will apply on next start.\n`,
   );
 }
 
@@ -1993,7 +2016,9 @@ async function runConfigCommand(args: RunConfigCommandArgs): Promise<void> {
       required: true,
       serverUrl: args.serverUrl,
     });
-    process.stdout.write("Reloaded running bb server config.\n");
+    process.stdout.write(
+      `Reloaded running ${BRAND.productName} server config.\n`,
+    );
     const startupOnlyKeys = await readConfiguredStartupOnlyManagedKeys(
       args.dataDir,
     );
@@ -2112,7 +2137,7 @@ async function writeOwnCliLauncher(
   } catch (error) {
     log(
       yellow("!"),
-      `Could not write the bb command launcher at ${launcherPath}: ${error instanceof Error ? error.message : String(error)}`,
+      `Could not write the ${BRAND.cliName} command launcher at ${launcherPath}: ${error instanceof Error ? error.message : String(error)}`,
     );
     return null;
   }
@@ -2197,12 +2222,12 @@ function requiredHostArtifactPaths(context: BbAppStartContext): ArtifactPath[] {
     { kind: "file", label: "host daemon entry", path: context.daemonEntry },
     {
       kind: "file",
-      label: "bundled bb CLI",
+      label: `bundled ${BRAND.productName} CLI`,
       path: join(context.daemonBundleDir, "bb"),
     },
     {
       kind: "chunk-dir",
-      label: "bundled bb CLI chunks",
+      label: `bundled ${BRAND.productName} CLI chunks`,
       path: join(context.daemonBundleDir, "bb-chunks"),
     },
     {
@@ -2274,7 +2299,7 @@ export function assertBbHostArtifacts(context: BbAppStartContext): void {
   );
   if (missingArtifact) {
     throw new Error(
-      `Missing ${missingArtifact.label} at ${missingArtifact.path}. Rebuild the bb host artifact before running this package.`,
+      `Missing ${missingArtifact.label} at ${missingArtifact.path}. Rebuild the ${BRAND.productName} host artifact before running this package.`,
     );
   }
 }
@@ -2822,11 +2847,17 @@ export async function runBundledCliCommand(
   if (cliOverride !== null) {
     env[CLI_REEXEC_ENV_NAME] = "1";
   }
-  const childProcess = spawn(launch.command, launch.args, {
-    cwd: process.cwd(),
-    env,
-    stdio: "inherit",
-  });
+  const childProcess = spawn(
+    launch.command,
+    launch.command === process.execPath
+      ? [...compileCacheNodeArgs(args.env), ...launch.args]
+      : launch.args,
+    {
+      cwd: process.cwd(),
+      env,
+      stdio: "inherit",
+    },
+  );
 
   return toExitCode(await waitForProcessExit(childProcess));
 }
@@ -2939,7 +2970,11 @@ Exits with code 3 without starting when the server on this data directory moved 
   log(" ", dim(`logs: ${runtime.context.logDir}/`));
   const childProcess = spawnLoggedProcess({
     command: process.execPath,
-    args: [...nodeNetworkArgs(runtime.serverEnv), runtime.context.serverEntry],
+    args: [
+      ...nodeNetworkArgs(runtime.serverEnv),
+      ...compileCacheNodeArgs(runtime.serverEnv),
+      runtime.context.serverEntry,
+    ],
     logDir: runtime.context.logDir,
     logName: "server",
     env: createServerEnv({
@@ -2980,7 +3015,7 @@ async function runHostDaemonOnly(args: RunHostDaemonOnlyArgs): Promise<void> {
     env: daemonEnv,
   });
 
-  process.stdout.write(`\n  ${bold("bb host-daemon")}\n\n`);
+  process.stdout.write(`\n  ${bold(`${BRAND.productName} host daemon`)}\n\n`);
 
   if (existsSync(args.context.daemonLockDir)) {
     warnExistingDaemonLock(args.context.daemonLockDir);
@@ -3010,7 +3045,11 @@ async function runHostDaemonOnly(args: RunHostDaemonOnlyArgs): Promise<void> {
 
   const startDaemon = (): ChildManagedProcessRun =>
     spawnNamedManagedProcess({
-      args: [...nodeNetworkArgs(daemonEnv), args.context.daemonEntry],
+      args: [
+        ...nodeNetworkArgs(daemonEnv),
+        ...compileCacheNodeArgs(daemonEnv),
+        args.context.daemonEntry,
+      ],
       command: process.execPath,
       env: daemonEnv,
       logDir: args.context.logDir,
@@ -3081,7 +3120,7 @@ async function runHostDaemonOnly(args: RunHostDaemonOnlyArgs): Promise<void> {
     endStep(green("✓"), "Host daemon running");
 
     process.stdout.write("\n");
-    log(green("●"), bold("bb host-daemon is ready"));
+    log(green("●"), bold(`${BRAND.productName} host daemon is ready`));
     process.stdout.write("\n");
     log(" ", formatReadyOutputRow("server", cyan(serverUrl)));
     log(" ", formatReadyOutputRow("daemon", String(args.context.daemonPort)));
@@ -3191,7 +3230,7 @@ Usage:
   bb-app start
 
   --perf-diagnostics permits CPU profiles and detailed logs when the performanceDiagnostics experiment is also on.
-  Settings → Updates and bb updates app can update and restart bb. bb-app
+  Settings → Updates and ${BRAND.cliName} updates app can update and restart ${BRAND.productName}. bb-app
   runs the newest of this package and any version installed by an in-app
   update; --bundled runs this package regardless. --no-in-app-updates turns
   in-app updates off and runs this package.
@@ -3209,9 +3248,10 @@ Usage:
   that stops on purpose (exit 0) is not restarted.
 
 CLI:
-  npx --package bb-app bb <command>
-  Settings → General → bb CLI, or bb settings cli-command install,
-  installs the bb CLI for use outside bb.
+  npx --package ${BRAND.npmPackageName} ${BRAND.cliName} <command>
+  Settings → General → Command line, or ${BRAND.cliName} settings cli-command install,
+  puts the ${BRAND.cliName} command on your PATH for use outside ${BRAND.productName}
+  (plus a ${BRAND.cliAliasName} alias when no other ${BRAND.cliAliasName} is on your PATH).
 `);
 }
 
@@ -3232,9 +3272,13 @@ export async function startFullStackServerProcess(
 ): Promise<ManagedProcessRun> {
   await args.beforeStart?.();
 
-  const launchId = randomUUID();
+  const launchId = args.launchId ?? randomUUID();
   const serverRun = spawnNamedManagedProcess({
-    args: [...nodeNetworkArgs(args.env), args.context.serverEntry],
+    args: [
+      ...nodeNetworkArgs(args.env),
+      ...compileCacheNodeArgs(args.env),
+      args.context.serverEntry,
+    ],
     command: process.execPath,
     env: { ...args.env, BB_SERVER_LAUNCH_ID: launchId },
     ipc: args.onSpawned !== undefined,
@@ -3270,7 +3314,11 @@ async function startDaemonProcess(
   args: StartDaemonProcessArgs,
 ): Promise<ManagedProcessRun> {
   const daemonRun = spawnNamedManagedProcess({
-    args: [...nodeNetworkArgs(args.env), args.context.daemonEntry],
+    args: [
+      ...nodeNetworkArgs(args.env),
+      ...compileCacheNodeArgs(args.env),
+      args.context.daemonEntry,
+    ],
     command: process.execPath,
     env: args.env,
     logDir: args.context.logDir,
@@ -3279,6 +3327,7 @@ async function startDaemonProcess(
   args.processes.daemonRun = daemonRun;
 
   try {
+    await args.serverReady;
     const expectedHostId = await requireExpectedHostDaemonId({
       dataDir: args.context.dataDir,
       env: args.env,
@@ -3596,7 +3645,7 @@ async function superviseMovedDaemonProcess(
 
 function printMovedModeReadyOutput(args: PrintMovedModeReadyOutputArgs): void {
   process.stdout.write("\n");
-  log(green("●"), bold("bb is running as a regular machine"));
+  log(green("●"), bold(`${BRAND.productName} is running as a regular machine`));
   process.stdout.write("\n");
   log(" ", formatReadyOutputRow("server", cyan(args.movedFile.serverUrl)));
   log(" ", formatReadyOutputRow("daemon", String(args.context.daemonPort)));
@@ -3607,7 +3656,7 @@ function printMovedModeReadyOutput(args: PrintMovedModeReadyOutputArgs): void {
   log(
     " ",
     dim(
-      "This computer stays connected only while bb-app runs. Run `bb server install-machine-service` to keep it connected with a background service.",
+      `This computer stays connected only while bb-app runs. Run \`${BRAND.cliName} server install-machine-service\` to keep it connected with a background service.`,
     ),
   );
   log(" ", dim("Press Ctrl+C to stop"));
@@ -3791,9 +3840,54 @@ export async function runMovedMode(
   }
   log(
     yellow("!"),
-    "The server lock was removed - starting the bb server on this computer",
+    `The server lock was removed - starting the ${BRAND.productName} server on this computer`,
   );
   return "unlocked";
+}
+
+const HOST_DAEMON_SERVER_LAUNCH_ID_ENV = "MX_HOST_DAEMON_SERVER_LAUNCH_ID";
+const PARALLEL_BOOT_ENV = "MX_PARALLEL_BOOT";
+const STAGED_BB_IMPORT_PENDING_PATH = ["import-bb", "pending"] as const;
+
+export async function canStartDaemonWithServer(args: {
+  dataDir: string;
+  env: NodeJS.ProcessEnv;
+}): Promise<boolean> {
+  const setting = args.env[PARALLEL_BOOT_ENV]?.trim().toLowerCase();
+  if (setting === "0" || setting === "false" || setting === "off") {
+    return false;
+  }
+  if (!(await pathExists(join(args.dataDir, HOST_AUTH_FILE_NAME)))) {
+    return false;
+  }
+  if (readLocalAccessTokenSync(args.dataDir) === null) {
+    return false;
+  }
+  if (await pathExists(join(args.dataDir, ...STAGED_BB_IMPORT_PENDING_PATH))) {
+    return false;
+  }
+  try {
+    return (await readServerImportFile(args.dataDir)) === null;
+  } catch {
+    return false;
+  }
+}
+
+interface ServerReadyGate {
+  promise: Promise<void>;
+  reject: (error: unknown) => void;
+  resolve: () => void;
+}
+
+function createServerReadyGate(): ServerReadyGate {
+  let resolve: () => void = () => undefined;
+  let reject: (error: unknown) => void = () => undefined;
+  const promise = new Promise<void>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  promise.catch(() => undefined);
+  return { promise, reject, resolve };
 }
 
 export async function superviseBbAppStart(
@@ -3803,10 +3897,22 @@ export async function superviseBbAppStart(
     entry: FullStackEntry,
   ): Promise<FullStackSupervisionResult> => {
     const starters = await args.prepareFullStack(entry);
+    const serverReady = createServerReadyGate();
+    const startParallelDaemon =
+      (await starters.prepareParallelDaemon?.(serverReady.promise)) ?? null;
     beginStep("Starting server");
+    const serverStart = starters.startServer();
+    const parallelDaemonStart: Promise<ParallelDaemonStartResult> | null =
+      startParallelDaemon === null
+        ? null
+        : startParallelDaemon().then(
+            (run) => ({ ok: true, run }),
+            (error: unknown) => ({ error, ok: false }),
+          );
     try {
-      await starters.startServer();
+      await serverStart;
     } catch (error) {
+      serverReady.reject(error);
       endStep(red("✗"), "Server failed to start");
       log(" ", dim(error instanceof Error ? error.message : String(error)));
       logManagedProcessStartupFailureContext({
@@ -3815,15 +3921,26 @@ export async function superviseBbAppStart(
       });
       process.exitCode = 1;
       await args.shutdown("SIGTERM");
+      await parallelDaemonStart;
       return "stopped";
     }
+    serverReady.resolve();
 
     endStep(green("✓"), `Server listening on ${cyan(args.serverListenerUrl)}`);
 
     beginStep("Starting host daemon");
-    const startDaemon = await starters.prepareDaemon();
+    let startDaemon: StartManagedProcess;
     try {
-      await startDaemon();
+      if (parallelDaemonStart === null) {
+        startDaemon = await starters.prepareDaemon();
+        await startDaemon();
+      } else {
+        const parallelResult = await parallelDaemonStart;
+        if (!parallelResult.ok) {
+          throw parallelResult.error;
+        }
+        startDaemon = await starters.prepareDaemon();
+      }
     } catch {
       endStep(red("✗"), "Host daemon failed to start");
       logManagedProcessStartupFailureContext({
@@ -3838,7 +3955,7 @@ export async function superviseBbAppStart(
     endStep(green("✓"), "Host daemon running");
 
     process.stdout.write("\n");
-    log(green("●"), bold("bb is ready"));
+    log(green("●"), bold(`${BRAND.productName} is ready`));
     process.stdout.write("\n");
     log(" ", formatReadyOutputRow("app", cyan(args.serverListenerUrl)));
     const signInLink =
@@ -3931,7 +4048,7 @@ async function stopAppUpdateShim(dataDir: string): Promise<boolean> {
   }
   log(
     green("✓"),
-    `Stopped bb (pid ${String(shim.pid)})${result.usedKill ? " with SIGKILL" : ""}`,
+    `Stopped ${BRAND.productName} (pid ${String(shim.pid)})${result.usedKill ? " with SIGKILL" : ""}`,
   );
   return true;
 }
@@ -3942,7 +4059,10 @@ async function runStopCommand(args: { dataDir: string }): Promise<void> {
   }
   const runtimeFile = await readBbAppRuntimeFile(args.dataDir);
   if (runtimeFile === null) {
-    log(dim("●"), `No running bb recorded in ${args.dataDir}`);
+    log(
+      dim("●"),
+      `No running ${BRAND.productName} recorded in ${args.dataDir}`,
+    );
     return;
   }
 
@@ -3962,7 +4082,7 @@ async function runStopCommand(args: { dataDir: string }): Promise<void> {
     });
     log(
       dim("●"),
-      `bb was not running (removed a stale record of pid ${String(runtimeFile.pid)})`,
+      `${BRAND.productName} was not running (removed a stale record of pid ${String(runtimeFile.pid)})`,
     );
     return;
   }
@@ -3971,7 +4091,7 @@ async function runStopCommand(args: { dataDir: string }): Promise<void> {
     const detail =
       result.reason === "start-time"
         ? "started at a different time than the record"
-        : "does not look like bb";
+        : `does not look like ${BRAND.productName}`;
     process.stderr.write(
       `Process ${String(runtimeFile.pid)} ${detail}, so it was left alone.\n`,
     );
@@ -3981,7 +4101,7 @@ async function runStopCommand(args: { dataDir: string }): Promise<void> {
 
   if (result.kind === "still-running") {
     process.stderr.write(
-      `bb (pid ${String(runtimeFile.pid)}) did not stop, even after SIGKILL.\n`,
+      `${BRAND.productName} (pid ${String(runtimeFile.pid)}) did not stop, even after SIGKILL.\n`,
     );
     process.exitCode = 1;
     return;
@@ -3993,7 +4113,7 @@ async function runStopCommand(args: { dataDir: string }): Promise<void> {
   });
   log(
     green("✓"),
-    `Stopped bb (pid ${String(runtimeFile.pid)})${result.usedKill ? " with SIGKILL" : ""}`,
+    `Stopped ${BRAND.productName} (pid ${String(runtimeFile.pid)})${result.usedKill ? " with SIGKILL" : ""}`,
   );
 }
 
@@ -4117,7 +4237,7 @@ export async function runSourceAppUpdateShim(
     },
     output: shimOutput,
     prepareRuntime: async () => {
-      log(dim("●"), "Rebuilding bb");
+      log(dim("●"), `Rebuilding ${BRAND.productName}`);
       await args.prepareRuntime();
     },
     repoRoot: args.repoRoot,
@@ -4305,7 +4425,7 @@ export async function runBbApp(
     };
   };
 
-  process.stdout.write(`\n  ${bold("bb")}\n\n`);
+  process.stdout.write(`\n  ${bold(BRAND.productName)}\n\n`);
 
   if (existsSync(runtime.context.daemonLockDir)) {
     warnExistingDaemonLock(runtime.context.daemonLockDir);
@@ -4326,7 +4446,7 @@ export async function runBbApp(
     if (await isHealthyServerAnswering(`${serverListenerUrl}/health`)) {
       log(
         red("✗"),
-        `bb already serves ${serverListenerUrl} from this data directory`,
+        `${BRAND.productName} already serves ${serverListenerUrl} from this data directory`,
       );
       process.exitCode = 1;
       return;
@@ -4425,7 +4545,44 @@ export async function runBbApp(
           context,
           env: stripThreadContextEnv(fullStackRuntime.env),
         });
+        let parallelServerLaunchId: string | null = null;
         return {
+          prepareParallelDaemon: async (serverReady) => {
+            if (
+              options.beforeServerStart !== undefined ||
+              !(await canStartDaemonWithServer({
+                dataDir: context.dataDir,
+                env: process.env,
+              }))
+            ) {
+              return null;
+            }
+            const launchId = randomUUID();
+            parallelServerLaunchId = launchId;
+            return createOwnedServerDaemonStarter({
+              dataDir: context.dataDir,
+              prepareEnv: async () => ({
+                ...createDaemonEnv({
+                  context,
+                  env: await maybeAddAutoJoinEnv({
+                    dataDir: context.dataDir,
+                    env: sharedEnv,
+                    serverUrl: context.serverUrl,
+                  }),
+                  serverUrl: context.serverUrl,
+                }),
+                [HOST_DAEMON_SERVER_LAUNCH_ID_ENV]: launchId,
+              }),
+              start: (env) =>
+                startDaemonProcess({
+                  context,
+                  env,
+                  processes,
+                  serverReady,
+                  serverUrl: context.serverUrl,
+                }),
+            });
+          },
           prepareDaemon: () =>
             createOwnedServerDaemonStarter({
               dataDir: context.dataDir,
@@ -4447,13 +4604,16 @@ export async function runBbApp(
                   serverUrl: context.serverUrl,
                 }),
             }),
-          startServer: () =>
-            startFullStackServerProcess({
+          startServer: () => {
+            const launchId = parallelServerLaunchId;
+            parallelServerLaunchId = null;
+            return startFullStackServerProcess({
               ...(options.beforeServerStart === undefined
                 ? {}
                 : { beforeStart: options.beforeServerStart }),
               context,
               env: serverEnv,
+              ...(launchId === null ? {} : { launchId }),
               ...(parseAppSurface(serverEnv[APP_SURFACE_ENV_NAME]) ===
                 APP_SURFACE_DESKTOP && process.send !== undefined
                 ? { onSpawned: relayDesktopAppUpdates }
@@ -4464,7 +4624,8 @@ export async function runBbApp(
                         appUpdateController.attachServer(childProcess),
                     }),
               processes,
-            }),
+            });
+          },
         };
       },
       processes,

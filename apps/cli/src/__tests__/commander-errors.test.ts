@@ -47,7 +47,7 @@ describe("summarizeCommanderError", () => {
     );
     expect(summary.hintLines).toEqual([
       "This thread's project is proj_abc; add --project proj_abc.",
-      "Usage: bb thread spawn [options]",
+      "Usage: multiplex thread spawn [options]",
     ]);
   });
 
@@ -59,7 +59,7 @@ describe("summarizeCommanderError", () => {
       "error: required option '--project <id>' not specified",
     );
     expect(summary.hintLines[0]).toBe(
-      "List project IDs with `bb project list`.",
+      "List project IDs with `multiplex project list`.",
     );
   });
 
@@ -92,7 +92,7 @@ describe("summarizeCommanderError", () => {
       "error: required option '--host <id>' not specified",
     );
     expect(summary.hintLines[0]).toBe(
-      "List machine IDs with `bb machine list`.",
+      "List machine IDs with `multiplex machine list`.",
     );
   });
 
@@ -106,7 +106,7 @@ describe("summarizeCommanderError", () => {
     expect(summary.token).toBe("--reasoning");
     expect(summary.hintLines).toEqual([
       "Did you mean --reasoning-level?",
-      "Usage: bb thread spawn [options]",
+      "Usage: multiplex thread spawn [options]",
       "Options: --project <id>, --reasoning-level <level>",
     ]);
   });
@@ -118,7 +118,7 @@ describe("summarizeCommanderError", () => {
       "error: unknown command 'info'",
     );
     expect(summary.hintLines).toEqual([
-      "Did you mean: bb thread show?",
+      "Did you mean: multiplex thread show?",
       "Commands: spawn, show",
     ]);
   });
@@ -131,7 +131,7 @@ describe("summarizeCommanderError", () => {
     );
     expect(summary.hintLines).toEqual([
       "Commands: thread, browser, terminal",
-      "Plugins add commands only while they are installed and enabled. If 'memory' is a plugin command, check `bb plugin list`.",
+      "Plugins add commands only while they are installed and enabled. If 'memory' is a plugin command, check `multiplex plugin list`.",
     ]);
   });
 
@@ -143,8 +143,8 @@ describe("summarizeCommanderError", () => {
       "error: missing required argument 'terminalId'",
     );
     expect(summary.hintLines).toEqual([
-      "List this thread's terminal IDs with `bb terminal list --thread thr_abc`.",
-      "Usage: bb terminal output [options] <terminalId>",
+      "List this thread's terminal IDs with `multiplex terminal list --thread thr_abc`.",
+      "Usage: multiplex terminal output [options] <terminalId>",
     ]);
   });
 });

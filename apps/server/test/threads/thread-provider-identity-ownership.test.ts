@@ -196,7 +196,7 @@ async function expectProviderSessionUnavailable(
     details,
   });
   expect(error.body.message).toContain(
-    "Clear context (/clear or bb thread clear) for a new session; history is kept.",
+    "Clear context (/clear or multiplex thread clear) for a new session; history is kept.",
   );
 }
 
@@ -456,7 +456,7 @@ describe("provider session ownership on dispatch", () => {
       const [row] = listQueuedThreadMessages(harness.db, early.id);
       expect(row?.id).toBe(queued.id);
       expect(row?.failureReason).toBe(
-        "Another thread claimed this thread's provider session in the same millisecond, so bb will not guess whose it is. Clear context (/clear or bb thread clear) for a new session; history is kept.",
+        "Another thread claimed this thread's provider session at the same instant, so Multiplex won't guess whose it is. Clear context (/clear or multiplex thread clear) for a new session; history is kept.",
       );
       for (const type of ["thread.start", "turn.submit"] as const) {
         expect(listQueuedThreadCommands(harness, type, early.id)).toEqual([]);

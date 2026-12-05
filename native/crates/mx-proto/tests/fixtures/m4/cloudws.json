@@ -1,0 +1,28 @@
+{
+  "CloudWorkspace": [
+    {"id":"cw1","orgId":"o1","repoUrl":"https://github.com/me/api","branch":"main","title":"Fix flaky test","state":"failed","failure":{"code":"containersUnavailable","message":"This server has no container runtime."},"sessionId":"cs1","createdAt":1764700000000,"updatedAt":1764700000100},
+    {"id":"cw2","orgId":"o1","repoUrl":"https://github.com/me/web","branch":"develop","title":"Docs","state":"running","sessionId":"cs2","createdAt":1,"updatedAt":2}
+  ],
+  "CloudwsListParams": [
+    {"orgId":"o1"},
+    {}
+  ],
+  "CloudwsListResult": [
+    {"workspaces":[{"id":"cw2","orgId":"o1","repoUrl":"https://github.com/me/web","branch":"develop","title":"Docs","state":"running","sessionId":"cs2","createdAt":1,"updatedAt":2}]}
+  ],
+  "CloudwsCreateParams": [
+    {"repoUrl":"https://github.com/me/api","branch":"main","task":"Fix the flaky test","orgId":"o1","model":"claude-opus-4-5"}
+  ],
+  "CloudwsItemsParams": [
+    {"id":"cw2","after":40}
+  ],
+  "CloudwsItemsResult": [
+    {"items":[{"kind":"user","id":"m1","ts":1764700000000,"text":"Fix the login bug","delivery":"sent"}],"revision":41}
+  ],
+  "CloudwsSendParams": [
+    {"id":"cw2","text":"Also update the docs","mode":"steer"}
+  ],
+  "CloudwsSendResult": [
+    {"messageId":"m1"}
+  ]
+}

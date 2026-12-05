@@ -1,0 +1,22 @@
+{
+  "Settings": [
+    {"workspacesRoot":"/w","defaultPermissionMode":"default","defaultModel":"default","followUpBehavior":"steer","notifyOnFinish":true,"remoteControlEnabled":false,"notifyOnNeedsInput":true,"notifyOnError":true,"notificationSound":"default","messageSendKey":"enter","autoConvertLongText":true,"autoResumeAfterUsageLimit":false,"caffeinate":false,"expandToolCalls":false,"showArtifactsTab":true,"artifactsEnabled":true,"defaultFastMode":false,"loadouts":[],"hiddenModelIds":[],"prompts":{},"defaultBranchPrefixType":"none","defaultBranchPrefix":"","autoRenameBranches":true,"renameWorkspaceOnBranchName":true,"archiveOnMerge":false,"treatOptionalChecksAsBlocking":false,"automergeButton":false,"includeWorkspaceLinkInPr":false,"allowAgentsEditWorkspaces":false,"enterprisePrivacy":true,"chromeMode":false,"githubAuth":"gh","terminalScrollbackBytes":4194304,"terminalPresets":[],"bigTerminalPreset":"none","experimental":["multiRepo","splitTabs","stackedPrs","codexAgent","cloudWorkspaces","pokes","artifactsPage"],"activeOrgId":"o1","remoteKeepAwake":false,"allowAgentsUsePreviews":true,"codexExecutablePath":"/opt/homebrew/bin/codex","codexSandbox":"readOnly","presenceSharing":false,"teamNotifications":{"pokes":true,"mentions":false,"watched":true,"comments":false},"managed":{"orgId":"o1","orgName":"Acme","keys":["defaultPermissionMode","enterprisePrivacy"],"maxPermissionMode":"acceptEdits"}},
+    {"workspacesRoot":"/w","defaultPermissionMode":"default","defaultModel":"default","followUpBehavior":"steer","notifyOnFinish":true,"remoteControlEnabled":false,"notifyOnNeedsInput":true,"notifyOnError":true,"notificationSound":"default","messageSendKey":"enter","autoConvertLongText":true,"autoResumeAfterUsageLimit":false,"caffeinate":false,"expandToolCalls":false,"showArtifactsTab":true,"artifactsEnabled":true,"defaultFastMode":false,"loadouts":[],"hiddenModelIds":[],"prompts":{},"defaultBranchPrefixType":"none","defaultBranchPrefix":"","autoRenameBranches":true,"renameWorkspaceOnBranchName":true,"archiveOnMerge":false,"treatOptionalChecksAsBlocking":false,"automergeButton":false,"includeWorkspaceLinkInPr":false,"allowAgentsEditWorkspaces":false,"enterprisePrivacy":true,"chromeMode":false,"githubAuth":"gh","terminalScrollbackBytes":4194304,"terminalPresets":[],"bigTerminalPreset":"none","experimental":["multiRepo","splitTabs","stackedPrs","codexAgent","cloudWorkspaces","pokes","artifactsPage"],"activeOrgId":"o1","remoteKeepAwake":false,"allowAgentsUsePreviews":false,"codexSandbox":"workspaceWrite","presenceSharing":true,"teamNotifications":{"pokes":true,"mentions":true,"watched":true,"comments":true}}
+  ],
+  "SettingsPatch": [
+    {"allowAgentsUsePreviews":true,"codexExecutablePath":null,"codexSandbox":"fullAccess","presenceSharing":false,"teamNotifications":{"pokes":false,"mentions":true,"watched":true,"comments":true},"experimental":["codexAgent"]},
+    {"codexExecutablePath":"/usr/local/bin/codex"}
+  ],
+  "ManagedState": [
+    {"orgId":"o1","orgName":"Acme","keys":["defaultPermissionMode"],"maxPermissionMode":"plan"},
+    {"orgId":"o2","orgName":"Beta","keys":[]}
+  ],
+  "TeamNotificationPrefs": [
+    {"pokes":true,"mentions":false,"watched":true,"comments":true}
+  ],
+  "CodexSandbox": [
+    "readOnly",
+    "workspaceWrite",
+    "fullAccess"
+  ]
+}

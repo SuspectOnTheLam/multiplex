@@ -1,6 +1,7 @@
 import { bbDesktopClipboardContentSchema } from "@bb/desktop-contract";
 import { clipboard, ClipboardItem, ipcMain } from "electron";
 import { BB_DESKTOP_WRITE_CLIPBOARD_CHANNEL } from "./desktop-window-command-ipc.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 export function registerDesktopClipboardIpc(
   applicationWindowWebContentsIds: ReadonlySet<number>,
@@ -9,7 +10,9 @@ export function registerDesktopClipboardIpc(
     BB_DESKTOP_WRITE_CLIPBOARD_CHANNEL,
     async (event, payload: unknown) => {
       if (!applicationWindowWebContentsIds.has(event.sender.id)) {
-        throw new Error("Clipboard writes are limited to bb windows");
+        throw new Error(
+          `Clipboard writes are limited to ${DESKTOP_BRAND.productName} windows`,
+        );
       }
       const { text, html } = bbDesktopClipboardContentSchema.parse(payload);
       if (html === undefined) {

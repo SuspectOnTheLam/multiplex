@@ -11,6 +11,7 @@ import { action } from "../../action.js";
 import { createCliBbSdk } from "../../client.js";
 import { requireThreadId, resolveContextThreadId } from "../../context-env.js";
 import { printThreadContextLabel, type ResolvedId } from "../helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 interface ThreadOpenCommandOptions {
   line?: string;
@@ -37,11 +38,13 @@ export function registerOpenCommand(
 ): void {
   parent
     .command("open")
-    .description("Open a BB thread, optionally with a file in its panel")
+    .description(
+      `Open a ${BRAND.productName} thread, optionally with a file in its panel`,
+    )
     .usage("[id] [path] [options]")
     .argument(
       "[id]",
-      "Thread ID. Inside a BB thread, omit it to target the current thread; a lone argument that is not a thread ID opens that file in the current thread",
+      `Thread ID. Inside a ${BRAND.productName} thread, omit it to target the current thread; a lone argument that is not a thread ID opens that file in the current thread`,
     )
     .argument("[path]", "Thread-relative or absolute file path to open")
     .option("--line <number>", "Line number to focus")
@@ -132,7 +135,7 @@ function resolveThreadOpenTarget(
 
   if (!contextThreadId) {
     throw new Error(
-      "Missing thread ID. Pass <threadId> [path], or run inside a BB thread.",
+      `Missing thread ID. Pass <threadId> [path], or run inside a ${BRAND.productName} thread.`,
     );
   }
   return {

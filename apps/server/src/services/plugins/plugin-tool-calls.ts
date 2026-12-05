@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ToolCallResponse } from "@bb/domain";
 import type { ServerLogger } from "../../types.js";
+import { BRAND } from "@bb/config/brand";
 
 export const PLUGIN_TOOL_CALL_AWAITING_USER_RESULT_TEXT =
   "The request is shown to the user. A successful result will arrive separately. Do not ask again or assume an answer. Continue independent work; if blocked, briefly say what you are waiting for and end your turn.";
@@ -63,7 +64,7 @@ function failedToolCallResponse(
 
 function pluginStoppedError(pluginId: string): Error {
   return new Error(
-    `the "${pluginId}" plugin stopped before the call finished (it was reloaded, updated or disabled, or bb restarted), so its result will not arrive. Call the tool again if you still need it.`,
+    `the "${pluginId}" plugin stopped before the call finished (it was reloaded, updated or disabled, or ${BRAND.productName} restarted), so its result will not arrive. Call the tool again if you still need it.`,
   );
 }
 

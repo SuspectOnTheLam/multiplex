@@ -12,6 +12,7 @@ import {
 import type { ApplicationMenuAccelerators } from "./desktop-menu-shortcuts.js";
 import { builtinServerName } from "./server-target.js";
 import type { ConnectServerSyncSkipReason } from "./connect-server-sync.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 const LOCAL_LOGS_MENU_LABEL = "Local Logs";
 const OPEN_NEW_TAB_MENU_LABEL = "New Tab";
@@ -21,9 +22,9 @@ const NEW_WINDOW_MENU_LABEL = "New Window";
 const CLOSE_WINDOW_MENU_LABEL = "Close Window";
 const OPEN_SETTINGS_MENU_LABEL = "Settings…";
 const VIEW_LICENSE_MENU_LABEL = "View License";
-const LICENSE_URL = "https://github.com/get-bb/bb/blob/main/LICENSE";
-const UNINSTALL_MENU_LABEL = "How to Uninstall bb";
-const UNINSTALL_URL = "https://getbb.app/uninstall";
+const LICENSE_URL = DESKTOP_BRAND.licenseUrl;
+const UNINSTALL_MENU_LABEL = `How to Uninstall ${DESKTOP_BRAND.productName}`;
+const UNINSTALL_URL = DESKTOP_BRAND.uninstallUrl;
 const TOGGLE_DEVELOPER_TOOLS_MENU_LABEL = "Toggle Developer Tools";
 const TOGGLE_DEVELOPER_TOOLS_ACCELERATOR = "Command+Option+I";
 const DESKTOP_SETTINGS_MENU_LABEL = "Desktop Settings";

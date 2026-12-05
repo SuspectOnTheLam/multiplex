@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "multiplex-site",
+  "compatibility_date": "2026-12-01",
+  "routes": [
+    { "pattern": "multiplex.build", "custom_domain": true },
+    { "pattern": "www.multiplex.build", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}

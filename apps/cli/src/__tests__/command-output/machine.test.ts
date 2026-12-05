@@ -65,7 +65,7 @@ const creating: Host = {
   },
 };
 
-describe("bb machine command output", () => {
+describe("multiplex machine command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -225,7 +225,7 @@ describe("bb machine command output", () => {
       runCommand(["machine", "create", "--provider", "ssh"], register),
     ).rejects.toThrow("process.exit:130");
     expect(collectLogPayloads(vi.mocked(console.error))).toEqual([
-      "Error: Stopped following; creation continues. Use bb machine remove <host-id> to cancel.",
+      "Error: Stopped following; creation continues. Use multiplex machine remove <host-id> to cancel.",
     ]);
   });
 
@@ -272,7 +272,7 @@ describe("bb machine command output", () => {
     },
   );
 
-  it("bb machine list marks the server machine in the table", async () => {
+  it("multiplex machine list marks the server machine in the table", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_120_000);
     stubServerApi({
       "v1.hosts.$get": vi.fn(async () => [
@@ -302,7 +302,7 @@ describe("bb machine command output", () => {
     ]);
   });
 
-  it("hides disposable sandboxes from bb machine list until --all", async () => {
+  it("hides disposable sandboxes from multiplex machine list until --all", async () => {
     const sandbox: Host = {
       ...hosts[0]!,
       id: "host-sandbox",
@@ -335,7 +335,7 @@ describe("bb machine command output", () => {
     ).toEqual([...hosts, sandbox]);
   });
 
-  it("bb machine retry-update resolves the machine and requests a retry", async () => {
+  it("multiplex machine retry-update resolves the machine and requests a retry", async () => {
     const retryUpdate = vi.fn(async () => ({ ok: true as const }));
     stubServerApi({
       "v1.hosts.$get": vi.fn(async () => hosts),
@@ -355,7 +355,7 @@ describe("bb machine command output", () => {
     ["resume", "v1.hosts.:id.resume.$post", "resumed"],
     ["retry-cleanup", "v1.hosts.:id.retry-cleanup.$post", "removed"],
   ] as const)(
-    "bb machine %s resolves the machine and invokes the lifecycle action",
+    "multiplex machine %s resolves the machine and invokes the lifecycle action",
     async (command, route, message) => {
       const lifecycleAction = vi.fn(async () =>
         command === "retry-cleanup"
@@ -418,7 +418,7 @@ describe("bb machine command output", () => {
     ]);
   });
 
-  it("bb machine provider-cli install exits non-zero when the install fails", async () => {
+  it("multiplex machine provider-cli install exits non-zero when the install fails", async () => {
     const job = {
       id: "job_1",
       hostId: "host-primary",
@@ -462,7 +462,7 @@ describe("bb machine command output", () => {
     expect(console.error).toHaveBeenCalledWith("Error: npm exited with 1");
   });
 
-  it("bb machine remove resolves and removes a provider machine", async () => {
+  it("multiplex machine remove resolves and removes a provider machine", async () => {
     const remove = vi.fn(async () => ({
       ok: true as const,
       progress: "complete" as const,
@@ -484,7 +484,7 @@ describe("bb machine command output", () => {
     ]);
   });
 
-  it("bb machine remove reports a removal that is still in progress", async () => {
+  it("multiplex machine remove reports a removal that is still in progress", async () => {
     stubServerApi({
       "v1.hosts.$get": vi.fn(async () => hosts),
       "v1.hosts.:id.$delete": vi.fn(async () => ({
@@ -497,11 +497,11 @@ describe("bb machine command output", () => {
     await runCommand(["machine", "remove", "laptop", "--yes"], register);
 
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Machine host-remote is still being removed; check progress with bb machine show host-remote",
+      "Machine host-remote is still being removed; check progress with multiplex machine show host-remote",
     ]);
   });
 
-  it("bb machine remove --force skips cleanup for a stranded machine", async () => {
+  it("multiplex machine remove --force skips cleanup for a stranded machine", async () => {
     const remove = vi.fn(async () => ({
       ok: true as const,
       progress: "complete" as const,

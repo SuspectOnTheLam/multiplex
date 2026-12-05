@@ -73,6 +73,7 @@ import { manualHostCommand } from "../services/machines/manual-provider.js";
 import { prepareReconnect } from "../services/machines/reconnect.js";
 import { emitPluginHostDeleted } from "../services/plugins/plugin-thread-events.js";
 import { resolveHostProviderEnv } from "../services/plugins/plugin-agent-contributions.js";
+import { BRAND } from "@bb/config/brand";
 
 const DISCOVERED_REPOS_MAX_DEPTH = 5;
 const DISCOVERED_REPOS_SINCE_DAYS = 30;
@@ -141,9 +142,9 @@ async function revokeConnectMachineCredential(
   } catch (error) {
     deps.logger.error(
       { err: error, machineId },
-      "Host was removed locally, but its bb connect machine credential could not be revoked. Revoke this machine manually from the getbb.app dashboard.",
+      `Host was removed locally, but its ${BRAND.productName} connect machine credential could not be revoked. Revoke this machine manually from your account at ${BRAND.websiteUrl}.`,
     );
-    return `The machine was removed from this server, but its bb connect credential could not be revoked: ${errorMessage(error)}. Revoke it from the getbb.app dashboard.`;
+    return `The machine was removed from this server, but its ${BRAND.productName} connect credential could not be revoked: ${errorMessage(error)}. Revoke it from your account at ${BRAND.websiteUrl}.`;
   }
 }
 

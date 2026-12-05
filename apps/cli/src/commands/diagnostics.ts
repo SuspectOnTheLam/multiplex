@@ -11,6 +11,7 @@ import {
 } from "../cli-error-log.js";
 import { parseDurationMs } from "../duration.js";
 import { columnWidths, printBorderlessTable } from "../table.js";
+import { BRAND } from "@bb/config/brand";
 
 interface CliErrorsOptions {
   clear?: boolean;
@@ -55,12 +56,12 @@ export function tallyCliErrors(
 export function registerDiagnosticsCommands(program: Command): void {
   const diagnostics = program
     .command("diagnostics")
-    .description("Inspect local bb CLI diagnostics");
+    .description(`Inspect local ${BRAND.productName} CLI diagnostics`);
 
   diagnostics
     .command("cli-errors")
     .description(
-      "Tally failed bb invocations recorded on this machine, most frequent first (records the command path, error code, and the unknown command or flag; never argument values)",
+      `Tally failed ${BRAND.productName} invocations recorded on this machine, most frequent first (records the command path, error code, and the unknown command or flag; never argument values)`,
     )
     .option(
       "--since <duration>",
@@ -109,7 +110,9 @@ export function registerDiagnosticsCommands(program: Command): void {
           console.log("Recording is off (BB_CLI_ERROR_LOG=0).");
         }
         if (rows.length === 0) {
-          console.log(`No failed bb invocations recorded in ${logPath}`);
+          console.log(
+            `No failed ${BRAND.productName} invocations recorded in ${logPath}`,
+          );
           return;
         }
         const tableRows = rows.map((row) => [

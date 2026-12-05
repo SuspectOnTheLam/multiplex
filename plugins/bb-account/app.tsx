@@ -47,21 +47,24 @@ const DANGER_QUIET_CLASS =
 
 const ERROR_COPY: Record<string, string> = {
   invalid_code:
-    "That code is invalid or has expired. Get a new one from the getbb.app dashboard.",
+    "That code is invalid or has expired. Get a new one from the multiplex.build dashboard.",
   expired_code:
-    "That code has expired. Get a new one from the getbb.app dashboard.",
+    "That code has expired. Get a new one from the multiplex.build dashboard.",
   already_used:
-    "That code was already used. Get a new one from the getbb.app dashboard.",
-  network: "Couldn't reach getbb.app. Check your connection, then try again.",
+    "That code was already used. Get a new one from the multiplex.build dashboard.",
+  network:
+    "Couldn't reach multiplex.build. Check your connection, then try again.",
   rate_limited:
     "Too many sign-in attempts from this network. Wait a minute, then try again.",
   unavailable:
-    "getbb.app couldn't handle that request right now. Try again in a minute.",
-  unauthorized: "getbb.app rejected the new pairing. Try again.",
+    "multiplex.build couldn't handle that request right now. Try again in a minute.",
+  unauthorized: "multiplex.build rejected the new pairing. Try again.",
   profile_unavailable:
-    "bb saved the pairing, but getbb.app didn't return your account yet. bb keeps retrying.",
+    "Multiplex saved the pairing, but multiplex.build didn't return your account yet. Multiplex keeps retrying.",
   superseded:
     "Another sign-in or a sign-out replaced this one. Check the account above.",
+  not_available:
+    "Accounts and remote access aren't available on multiplex.build yet. Everything else works without an account.",
 };
 
 function errorText(error: unknown): string {
@@ -192,10 +195,10 @@ function SignOutDialog({
         {open ? (
           <>
             <DialogHeader>
-              <DialogTitle>Sign out of your bb account?</DialogTitle>
+              <DialogTitle>Sign out of your Multiplex account?</DialogTitle>
               <DialogDescription>
-                getbb.app forgets this bb. Remote access and hosted services
-                stop until you sign in again.
+                multiplex.build forgets this Multiplex. Remote access and hosted
+                services stop until you sign in again.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -333,8 +336,8 @@ function ProfilePendingContent({
     <div className="space-y-4">
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Icon name="Spinner" className="size-4 animate-spin" />
-        This bb is paired with getbb.app, but hasn't loaded your account yet. It
-        keeps retrying.
+        This Multiplex is paired with multiplex.build, but hasn't loaded your
+        account yet. It keeps retrying.
       </p>
       <div className="-mx-4 flex flex-wrap items-center gap-3 border-t border-border-seam px-4 pt-3">
         <span className="min-w-0 text-xs text-muted-foreground">
@@ -351,8 +354,8 @@ function signOutNotice(result: SignOutResult): ReactNode {
   if (result.revocation !== "failed") return null;
   return (
     <p className="text-xs text-destructive-text">
-      Signed out here, but getbb.app didn't confirm it revoked this server (
-      {result.message}). Remove it from{" "}
+      Signed out here, but multiplex.build didn't confirm it revoked this server
+      ({result.message}). Remove it from{" "}
       <UrlLink href={result.dashboardUrl} target="_blank" rel="noreferrer">
         your dashboard
       </UrlLink>
@@ -483,7 +486,7 @@ function SignInDialogBody({
               target="_blank"
               rel="noreferrer"
             >
-              Open getbb.app
+              Open multiplex.build
               <Icon name="ExternalLink" className="size-3.5" />
             </UrlLink>
           </Button>
@@ -603,9 +606,10 @@ function SignInDialog({
         {open ? (
           <>
             <DialogHeader>
-              <DialogTitle>Sign in to your bb account</DialogTitle>
+              <DialogTitle>Sign in to your Multiplex account</DialogTitle>
               <DialogDescription>
-                Approve this bb on getbb.app. You sign in with GitHub there.
+                Approve this Multiplex on multiplex.build. You sign in with
+                GitHub there.
               </DialogDescription>
             </DialogHeader>
             <SignInDialogBody
@@ -646,8 +650,9 @@ function SignedOutContent({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Sign in to link this bb to your getbb.app account. Remote access and
-        hosted services such as title and commit message generation use it.
+        Sign in to link this Multiplex to your multiplex.build account. Remote
+        access and hosted services such as title and commit message generation
+        use it.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" onClick={() => setDialogOpen(true)}>
@@ -665,7 +670,8 @@ function SignedOutContent({
       </div>
       {codeOpen ? <PairCodeForm rpc={rpc} onDone={onChanged} /> : null}
       <p className="text-xs text-subtle-foreground">
-        From a terminal: <span className="font-mono">bb account login</span>
+        From a terminal:{" "}
+        <span className="font-mono">multiplex account login</span>
       </p>
       <SignInDialog
         open={dialogOpen}
@@ -693,7 +699,7 @@ function AccountSettingsSection() {
   if (loadError !== null && state === null) {
     return (
       <p className="text-sm text-destructive-text">
-        Failed to load your bb account: {loadError}
+        Failed to load your Multiplex account: {loadError}
       </p>
     );
   }
@@ -731,7 +737,7 @@ function AccountSettingsSection() {
 export default definePluginApp((app) => {
   app.slots.settingsSection({
     id: "account",
-    description: "The getbb.app account this bb is signed in to.",
+    description: "The multiplex.build account this Multiplex is signed in to.",
     component: AccountSettingsSection,
   });
 });

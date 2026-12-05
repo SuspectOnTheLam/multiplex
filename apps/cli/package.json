@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "type": "module",
   "bin": {
-    "bb": "./bin/bb",
+    "multiplex": "./bin/multiplex",
     "title": "./bin/title"
   },
   "scripts": {

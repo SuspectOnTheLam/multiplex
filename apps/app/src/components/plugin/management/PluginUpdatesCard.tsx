@@ -15,6 +15,7 @@ import {
   reviewableRangeUpgrade,
 } from "./plugin-status";
 import { UpdatePluginDialog } from "./UpdatePluginDialog";
+import { BRAND } from "@bb/config/brand";
 
 function pluginCompatibilityBlockedVersion(
   plugin: PluginListItem,
@@ -149,12 +150,12 @@ function PluginRangeUpgradeStatus({ plugin }: { plugin: PluginListItem }) {
                 ? `The marketplace now lists ${rangeUpgrade.range}.`
                 : null,
               rangeUpgrade.breaking
-                ? "It may include breaking changes, so bb won’t install it until you review it."
+                ? `It may include breaking changes, so ${BRAND.productName} won’t install it until you review it.`
                 : "Review it to change the range and update.",
             ]
               .filter((part) => part !== null)
               .join(" ")
-          : `${sentence(rangeUpgrade.reasons[0] ?? "it isn’t compatible with this bb")} ${plugin.version} remains installed.`}
+          : `${sentence(rangeUpgrade.reasons[0] ?? `it isn’t compatible with this ${BRAND.productName}`)} ${plugin.version} remains installed.`}
       </p>
     </div>
   );
@@ -185,8 +186,8 @@ export function PluginDetailReleaseStatus({
             aria-hidden
           />
           <p className="min-w-0 text-xs leading-relaxed text-muted-foreground">
-            bb couldn&rsquo;t activate {failure.label}. It restored{" "}
-            {plugin.version} and its data.
+            {BRAND.productName} couldn&rsquo;t activate {failure.label}. It
+            restored {plugin.version} and its data.
           </p>
         </div>
         {plugin.updateState.availableLabel === null ? (
@@ -248,7 +249,7 @@ export function PluginDetailReleaseStatus({
       <div className="min-w-0">
         <p className="text-xs leading-relaxed text-muted-foreground">
           {blockedReasons[0] === undefined
-            ? `${blockedVersion} isn’t compatible with this bb.`
+            ? `${blockedVersion} isn’t compatible with this ${BRAND.productName}.`
             : sentence(blockedReasons[0])}{" "}
           {plugin.version} remains installed. Keep using it and check again when
           a compatible plugin version is available.

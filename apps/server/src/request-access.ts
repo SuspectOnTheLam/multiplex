@@ -13,12 +13,12 @@ import {
 import { LOCAL_ACCESS_TOKEN_PREFIX } from "@bb/config/local-access-token";
 import { PLUGIN_RPC_CALLER_HEADER } from "./services/plugins/plugin-rpc-caller.js";
 import type { MachineAuthService } from "./services/machine-auth.js";
+import { BRAND } from "@bb/config/brand";
 
 export const TUNNEL_MARKER_HEADER_NAME = "x-bb-tunnel-marker";
 const GATE_HEADER_PREFIX = "x-bb-gate-";
 const REQUEST_ACCESS_CONTEXT_KEY = "bbRequestAccess";
-export const UNAUTHENTICATED_MESSAGE =
-  "Sign in to this bb first: get a pairing code from `bb access pair` on the server machine or Settings → Devices on a signed-in device, then enter it on bb's sign-in screen (reload any open bb page) or run `bb access login --code <code>`. On the server machine the bb CLI signs in with <data dir>/local-access-token; set BB_DATA_DIR if bb uses another data directory.";
+export const UNAUTHENTICATED_MESSAGE = `Sign in to this ${BRAND.productName} first: get a pairing code from \`${BRAND.cliName} access pair\` on the server machine or Settings → Devices on a signed-in device, then enter it on ${BRAND.productName}'s sign-in screen (reload any open ${BRAND.productName} page) or run \`${BRAND.cliName} access login --code <code>\`. On the server machine the ${BRAND.productName} CLI signs in with <data dir>/local-access-token; set BB_DATA_DIR if ${BRAND.productName} uses another data directory.`;
 export const CREDENTIAL_REQUIRES_HTTPS_MESSAGE =
   "This sign-in was made over HTTPS and is not accepted over plain HTTP. Use the HTTPS address, or sign in again on this address.";
 

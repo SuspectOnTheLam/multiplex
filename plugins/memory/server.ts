@@ -269,7 +269,7 @@ function writeScope(
   if (scope === "global") return { scope: "global", projectId: null };
   if (projectId === undefined) {
     throw new CliError(
-      "project-scoped memory requires a BB project context; run inside a project thread",
+      "project-scoped memory requires a Multiplex project context; run inside a project thread",
     );
   }
   return { scope: "project", projectId };
@@ -284,7 +284,7 @@ function scopeSql(
   }
   if (scope === "project") {
     if (!projectId)
-      throw new CliError("project scope requires a BB project context");
+      throw new CliError("project scope requires a Multiplex project context");
     return {
       sql: "m.scope = 'project' AND m.project_id = ?",
       params: [projectId],

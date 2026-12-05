@@ -117,7 +117,7 @@ import {
   type MainThreadCost,
 } from "../system/event-loop-work.js";
 import { parseStoredEvent } from "./thread-data.js";
-import { readThreadHeadState } from "./thread-head-state.js";
+import { readLatestTimelineHeadState } from "./timeline-head-state-memo.js";
 import { decodeStoredEventRowCached } from "./stored-event-decode-cache.js";
 import {
   keepTimelineProjection,
@@ -1610,7 +1610,7 @@ function buildThreadTimelineInternal(
   const headState =
     options.page.kind === "latest"
       ? measureThreadTimelineStage(profile, "head-state", () =>
-          readThreadHeadState(
+          readLatestTimelineHeadState(
             db,
             { ...thread, status: snapshot.status },
             {
@@ -1639,6 +1639,7 @@ function buildThreadTimelineInternal(
     includeNestedRows,
     omitSettledDelegationChildRows: deferContent,
   };
+  const optionsWithoutHeadSummary = { ...timelineOptions, isLatestPage: false };
   const project = (
     cachedEventProjection: EventProjection | null,
   ): BuiltTimelineProjection => {
@@ -1694,7 +1695,7 @@ function buildThreadTimelineInternal(
           acceptedClientRequestContext,
           contextWindowEvents: [],
           events: decodedEvents,
-          options: timelineOptions,
+          options: optionsWithoutHeadSummary,
           projection: eventProjection,
         }),
     );

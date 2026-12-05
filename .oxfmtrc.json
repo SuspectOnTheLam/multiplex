@@ -4,6 +4,11 @@
   "sortPackageJson": false,
   "ignorePatterns": [
     "node_modules/",
+    "native/",
+    "cloud/",
+    "site/",
+    "bench/",
+    "docs/multiplex/",
     "dist/",
     "build/",
     "coverage/",

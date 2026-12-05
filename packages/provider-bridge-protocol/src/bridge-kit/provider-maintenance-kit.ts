@@ -1,4 +1,5 @@
 import { hostToolchain, execPortableFile } from "@bb/process-utils";
+import { setMaxListeners } from "node:events";
 import path from "node:path";
 import semverCompare from "semver/functions/compare.js";
 import semverValid from "semver/functions/valid.js";
@@ -20,6 +21,18 @@ export async function resolveExecutablePath(
   return hostToolchain.resolve(command, env === undefined ? {} : { env });
 }
 
+let probeAbort: AbortController | null = null;
+
+function probeSignal(): AbortSignal {
+  if (probeAbort === null) {
+    const controller = new AbortController();
+    setMaxListeners(0, controller.signal);
+    process.once("exit", () => controller.abort());
+    probeAbort = controller;
+  }
+  return probeAbort.signal;
+}
+
 export async function commandOutput(
   command: string,
   args: readonly string[],
@@ -30,6 +43,7 @@ export async function commandOutput(
       cwd: process.cwd(),
       env: env ?? process.env,
       maxBuffer: 1024 * 1024,
+      signal: probeSignal(),
       timeout: INSTALLATION_CHECK_TIMEOUT_MS,
     });
     return stdout.trim();

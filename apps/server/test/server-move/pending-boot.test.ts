@@ -232,7 +232,7 @@ describe("imported server boot", () => {
     }
   });
 
-  it("leaves machineServerUrl alone for bb connect moves when bb account holds the pairing", async () => {
+  it("leaves machineServerUrl alone for Multiplex connect moves when Multiplex account holds the pairing", async () => {
     const { dataDir, db } = await openImportedDataDir();
     try {
       setPluginKvValue(
@@ -264,7 +264,7 @@ describe("imported server boot", () => {
     }
   });
 
-  it("leaves machineServerUrl alone for bb connect moves", async () => {
+  it("leaves machineServerUrl alone for Multiplex connect moves", async () => {
     const { dataDir, db } = await openImportedDataDir();
     try {
       setPluginKvValue(
@@ -594,7 +594,7 @@ describe("interrupted server import at boot", () => {
     await writeFile(join(dataDir, "bb.db"), "partial database");
     await writeJournal(dataDir, ["plugins/npm", "bb.db"]);
     const logger = { error: vi.fn() };
-    const message = `bb server import into ${dataDir} was interrupted, so this server won't start on partial data. Run bb server import <file> --data-dir ${dataDir} again; it rolls back the interrupted import first.`;
+    const message = `multiplex server import into ${dataDir} was interrupted, so this server won't start on partial data. Run multiplex server import <file> --data-dir ${dataDir} again; it rolls back the interrupted import first.`;
 
     await expect(
       refuseInterruptedServerImport({ dataDir, logger }),

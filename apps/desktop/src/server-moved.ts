@@ -27,6 +27,7 @@ import {
   type ServerTargetFs,
   type ServerTargetStore,
 } from "./server-target.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 export const SERVER_MOVE_NOTICE_FILE_NAME = "server-move-notice.json";
 export const SERVER_MOVED_WATCH_DEBOUNCE_MS = 500;
@@ -254,7 +255,10 @@ export function resolveServerMovedTarget(
     return { ok: true, target: { kind: "custom", url } };
   }
   if (file.connectHandle === null) {
-    return { ok: false, reason: "a bb Connect move has no connectHandle" };
+    return {
+      ok: false,
+      reason: `a ${DESKTOP_BRAND.productName} Connect move has no connectHandle`,
+    };
   }
   return {
     ok: true,
@@ -296,8 +300,8 @@ export function formatServerMovedNotice(
   move: DesktopServerMove,
 ): ServerMovedNotice {
   return {
-    detail: "bb now opens there. This computer stays connected.",
-    message: `Your bb server moved to ${move.toHostName}`,
+    detail: `${DESKTOP_BRAND.productName} now opens there. This computer stays connected.`,
+    message: `Your ${DESKTOP_BRAND.productName} server moved to ${move.toHostName}`,
   };
 }
 
@@ -378,7 +382,7 @@ export async function ensureServerMovedRuntime(
   }
   if (!(await args.isLocalAddressFree())) {
     args.logInfo(
-      `[desktop] another bb process answers at ${args.localServerUrl}; not starting a machine runtime from this app`,
+      `[desktop] another ${DESKTOP_BRAND.productName} process answers at ${args.localServerUrl}; not starting a machine runtime from this app`,
     );
     return "external";
   }
@@ -606,7 +610,7 @@ export async function readServerMovedConnectCredential(
     raw = await readFile(configPath, "utf8");
   } catch (error) {
     args.logWarning(
-      `[desktop] could not read ${configPath} for this computer's bb Connect access: ${errorMessage(error)}`,
+      `[desktop] could not read ${configPath} for this computer's ${DESKTOP_BRAND.productName} Connect access: ${errorMessage(error)}`,
     );
     return null;
   }
@@ -615,7 +619,7 @@ export async function readServerMovedConnectCredential(
     config = parseBbAppManagedConfig(JSON.parse(raw));
   } catch (error) {
     args.logWarning(
-      `[desktop] ignoring ${configPath} for bb Connect access: ${errorMessage(error)}`,
+      `[desktop] ignoring ${configPath} for ${DESKTOP_BRAND.productName} Connect access: ${errorMessage(error)}`,
     );
     return null;
   }

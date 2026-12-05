@@ -51,6 +51,7 @@ import type { HostDaemonServerRoutes } from "@bb/host-daemon-contract";
 import type { PluginService } from "../services/plugins/plugin-service.js";
 import { HostEnvironmentSync } from "../services/hosts/host-environment-sync.js";
 import { requestHostDerivedStateRefresh } from "../services/hosts/host-derived-state.js";
+import { BRAND } from "@bb/config/brand";
 
 const sessionOpenCompatibilitySchema = z
   .object({
@@ -174,7 +175,7 @@ export function registerInternalSessionRoutes(
       throw new ApiError(
         410,
         SERVER_MOVED_ERROR_CODE,
-        `This bb server moved to ${movedTo.toHostName} (${movedTo.serverUrl})`,
+        `This ${BRAND.productName} server moved to ${movedTo.toHostName} (${movedTo.serverUrl})`,
         { details: movedTo, retryable: false },
       );
     }

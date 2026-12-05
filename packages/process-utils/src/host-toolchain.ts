@@ -422,7 +422,7 @@ export class HostToolchain {
     }
     throw Object.assign(
       new Error(
-        "The Node runtime was removed and no replacement was found. Reinstall Node or restart bb with an available runtime.",
+        "The Node runtime was removed and no replacement was found. Reinstall Node or restart the app with an available runtime.",
       ),
       { code: "ENOENT" },
     );

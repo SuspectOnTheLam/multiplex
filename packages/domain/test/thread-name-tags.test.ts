@@ -11,8 +11,13 @@ describe("thread name tags", () => {
   it("round-trips user-provided literal bb-prefixed titles", () => {
     const providerName = toProviderExternalThreadName("[bb] Literal");
 
-    expect(providerName).toBe("[bb] [bb] Literal");
+    expect(providerName).toBe("[Multiplex] [bb] Literal");
     expect(fromProviderExternalThreadName(providerName)).toBe("[bb] Literal");
+  });
+
+  it("strips the tag that stock bb wrote on threads imported from bb", () => {
+    expect(fromProviderExternalThreadName("[bb] Imported")).toBe("Imported");
+    expect(fromProviderExternalThreadName("Untagged")).toBe("Untagged");
   });
 
   it("normalizes provider title events by stripping one bb tag", () => {

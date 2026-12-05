@@ -60,6 +60,7 @@ import {
   pluginTokenRequestSchema,
   pluginUpdateCheckRequestSchema,
 } from "@bb/server-contract";
+import { BRAND } from "@bb/config/brand";
 
 interface PluginRoutesDeps {
   config: Pick<ServerRuntimeConfig, "serverPort" | "appUrl" | "devAppPort">;
@@ -278,7 +279,7 @@ async function tokenAuthProblem(
       status: 401,
       error:
         'missing or invalid plugin token — send it as the "x-bb-plugin-token" header ' +
-        "or ?token=; print it with `bb plugin token " +
+        `or ?token=; print it with \`${BRAND.cliName} plugin token ` +
         `${id}\``,
     };
   }

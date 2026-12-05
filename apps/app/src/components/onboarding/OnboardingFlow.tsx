@@ -147,6 +147,8 @@ import {
   type AgentSignInTerminals,
   type RefetchProviderStates,
 } from "./useAgentSignIns";
+import { BRAND } from "@bb/config/brand";
+import { ImportBbOnboardingOffer } from "@/components/import-bb/ImportBbOffer";
 
 const SIGN_IN_TERMINAL_COLS = 200;
 const SIGN_IN_TERMINAL_ROWS = 14;
@@ -674,6 +676,7 @@ function AgentStepContainer({
       primaryDisabled={statesLoading && !statesLoad.timedOut}
       onPrimary={onContinue}
     >
+      <ImportBbOnboardingOffer />
       <AgentStep
         machineName={hostName}
         agents={agents}
@@ -866,7 +869,7 @@ function ProjectsStepContainer({
             : reposQuery.isError
               ? {
                   kind: "error",
-                  message: "bb couldn't scan this computer for git repos.",
+                  message: `${BRAND.productName} couldn't scan this computer for git repos.`,
                 }
               : { kind: "results", truncated: reposQuery.data.truncated }
         }

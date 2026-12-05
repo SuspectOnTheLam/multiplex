@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRAND } from "@bb/config/brand";
 import { ServerArchiveError } from "./errors.js";
 import {
   findRelativePathConflict,
@@ -66,13 +67,13 @@ export function parseServerArchiveManifest(
   if (!probe.success) {
     throw new ServerArchiveError(
       "corrupt",
-      "Archive manifest is not a bb server archive manifest",
+      `Archive manifest is not a ${BRAND.productName} server archive manifest`,
     );
   }
   if (probe.data.version !== SERVER_ARCHIVE_VERSION) {
     throw new ServerArchiveError(
       "unsupported_version",
-      `Unsupported bb server archive version ${String(probe.data.version)}`,
+      `Unsupported ${BRAND.productName} server archive version ${String(probe.data.version)}`,
     );
   }
   const parsed = serverArchiveManifestSchema.safeParse(value);

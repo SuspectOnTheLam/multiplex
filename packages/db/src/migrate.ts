@@ -8,6 +8,7 @@ import {
   compatibleMigrationHashes,
   publishedMigrationWhensByTag,
 } from "./migration-history.js";
+import { BRAND } from "@bb/config/brand";
 
 export interface ResolveMigrationsFolderForModuleDirArgs {
   moduleDir: string;
@@ -762,7 +763,7 @@ function validatePendingInteractionsSchema(db: DbConnection): void {
         missingOrMismatchedIndexes.length > 0
           ? `Missing or mismatched indexes: ${missingOrMismatchedIndexes.join("; ")}.`
           : null,
-        "This usually means the local DB was created by an incompatible prelaunch migration history. Restart BB so migrations can run; if this persists in development, back up the DB and run pnpm reset:dev.",
+        `This usually means the local DB was created by an incompatible prelaunch migration history. Restart ${BRAND.productName} so migrations can run; if this persists in development, back up the DB and run pnpm reset:dev.`,
       ]
         .filter((line): line is string => line !== null)
         .join(" "),

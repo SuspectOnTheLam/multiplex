@@ -2286,7 +2286,7 @@ describe("bridge", () => {
         },
         expected: {
           behavior: "deny",
-          messageIncludes: "bb's workspace sandbox allows work inside",
+          messageIncludes: "Multiplex's workspace sandbox allows work inside",
         },
       },
       {
@@ -2302,7 +2302,7 @@ describe("bridge", () => {
         },
         expected: {
           behavior: "deny",
-          messageIncludes: "bb's workspace sandbox allows work inside",
+          messageIncludes: "Multiplex's workspace sandbox allows work inside",
         },
       },
       {
@@ -2317,7 +2317,7 @@ describe("bridge", () => {
         },
         expected: {
           behavior: "deny",
-          messageIncludes: "bb's workspace sandbox allows work inside",
+          messageIncludes: "Multiplex's workspace sandbox allows work inside",
         },
       },
     ] satisfies CanUseToolPolicyCase[];
@@ -4072,7 +4072,7 @@ describe("bridge", () => {
       ).resolves.toMatchObject({
         behavior: "deny",
         message:
-          "The user did not answer: bb could not show the question (the AskUserQuestion input is invalid).",
+          "The user did not answer: Multiplex could not show the question (the AskUserQuestion input is invalid).",
       });
       expect(
         bridge.messages.some((message) => isUserQuestionInteraction(message)),
@@ -4116,7 +4116,7 @@ describe("bridge", () => {
       await expect(resultPromise).resolves.toMatchObject({
         behavior: "deny",
         message:
-          "The user did not answer: bb stopped waiting for the answer (No interactive request handler is configured).",
+          "The user did not answer: Multiplex stopped waiting for the answer (No interactive request handler is configured).",
         toolUseID,
       });
 
@@ -4198,7 +4198,7 @@ describe("bridge", () => {
       await expect(resultPromise).resolves.toMatchObject({
         behavior: "deny",
         message:
-          "The user did not answer: bb could not read the answer it received.",
+          "The user did not answer: Multiplex could not read the answer it received.",
         toolUseID,
       });
 

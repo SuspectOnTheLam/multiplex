@@ -1,7 +1,8 @@
 import type { ServerAccessStatus } from "@bb/server-contract";
 import { isLocalOnlyUrl } from "@/lib/loopback-hostname";
+import { BRAND } from "@bb/config/brand";
 
-export const MACHINE_SERVER_ACCESS_TITLE = "Machines cannot reach this bb yet";
+export const MACHINE_SERVER_ACCESS_TITLE = `Machines cannot reach this ${BRAND.productName} yet`;
 
 type ServerAccessProvider = ServerAccessStatus["providers"][number];
 
@@ -17,8 +18,7 @@ export function machineServerAccessReady(
   return access !== undefined && access.providers.some(providerReachable);
 }
 
-export const MACHINE_SERVER_ACCESS_UNSET_REASON =
-  "Configure how machines should connect to this bb server.";
+export const MACHINE_SERVER_ACCESS_UNSET_REASON = `Configure how machines should connect to this ${BRAND.productName} server.`;
 
 export function machineServerAccessBlockedReason(
   access: ServerAccessStatus | undefined,

@@ -12,6 +12,7 @@ import {
   pairingCodeFromHash,
 } from "./pairing-code";
 import { pairingErrorMessage, redeemPairingCode } from "./redeem-pairing";
+import { BRAND } from "@bb/config/brand";
 
 interface PairingScreenProps {
   reason: AccessSignOutReason;
@@ -52,12 +53,14 @@ function NativeShellSignIn({ shell }: { shell: NativeShell }) {
     <main className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm space-y-1 rounded-lg border border-border bg-card p-5">
         <h1 className="text-base font-semibold">
-          {renewFailed ? "Sign in again from the app" : "Reconnecting to bb…"}
+          {renewFailed
+            ? "Sign in again from the app"
+            : `Reconnecting to ${BRAND.productName}…`}
         </h1>
         {renewFailed && (
           <p className="text-sm text-subtle-foreground">
-            This phone isn't signed in to this bb anymore. Open the app's
-            Settings → Servers and choose Sign in again.
+            This phone isn't signed in to this {BRAND.productName} anymore. Open
+            the app's Settings → Servers and choose Sign in again.
           </p>
         )}
       </div>
@@ -113,11 +116,13 @@ function CodePairingScreen({ reason }: PairingScreenProps) {
         className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-5"
       >
         <div className="space-y-1">
-          <h1 className="text-base font-semibold">Sign in to this bb</h1>
+          <h1 className="text-base font-semibold">
+            Sign in to this {BRAND.productName}
+          </h1>
           <p className="text-sm text-subtle-foreground">
-            On the server machine run <code>bb access pair</code>, or open
-            Settings → Devices on a device that is already signed in, then enter
-            the code.
+            On the server machine run <code>{BRAND.cliName} access pair</code>,
+            or open Settings → Devices on a device that is already signed in,
+            then enter the code.
           </p>
           {reason === "credential_requires_https" && (
             <p className="text-sm text-subtle-foreground">

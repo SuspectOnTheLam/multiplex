@@ -1,3 +1,4 @@
+import { BRAND } from "@bb/config/brand";
 import {
   pluginUpdateJobResponseSchema,
   pluginUpdateJobListResponseSchema,
@@ -471,7 +472,7 @@ export function createPluginsArea(args: CreateSdkAreaArgs): PluginsArea {
     const response = await requestInstall(path, body);
     if ("job" in response) return response.job;
     throw new Error(
-      `installed "${response.plugin.id}" without an install job; this BB server predates background installs`,
+      `installed "${response.plugin.id}" without an install job; this ${BRAND.productName} server predates background installs`,
     );
   }
 
@@ -632,7 +633,7 @@ export function createPluginsArea(args: CreateSdkAreaArgs): PluginsArea {
       const response = await requestUpdate(input);
       if ("job" in response) return response.job;
       throw new Error(
-        "Update completed without a job; this BB server predates background updates",
+        `Update completed without a job; this ${BRAND.productName} server predates background updates`,
       );
     },
     experimental_updateJobs: updateJobs,

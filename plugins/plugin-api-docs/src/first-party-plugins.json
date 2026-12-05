@@ -21,7 +21,7 @@
   },
   {
     "id": "bb-ai",
-    "name": "bb cloud AI",
+    "name": "AI helpers (your API key)",
     "icon": "AiBrain01"
   },
   {
@@ -136,7 +136,7 @@
   },
   {
     "id": "connect",
-    "name": "bb connect",
+    "name": "Multiplex connect",
     "icon": "ComputerCloud"
   },
   {
@@ -201,12 +201,12 @@
   },
   {
     "id": "bb-account",
-    "name": "bb account",
+    "name": "Multiplex account",
     "icon": "UserRound"
   },
   {
     "id": "bb-guide",
-    "name": "BB guide",
+    "name": "Multiplex guide",
     "icon": "Explore"
   },
   {

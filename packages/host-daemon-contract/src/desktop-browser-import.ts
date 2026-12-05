@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRAND } from "@bb/domain/brand";
 
 export const DESKTOP_BROWSER_IMPORT_SOURCE_IDS = [
   "chrome",
@@ -112,8 +113,7 @@ const UNAVAILABLE_COPY: Readonly<
     "Needs Keychain access to read its cookie encryption key. Approve the prompt and try again.",
   keychainItemMissing:
     "No matching encryption key was found in your Keychain. Open and sign in to the source browser, then try again. Browsers with custom key names may need additional support.",
-  needsFullDiskAccess:
-    "Give BB Full Disk Access in System Settings → Privacy & Security, then try again.",
+  needsFullDiskAccess: `Give ${BRAND.productName} Full Disk Access in System Settings → Privacy & Security, then try again.`,
   browserRunning: "Quit the browser first so its cookie database can be read.",
   unsupportedPlatform:
     "Importing from this browser isn't possible on this platform.",

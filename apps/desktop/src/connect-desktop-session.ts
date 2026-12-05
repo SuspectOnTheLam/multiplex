@@ -6,6 +6,7 @@ import {
   type AccountServerWithUrl,
   type ConnectCredential,
 } from "@bb/connect-client";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 const rpcSuccessSchema = z.object({
   ok: z.literal(true),
@@ -162,7 +163,10 @@ export function createAccountCookieSource(args: {
     } catch (error) {
       if (error instanceof ConnectListError) {
         return error.code === "unauthorized"
-          ? failure("unauthorized", "bb Connect sign-in is no longer valid")
+          ? failure(
+              "unauthorized",
+              `${DESKTOP_BRAND.productName} Connect sign-in is no longer valid`,
+            )
           : failure(
               error.code === "not_paired" ? "invalid_response" : error.code,
               error.message,
@@ -187,7 +191,10 @@ export function createAccountCookieSource(args: {
       return failure("network", errorMessage(error));
     }
     if (response.status === 401 || response.status === 403) {
-      return failure("unauthorized", "bb Connect sign-in is no longer valid");
+      return failure(
+        "unauthorized",
+        `${DESKTOP_BRAND.productName} Connect sign-in is no longer valid`,
+      );
     }
     if (!response.ok) {
       return failure("request_rejected", `HTTP ${response.status}`);

@@ -11,6 +11,25 @@ interface ListProcessesWithCwdUnderArgs {
   directories: readonly string[];
 }
 
+export type ProcessCwdLister = (
+  directories: readonly string[],
+) => Promise<readonly ProcessWithCwd[]>;
+
+const PROCESS_CWD_LISTER_KEY = Symbol.for("multiplex.processCwdLister");
+
+let processCwdLister: ProcessCwdLister | null = null;
+
+export function setProcessCwdLister(lister: ProcessCwdLister | null): void {
+  processCwdLister = lister;
+  Reflect.set(globalThis, PROCESS_CWD_LISTER_KEY, lister ?? undefined);
+}
+
+function currentProcessCwdLister(): ProcessCwdLister | null {
+  if (processCwdLister !== null) return processCwdLister;
+  const shared: unknown = Reflect.get(globalThis, PROCESS_CWD_LISTER_KEY);
+  return typeof shared === "function" ? (shared as ProcessCwdLister) : null;
+}
+
 interface KillProcessesWithCwdUnderArgs {
   directories: readonly string[];
   graceMs?: number;
@@ -124,6 +143,18 @@ async function resolveSweepDirectory(
   return canonical;
 }
 
+async function listCandidateProcessCwds(
+  directories: readonly string[],
+): Promise<readonly ProcessWithCwd[]> {
+  const lister = currentProcessCwdLister();
+  if (lister !== null) {
+    try {
+      return await lister(directories);
+    } catch {}
+  }
+  return scanProcessCwds();
+}
+
 export async function listProcessesWithCwdUnder(
   args: ListProcessesWithCwdUnderArgs,
 ): Promise<ProcessWithCwd[]> {
@@ -136,7 +167,7 @@ export async function listProcessesWithCwdUnder(
   if (directories.length === 0) {
     return [];
   }
-  const all = await scanProcessCwds();
+  const all = await listCandidateProcessCwds(directories);
   return all.filter(
     (entry) =>
       entry.pid !== process.pid &&

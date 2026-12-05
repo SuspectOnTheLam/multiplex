@@ -191,9 +191,9 @@ describe("core environment scripts", () => {
       ).rejects.toThrow("cancelled");
       expect(pids).toHaveLength(2);
       const identities = await started;
-      expect(identities.map((identity) => identity?.startedAt ?? null)).not.toContain(
-        null,
-      );
+      expect(
+        identities.map((identity) => identity?.startedAt ?? null),
+      ).not.toContain(null);
       const current = await Promise.all(pids.map(readProcessIdentity));
       const alive = pids.filter((_, index) => {
         const now = current[index];
@@ -260,7 +260,7 @@ describe("core environment scripts", () => {
         ".bb-env-teardown.sh",
       ),
     ).rejects.toThrow(
-      ".bb-env-teardown.sh was stopped, but bb could not confirm that all of its processes exited",
+      ".bb-env-teardown.sh was stopped, but Multiplex could not confirm that all of its processes exited",
     );
   });
 

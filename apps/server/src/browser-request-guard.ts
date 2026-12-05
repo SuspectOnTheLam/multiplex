@@ -5,6 +5,7 @@ import {
 } from "@bb/config/local-app-origins";
 import { availableServerAccessOrigins } from "./services/plugins/plugin-server-access-registry.js";
 import type { ServerRuntimeConfig } from "./types.js";
+import { BRAND } from "@bb/config/brand";
 
 interface BrowserRequestGuardDeps {
   config: Pick<ServerRuntimeConfig, "serverPort" | "appUrl" | "devAppPort">;
@@ -113,8 +114,7 @@ export function requestHostProblem(
   return {
     status: 403,
     code: "forbidden_host",
-    error:
-      'Host must be localhost, an IP address, the address of a route turned on in Settings → Machines, or the hostname configured in BB_APP_URL. To allow your custom hostname, run "npx bb-app config set BB_APP_URL https://bb.example.com" on the machine running BB (including the desktop app), replacing https://bb.example.com with your app URL, then reload this page.',
+    error: `Host must be localhost, an IP address, the address of a route turned on in Settings → Machines, or the hostname configured in BB_APP_URL. To allow your custom hostname, run "npx bb-app config set BB_APP_URL https://bb.example.com" on the machine running ${BRAND.productName} (including the desktop app), replacing https://bb.example.com with your app URL, then reload this page.`,
   };
 }
 
@@ -193,7 +193,7 @@ export function browserRequestProblem(
     return {
       status: 403,
       code: "forbidden_origin",
-      error: `origin "${origin}" is not a local BB app origin`,
+      error: `origin "${origin}" is not a local ${BRAND.productName} app origin`,
     };
   }
 

@@ -16,10 +16,7 @@ async function adoptNativeShellDevice(): Promise<boolean> {
 
 export function adoptNativeShellDeviceOnce(): Promise<boolean> {
   adoption ??= adoptNativeShellDevice().catch((error: unknown) => {
-    console.warn(
-      "Could not sign the bb mobile app in with its device key",
-      error,
-    );
+    console.warn("Could not sign the mobile app in with its device key", error);
     return false;
   });
   return adoption;

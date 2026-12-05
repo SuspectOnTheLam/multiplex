@@ -374,7 +374,7 @@ async function delay(ms: number): Promise<void> {
   });
 }
 const MISSING_CODEX_CLI_GUIDANCE =
-  "bb could not find the Codex CLI on this machine. Install Codex (https://developers.openai.com/codex/cli) or put `codex` on PATH, then retry.";
+  "Multiplex could not find the Codex CLI on this machine. Install Codex (https://developers.openai.com/codex/cli) or put `codex` on PATH, then retry.";
 
 export function resolveAppServerLaunch(env: NodeJS.ProcessEnv): {
   command: string;
@@ -943,7 +943,7 @@ function handleChildRequest(
       answerWithoutUser(
         {
           kind: "unshowable-request",
-          detail: `bb could not read the ${method} request`,
+          detail: `Multiplex could not read the ${method} request`,
         },
         null,
         BRIDGE_JSON_RPC_ERRORS.INVALID_PARAMS,

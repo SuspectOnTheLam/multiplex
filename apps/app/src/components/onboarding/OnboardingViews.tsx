@@ -41,7 +41,8 @@ import {
   type AgentSignInView,
   type OnboardingStepId,
 } from "./onboarding-model";
-import bbLogoUrl from "../../../../../assets/bb-logo.svg";
+import productLogoUrl from "../../../../../assets/multiplex-logo.svg";
+import { BRAND } from "@bb/config/brand";
 
 const ONBOARDING_LIST_CLASS =
   "divide-y divide-border-hairline rounded-lg border border-border";
@@ -103,8 +104,8 @@ export function OnboardingLayout({
         )}
       >
         <img
-          src={bbLogoUrl}
-          alt="bb"
+          src={productLogoUrl}
+          alt={BRAND.productName}
           draggable={false}
           className="h-5 w-6 shrink-0 select-none object-contain dark:invert"
         />
@@ -542,8 +543,8 @@ export function AgentStep({
         </ul>
       )}
       <p className="text-xs text-muted-foreground">
-        Don't see your agent? bb picks up other ACP agents once you have them
-        installed.
+        Don't see your agent? {BRAND.productName} picks up other ACP agents once
+        you have them installed.
       </p>
     </div>
   );
@@ -637,7 +638,7 @@ export function ProjectsStep({
         <p className="text-sm text-muted-foreground">
           {status.kind === "error"
             ? status.message
-            : "bb didn't find a git repo you've worked in over the last 30 days."}
+            : `${BRAND.productName} didn't find a git repo you've worked in over the last 30 days.`}
         </p>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={onRetry}>
@@ -990,7 +991,10 @@ export function DevicesStep({
   return (
     <div className="flex flex-col gap-3">
       {connectSection === null ? null : (
-        <SetupOptionGroup label="Where you use bb" labelHidden={!showMachines}>
+        <SetupOptionGroup
+          label={`Where you use ${BRAND.productName}`}
+          labelHidden={!showMachines}
+        >
           {connectSection}
         </SetupOptionGroup>
       )}
@@ -999,7 +1003,7 @@ export function DevicesStep({
           <SetupOptionRow
             icon="Laptop"
             title="Add another machine"
-            description={`${hostName === null ? "This computer" : `This computer, ${hostName},`} is your bb server. Add laptops or cloud machines that connect to it and run agents. Manage machines anytime in Settings > Machines.`}
+            description={`${hostName === null ? "This computer" : `This computer, ${hostName},`} is your ${BRAND.productName} server. Add laptops or cloud machines that connect to it and run agents. Manage machines anytime in Settings > Machines.`}
             actionStaysInline={open}
             action={
               open ? (

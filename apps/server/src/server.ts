@@ -51,6 +51,7 @@ import { registerProjectRoutes } from "./routes/projects.js";
 import { registerThreadSectionRoutes } from "./routes/thread-sections.js";
 import { registerSystemRoutes } from "./routes/system.js";
 import { registerUiPreferenceRoutes } from "./routes/ui-preferences.js";
+import { registerMultiplexRoutes } from "./routes/multiplex.js";
 import { registerTerminalRoutes } from "./routes/terminals.js";
 import { registerThreadRoutes } from "./routes/threads/index.js";
 import { registerQueueRoutes } from "./routes/queue.js";
@@ -180,6 +181,7 @@ import {
   createManualServerImportCompletion,
   type PendingServerMove,
 } from "./services/server-move/pending-boot.js";
+import { BRAND } from "@bb/config/brand";
 
 type CloseWebSockets = () => Promise<void>;
 type NodeWebSocketServer = ReturnType<typeof createNodeWebSocket>["wss"];
@@ -614,7 +616,7 @@ export function createApp(
       } catch (error) {
         deps.logger.warn({ error }, "Could not refresh machine access");
         return new Response(
-          "echo 'Could not refresh machine access. Run the command again, or generate a new one in bb.' >&2\nexit 1\n",
+          `echo 'Could not refresh machine access. Run the command again, or generate a new one in ${BRAND.productName}.' >&2\nexit 1\n`,
           {
             status: 503,
             headers: {
@@ -627,7 +629,7 @@ export function createApp(
     }
     if (credential !== undefined && bootstrap === null) {
       return new Response(
-        "echo 'This enrollment command has already been used, replaced, or expired. Generate a new command in bb.' >&2\nexit 1\n",
+        `echo 'This enrollment command has already been used, replaced, or expired. Generate a new command in ${BRAND.productName}.' >&2\nexit 1\n`,
         {
           status: 403,
           headers: {
@@ -656,7 +658,7 @@ export function createApp(
     if (credential === undefined) {
       return new Response(
         windowsInstallerFailureScript(
-          "This installer needs an enrollment command. Generate one in bb under Settings, Machines.",
+          `This installer needs an enrollment command. Generate one in ${BRAND.productName} under Settings, Machines.`,
         ),
         { headers },
       );
@@ -672,7 +674,7 @@ export function createApp(
         deps.logger.warn({ error }, "Could not refresh machine access");
         return new Response(
           windowsInstallerFailureScript(
-            "Could not refresh machine access. Run the command again, or generate a new one in bb.",
+            `Could not refresh machine access. Run the command again, or generate a new one in ${BRAND.productName}.`,
           ),
           { headers },
         );
@@ -681,7 +683,7 @@ export function createApp(
     if (bootstrap === null) {
       return new Response(
         windowsInstallerFailureScript(
-          "This enrollment command has already been used, replaced, or expired. Generate a new command in bb.",
+          `This enrollment command has already been used, replaced, or expired. Generate a new command in ${BRAND.productName}.`,
         ),
         { headers },
       );
@@ -960,6 +962,7 @@ export function createApp(
   registerQueueRoutes(publicApi, deps);
   registerSystemRoutes(publicApi, deps, pluginService);
   registerUiPreferenceRoutes(publicApi, deps);
+  registerMultiplexRoutes(publicApi, deps);
   const pluginInstallJobs = createPluginInstallJobs({
     notifyChanged: () => deps.hub.notifySystem(["plugin-install-jobs-changed"]),
   });
@@ -1127,7 +1130,7 @@ export function createApp(
         : accessState;
     });
   } else {
-    app.get("/", (context) => context.text("bb server"));
+    app.get("/", (context) => context.text(`${BRAND.productName} server`));
   }
 
   return {

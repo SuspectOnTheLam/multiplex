@@ -10,7 +10,7 @@ import {
 import type { CommandRegistrar } from "../helpers/command-output-harness.js";
 import { registerSettingsCommands } from "../../commands/settings.js";
 
-describe("bb settings commands", () => {
+describe("multiplex settings commands", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -465,12 +465,13 @@ describe("bb settings commands", () => {
     });
   });
 
-  it("shows, installs, and removes the bb CLI for use outside bb", async () => {
+  it("shows, installs, and removes the multiplex command for use outside Multiplex", async () => {
     const install = vi.fn(async () => ({
-      installedPath: "/home/me/.local/bin/bb",
+      installedPath: "/home/me/.local/bin/multiplex",
       onPath: true,
       shadowedBy: null,
       supported: true,
+      aliasPath: "/home/me/.local/bin/bb",
     }));
     const remove = vi.fn(async () => ({
       installedPath: null,
@@ -482,7 +483,7 @@ describe("bb settings commands", () => {
       "v1.system.cli-command.$get": vi.fn(async () => ({
         installedPath: null,
         onPath: false,
-        shadowedBy: { path: "/usr/local/bin/bb", source: "other" },
+        shadowedBy: { path: "/usr/local/bin/multiplex", source: "other" },
         supported: true,
       })),
       "v1.system.cli-command.install.$post": install,
@@ -496,9 +497,9 @@ describe("bb settings commands", () => {
     expect(install).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledTimes(1);
     expect(collectLogLines(vi.mocked(console.log))).toEqual([
-      "The bb CLI is not installed for use outside bb. Another bb at /usr/local/bin/bb comes first on your PATH.",
-      "The bb CLI is installed at /home/me/.local/bin/bb for use outside bb.",
-      "Removed the bb CLI from your PATH.",
+      "The multiplex command is not installed for use outside Multiplex. Another multiplex at /usr/local/bin/multiplex comes first on your PATH.",
+      "The multiplex command is installed at /home/me/.local/bin/multiplex for use outside Multiplex. The bb alias is at /home/me/.local/bin/bb.",
+      "Removed the multiplex command from your PATH.",
     ]);
   });
 

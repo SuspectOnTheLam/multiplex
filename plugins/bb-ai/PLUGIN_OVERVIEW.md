@@ -1,20 +1,19 @@
-Thread titles, commit messages, and voice input from bb cloud, included with your bb account.
+Thread titles, commit messages, and voice input with your own AI provider key.
 
 ## What you get
 
-- A `bb cloud` AI service for thread titles (branch names follow the title), commit messages, and voice input.
-- On by default once you sign in. Turn it off with `bb ai off`, or disable this plugin.
-- Automatic tries bb cloud first, then other compatible registered services by plugin id and service id in lexicographic order. The microphone appears once an enabled service is ready.
-- Today's usage against your daily limit with `bb ai usage`.
+- An AI service for thread titles (branch names follow the title), commit messages, and voice input, using your OpenAI, Anthropic, OpenRouter, or OpenAI-compatible key.
+- No hosted credits and no daily limit: requests go straight from your computer to your provider and are billed to your account there.
+- Automatic tries this service first, then other compatible registered services (such as Codex) by plugin id and service id. Without a key it reports a setup hint and Automatic moves on.
 
 ## How it works
 
-Sign in with your bb account. When a task uses bb cloud, bb sends its prompt to getbb.app, which forwards it to OpenRouter model providers with zero data retention: the text of a thread's first prompt for titles, the changed files with a diff excerpt for commit messages, and the recording for voice input. bb stores your daily usage totals and, for 30 days, metadata about each request such as its time, model, token counts, and cost. It never stores prompts, recordings, or replies. Turn bb cloud off with `bb ai off`; your bb account stays signed in.
+Pick a provider and paste your API key in this plugin's settings, or set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENROUTER_API_KEY` for the server. For a local model, choose OpenAI-compatible and set the base URL and model. Voice input needs an OpenAI key. Turn the helpers off with `bb ai off`.
 
 ## For agents
 
-`bb ai status` and `bb ai usage` report readiness and spend. `bb ai off` turns bb cloud off and `bb ai on` turns it back on; turn it on only when the user asks. `bb settings ai-services set <task> bb` picks bb cloud for a task, and `bb voice transcribe <file>` tests voice input.
+`bb ai status` reports the provider and readiness. `bb ai off` turns the helpers off and `bb ai on` turns them back on; turn them on only when the user asks. `bb settings ai-services set <task> bb` picks this service for a task, and `bb voice transcribe <file>` tests voice input.
 
 ## Requirements
 
-A bb account (`bb account login`).
+An API key for a supported provider, or an OpenAI-compatible endpoint.

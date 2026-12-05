@@ -1,0 +1,30 @@
+IInstantiationService
+registerSingleton
+createDecorator
+TextModel
+onDidChangeContent
+DisposableStore
+CancellationToken
+localize(
+IConfigurationService
+EditorOption.
+workbench.action.
+ExtHostDocuments
+TODO
+FIXME
+@deprecated
+class \w+Service\b
+export (async )?function \w+\(
+new Emitter<\w+>\(\)
+\bthis\._register\(
+import \{[^}]*\} from '\.\./
+\binterface I[A-Z]\w+ \{
+setTimeout\(\s*\(\) =>
+\.then\(\s*undefined
+console\.(log|warn|error)\(
+[a-z]+Kind\.[A-Z]\w+
+0x[0-9a-fA-F]{6,}
+\bawaits?\b
+https?://[^\s'\"]+
+\bkeybinding\b
+'use strict'

@@ -14,6 +14,7 @@ import {
 import { DEFAULT_THREAD_WAIT_TIMEOUT_MS } from "@bb/sdk";
 import type { BbSdk } from "@bb/sdk/node";
 import { parseDurationMs } from "../../duration.js";
+import { BRAND } from "@bb/config/brand";
 
 export const THREAD_WAIT_EXIT_CODE_TIMEOUT = 2;
 export const THREAD_WAIT_EXIT_CODE_INVALID_REQUEST = 3;
@@ -21,8 +22,7 @@ export const THREAD_WAIT_EXIT_CODE_UNREACHABLE = 4;
 export const DEFAULT_THREAD_WAIT_TIMEOUT_SECONDS =
   DEFAULT_THREAD_WAIT_TIMEOUT_MS / 1000;
 
-export const SERVICE_TIER_HELP =
-  "Service tier id the provider lists for the model, such as default or fast (see `bb provider models`)";
+export const SERVICE_TIER_HELP = `Service tier id the provider lists for the model, such as default or fast (see \`${BRAND.cliName} provider models\`)`;
 export const PERMISSION_MODE_HELP =
   "Permission mode: accept-edits, auto, or full";
 export const PARENT_NOTIFICATIONS_HELP =

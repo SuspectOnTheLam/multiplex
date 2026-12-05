@@ -334,14 +334,17 @@ vi.mock("@/hooks/queries/system-queries", () => ({
         providers: [
           {
             id: "connect",
-            displayName: "bb connect",
+            displayName: "Multiplex connect",
             description: "Use a private getbb.app address.",
             pluginId: "connect",
             routeKind: "relay",
             enabled: true,
             availability: mocks.serverAccessReady
               ? { status: "available", serverUrl: "https://sawyer.getbb.app" }
-              : { status: "setup-required", message: "Pair with bb connect" },
+              : {
+                  status: "setup-required",
+                  message: "Pair with Multiplex connect",
+                },
             urls: mocks.serverAccessReady ? ["https://sawyer.getbb.app"] : [],
           },
         ],
@@ -1566,7 +1569,7 @@ describe("PluginNewThreadComposer seeding", () => {
     });
   });
 
-  it("starts an unseeded composer on the remembered New thread project, as bb's New thread does", async () => {
+  it("starts an unseeded composer on the remembered New thread project, as Multiplex's New thread does", async () => {
     function PickInNewThread() {
       const setRootComposeProjectId = useSetRootComposeProjectId();
       useLayoutEffect(() => setRootComposeProjectId("proj_1"));
@@ -2339,14 +2342,14 @@ describe("PluginNewThreadComposer seeding", () => {
     );
 
     const text =
-      'Edit the bb plugin "Pattern Atlas" at @/Users/me/plugins/pattern-atlas/. I want to ';
+      'Edit the Multiplex plugin "Pattern Atlas" at @/Users/me/plugins/pattern-atlas/. I want to ';
     await waitFor(() => {
       expect(rootDraft.getCurrent().text).toBe(text);
     });
     expect(rootDraft.getCurrent().mentions).toEqual([
       {
-        start: 38,
-        end: 71,
+        start: 45,
+        end: 78,
         resource: {
           kind: "path",
           source: "workspace",
@@ -2917,7 +2920,7 @@ describe("NewThreadComposer environment providers", () => {
         null,
       );
     });
-    await screen.findByText("Pair with bb connect");
+    await screen.findByText("Pair with Multiplex connect");
     expect(latestPromptBoxProps().disabled).toBe(true);
     mocks.serverAccessReady = true;
     rendered.rerender(
@@ -2931,7 +2934,7 @@ describe("NewThreadComposer environment providers", () => {
       </MemoryRouter>,
     );
     await waitFor(() =>
-      expect(screen.queryByText("Pair with bb connect")).toBeNull(),
+      expect(screen.queryByText("Pair with Multiplex connect")).toBeNull(),
     );
     expect(latestPromptBoxProps().disabled).toBe(false);
     mocks.serverAccessReady = false;
@@ -2945,7 +2948,7 @@ describe("NewThreadComposer environment providers", () => {
         />
       </MemoryRouter>,
     );
-    await screen.findByText("Pair with bb connect");
+    await screen.findByText("Pair with Multiplex connect");
     expect(latestPromptBoxProps().disabled).toBe(true);
   });
 

@@ -20,6 +20,7 @@ import {
   printEnvironmentInfo,
 } from "./environment-helpers.js";
 import { printPendingTodos } from "./thread/pending-todos.js";
+import { BRAND } from "@bb/config/brand";
 
 const statusServerSchema = z.object({
   serverId: z.string().min(1),
@@ -270,19 +271,21 @@ export function registerStatusCommand(
             if (attention.length > 0) {
               console.log("");
               console.log(
-                `${attention.length} plugin${attention.length === 1 ? "" : "s"} not running (${attention.map((p) => `${p.id}: ${p.status}`).join(", ")}). Run bb plugin list.`,
+                `${attention.length} plugin${attention.length === 1 ? "" : "s"} not running (${attention.map((p) => `${p.id}: ${p.status}`).join(", ")}). Run ${BRAND.cliName} plugin list.`,
               );
             }
 
             if (!context.projectId && !context.threadId) {
               console.log("");
-              console.log("Tip: run bb guide for help getting started.");
+              console.log(
+                `Tip: run ${BRAND.cliName} guide for help getting started.`,
+              );
             }
           },
           failure:
             serverError !== null
               ? {
-                  message: `The bb server at ${getUrl()} did not answer: ${serverError}`,
+                  message: `The ${BRAND.productName} server at ${getUrl()} did not answer: ${serverError}`,
                   code: "server_unreachable",
                   hint: null,
                 }

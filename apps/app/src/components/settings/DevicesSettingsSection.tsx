@@ -30,6 +30,7 @@ import { writeCachedRequireSignIn } from "@/hooks/cache-owners/system-config-cac
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { getBbDesktopInfo } from "@/lib/bb-desktop";
 import { sdk } from "@/lib/sdk";
+import { BRAND } from "@bb/config/brand";
 
 function errorText(error: unknown): string {
   const httpError = asHttpError(error);
@@ -250,14 +251,14 @@ function SignInNote() {
       />
       <div className="min-w-0 space-y-1.5 text-xs leading-snug text-subtle-foreground">
         <p>
-          Turn on Require sign-in before you open bb to other devices through
-          the Local network route, Tailscale or a proxy. This computer never has
-          to sign in.
+          Turn on Require sign-in before you open {BRAND.productName} to other
+          devices through the Local network route, Tailscale or a proxy. This
+          computer never has to sign in.
         </p>
         <p>
-          While it&apos;s on, older mobile apps connect only through bb connect,
-          and plugins that call bb&apos;s API directly are refused until
-          they&apos;re updated.
+          While it&apos;s on, older mobile apps connect only through{" "}
+          {BRAND.productName} connect, and plugins that call {BRAND.productName}
+          &apos;s API directly are refused until they&apos;re updated.
         </p>
       </div>
     </div>
@@ -270,7 +271,9 @@ export function DevicesSettingsSection() {
   const requireSignIn = useSystemConfig().data?.requireSignIn ?? false;
   const change = useMutation({
     mutationFn: changeRequireSignIn,
-    meta: { errorMessage: "Could not change whether bb requires sign-in." },
+    meta: {
+      errorMessage: `Could not change whether ${BRAND.productName} requires sign-in.`,
+    },
     onSuccess: (result) => {
       writeCachedRequireSignIn(queryClient, result.requireSignIn);
       invalidateAccessCredentials(queryClient);
@@ -313,7 +316,7 @@ export function DevicesSettingsSection() {
               description={
                 checked
                   ? "Other devices sign in once with a pairing code."
-                  : "Off: anyone who can reach bb gets full access."
+                  : `Off: anyone who can reach ${BRAND.productName} gets full access.`
               }
             >
               <Switch

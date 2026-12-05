@@ -369,6 +369,7 @@ describe("third-party marketplaces", () => {
       expect(catalog.listMarketplaces().map((row) => row.name)).toEqual([
         "bb-official",
         "bb-community",
+        "multiplex-official",
       ]);
 
       const readded = await catalog.addMarketplace({
@@ -552,6 +553,7 @@ describe("third-party marketplaces", () => {
       ).toEqual([
         ["bb-official", null],
         ["bb-community", null],
+        ["multiplex-official", null],
         ["acme-plugins", "tools/bb"],
       ]);
     });
@@ -901,11 +903,109 @@ describe("third-party marketplaces", () => {
     await expect(catalog.removeMarketplace("bb-official")).rejects.toThrow(
       /cannot be removed/,
     );
+    await expect(
+      catalog.removeMarketplace("multiplex-official"),
+    ).rejects.toThrow(/cannot be removed/);
     expect(catalog.listMarketplaces().map((row) => row.name)).toEqual([
       "bb-official",
       "bb-community",
+      "multiplex-official",
       "acme-plugins",
     ]);
+  });
+
+  it("ships an empty-safe multiplex-official catalog and refreshes it", async () => {
+    const multiplexUrl =
+      "https://api.multiplex.build/marketplace/v2/multiplex-official.json";
+    let multiplexDocument: unknown = null;
+    const warnings: string[] = [];
+    const catalog = service({
+      warn: (message) => warnings.push(message),
+      fetch: async (url) => {
+        if (url === multiplexUrl && multiplexDocument !== null) {
+          return Response.json(multiplexDocument);
+        }
+        return new Response("not found", { status: 404 });
+      },
+    });
+    expect(
+      catalog
+        .listMarketplaces()
+        .find((row) => row.name === "multiplex-official"),
+    ).toMatchObject({
+      displayName: "Multiplex Official",
+      official: true,
+      enabled: true,
+      canDisable: true,
+      sourceKind: "https",
+      source: multiplexUrl,
+      entryCount: 0,
+      lastError: null,
+    });
+    expect(
+      (await catalog.search("")).filter(
+        (result) => result.marketplace === "multiplex-official",
+      ),
+    ).toEqual([]);
+
+    const [missing] = await catalog.refreshMarketplaces({
+      name: "multiplex-official",
+      attemptedAt: 1_000,
+    });
+    expect(missing).toMatchObject({ ok: false });
+    expect(missing?.marketplace).toMatchObject({
+      entryCount: 0,
+      lastAttemptAt: 1_000,
+    });
+    expect(
+      (await catalog.search("")).filter(
+        (result) => result.marketplace === "multiplex-official",
+      ),
+    ).toEqual([]);
+
+    multiplexDocument = {
+      schemaVersion: 2,
+      name: "multiplex-official",
+      displayName: "Multiplex Official",
+      plugins: [],
+    };
+    const [empty] = await catalog.refreshMarketplaces({
+      name: "multiplex-official",
+      attemptedAt: 2_000,
+    });
+    expect(empty).toMatchObject({
+      ok: true,
+      marketplace: { entryCount: 0, lastRefreshAt: 2_000, lastError: null },
+    });
+
+    multiplexDocument = manifest("multiplex-official", [
+      entry({ id: "mx-notes" }),
+    ]);
+    await catalog.refreshMarketplaces({
+      name: "multiplex-official",
+      attemptedAt: 3_000,
+    });
+    const results = (await catalog.search("")).filter(
+      (result) => result.marketplace === "multiplex-official",
+    );
+    expect(
+      results.map((result) => [result.marketplace, result.official]),
+    ).toEqual([["multiplex-official", true]]);
+
+    const impostor = service({
+      fetch: marketplaceFetch({
+        "https://impostor.test/marketplace.json": manifest(
+          "multiplex-official",
+          [entry()],
+        ),
+      }),
+    });
+    await expect(
+      impostor.addMarketplace({
+        source: "https://impostor.test/marketplace.json",
+        subdirectory: null,
+      }),
+    ).rejects.toThrow(/"multiplex-official" is reserved/);
   });
 
   it("refuses an ambiguous bare install and installs the qualified one", async () => {
@@ -1305,6 +1405,7 @@ describe("third-party marketplaces", () => {
       await catalog.setMarketplaceEnabled("bb-community", false),
     ).toMatchObject({ name: "bb-community", enabled: false, canDisable: true });
     await catalog.setMarketplaceEnabled("acme-plugins", false);
+    await catalog.setMarketplaceEnabled("multiplex-official", false);
     fetched.length = 0;
 
     expect(await catalog.search("")).toEqual([]);
@@ -1330,6 +1431,7 @@ describe("third-party marketplaces", () => {
     ).toEqual([
       ["bb-official", true],
       ["bb-community", false],
+      ["multiplex-official", false],
       ["acme-plugins", false],
     ]);
 
@@ -1366,9 +1468,10 @@ describe("third-party marketplaces", () => {
     expect(results).toMatchObject([
       { name: "bb-official", ok: true },
       { name: "bb-community", ok: true },
+      { name: "multiplex-official", ok: false },
       { name: "acme-plugins", ok: false },
     ]);
-    expect(results[2]?.error).toContain("503");
+    expect(results[3]?.error).toContain("503");
 
     const marketplaces = catalog.listMarketplaces();
     expect(marketplaces[0]).toMatchObject({
@@ -1382,6 +1485,10 @@ describe("third-party marketplaces", () => {
       lastError: null,
     });
     expect(marketplaces[2]).toMatchObject({
+      name: "multiplex-official",
+      entryCount: 0,
+    });
+    expect(marketplaces[3]).toMatchObject({
       name: "acme-plugins",
       entryCount: 1,
       lastAttemptAt: 2_000,

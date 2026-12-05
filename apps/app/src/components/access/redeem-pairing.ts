@@ -4,6 +4,7 @@ import {
 } from "@bb/desktop-contract";
 import { asHttpError, getHttpErrorMessage } from "@/lib/http-error";
 import { sdk } from "@/lib/sdk";
+import { BRAND } from "@bb/config/brand";
 
 export class DesktopPairingError extends Error {
   readonly code: string;
@@ -47,7 +48,8 @@ export function pairingErrorMessage(error: unknown): string {
     return pairingCodeMessage(error.code) ?? error.message;
   }
   const httpError = asHttpError(error);
-  if (httpError === null) return "Could not reach this bb. Try again.";
+  if (httpError === null)
+    return `Could not reach this ${BRAND.productName}. Try again.`;
   return (
     pairingCodeMessage(httpError.code) ??
     getHttpErrorMessage(httpError) ??

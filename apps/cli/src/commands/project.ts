@@ -23,6 +23,7 @@ import {
   resolveMachineHostId,
   resolveMachineTargetOption,
 } from "./machine.js";
+import { BRAND } from "@bb/config/brand";
 
 interface ProjectListCommandOptions {
   includePersonal?: boolean;
@@ -238,7 +239,7 @@ async function resolveProjectFolderSource(
   );
   if (!source) {
     throw new Error(
-      `Project ${project.id} has no checkout on machine ${hostId}. Add one with \`bb project source add\` first.`,
+      `Project ${project.id} has no checkout on machine ${hostId}. Add one with \`${BRAND.cliName} project source add\` first.`,
     );
   }
   return source;
@@ -866,12 +867,13 @@ export function registerProjectCommands(
             projectId,
             sourceId: projectSource.id,
           });
-          const updated = await sdk.projects.sources.experimental_folders.update({
-            projectId,
-            sourceId: projectSource.id,
-            folderId: target.id,
-            path: newPath,
-          });
+          const updated =
+            await sdk.projects.sources.experimental_folders.update({
+              projectId,
+              sourceId: projectSource.id,
+              folderId: target.id,
+              path: newPath,
+            });
           if (outputJson(opts, updated)) return;
           console.log(
             `Project folder updated: ${updated.id}  ${target.path} -> ${updated.path}`,

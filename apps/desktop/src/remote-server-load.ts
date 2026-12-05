@@ -1,4 +1,5 @@
 import type { StartupAction } from "./local-view.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 const ELECTRON_LOAD_ERROR_CODE = /\bERR_[A-Z_]+ \(-?\d+\)/u;
 
@@ -22,9 +23,9 @@ function describeServerUrl(serverUrl: string): string {
   try {
     parsed = new URL(serverUrl);
   } catch {
-    return "the saved bb server";
+    return `the saved ${DESKTOP_BRAND.productName} server`;
   }
-  return `the bb server at ${parsed.origin}`;
+  return `the ${DESKTOP_BRAND.productName} server at ${parsed.origin}`;
 }
 
 function formatLoadFailure(error: unknown): string {
@@ -55,7 +56,7 @@ export async function loadRemoteServerPage(
         `${label.charAt(0).toUpperCase()}${label.slice(1)} did not answer. ` +
         "Check that the machine is awake and reachable.",
       logs: "",
-      title: "Could not reach this bb server",
+      title: `Could not reach this ${DESKTOP_BRAND.productName} server`,
     });
     return false;
   }

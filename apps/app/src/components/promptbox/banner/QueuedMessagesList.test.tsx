@@ -2354,7 +2354,7 @@ describe("queued row affordances", () => {
     expect(queryByLabelText("Delete queued message 1")).not.toBeNull();
   });
 
-  it("shows a bb notice by its title and offers only send and delete", () => {
+  it("shows a Multiplex notice by its title and offers only send and delete", () => {
     const { container, getByText, queryByLabelText } = renderQueuedMessages([
       makeThreadQueuedMessage({
         id: "q_notice",
@@ -2393,7 +2393,7 @@ describe("queued row affordances", () => {
     ).toBe(false);
   });
 
-  it("summarizes bb notices when collapsed and leads with the user's own wait", () => {
+  it("summarizes Multiplex notices when collapsed and leads with the user's own wait", () => {
     const { container } = renderQueuedMessages([
       makeThreadQueuedMessage({
         id: "q_user_scheduled",
@@ -2413,7 +2413,7 @@ describe("queued row affordances", () => {
     const header = container.querySelector("header");
     expect(
       header?.querySelector("[data-queued-messages-system-count]")?.textContent,
-    ).toBe("· 1 from bb");
+    ).toBe("· 1 from Multiplex");
     expect(
       header?.querySelector("[data-queued-message-wait]")?.textContent,
     ).toMatch(/^Scheduled for /u);

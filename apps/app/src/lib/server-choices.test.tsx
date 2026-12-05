@@ -331,8 +331,8 @@ describe("experimental_useServers", () => {
   });
 
   it.each([
-    ["no-credential", "Sign in to bb Connect…"],
-    ["unauthorized", "Sign in to bb Connect again…"],
+    ["no-credential", "Sign in to Multiplex Connect…"],
+    ["unauthorized", "Sign in to Multiplex Connect again…"],
     ["unavailable", null],
     [null, null],
   ] as const)(

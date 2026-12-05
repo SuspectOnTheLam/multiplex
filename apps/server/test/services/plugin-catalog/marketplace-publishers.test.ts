@@ -41,7 +41,7 @@ describe("marketplace publisher labels", () => {
     ).toBe("Acme Plugins");
   });
 
-  it("refuses a reserved label to a marketplace that is not BB's", () => {
+  it("refuses a reserved label to a marketplace that is not Multiplex's", () => {
     const labels = publisherLabels([
       { marketplaceName: "acme", displayName: "BB Official" },
     ]);
@@ -104,7 +104,7 @@ describe("marketplace publisher labels", () => {
     ).toBeNull();
   });
 
-  it("does not reuse BB Official for the marketplace bb curates", () => {
+  it("does not reuse BB Official for the marketplace Multiplex curates", () => {
     expect(BUNDLED_CURATED_MARKETPLACE.displayName).toBe("BB Community");
   });
 });

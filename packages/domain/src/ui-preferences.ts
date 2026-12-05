@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRAND } from "./brand.js";
 import { CORE_PLUGIN_ID, GIT_PLUGIN_ID } from "./plugin-id.js";
 
 const LEGACY_INFO_SECTION_KEYS: Readonly<Record<string, string>> = {
@@ -181,12 +182,12 @@ export const uiPreferenceDefinitions = {
   "sidebar.updates.providerCli": defineUiPreference(
     z.boolean(),
     true,
-    "Whether agent CLI updates appear in the sidebar update button. false leaves them out of its count, card, and the card's update button; Settings → Updates and bb updates still list them.",
+    `Whether agent CLI updates appear in the sidebar update button. false leaves them out of its count, card, and the card's update button; Settings → Updates and ${BRAND.cliName} updates still list them.`,
   ),
   "sidebar.updates.skipped": defineUiPreference(
     uiPreferenceStringListSchema,
     [],
-    "Updates skipped from the sidebar update button's card. The button stays hidden while every update it would show is in this list and reappears when a new one arrives; [] shows it again. Settings → Updates and bb updates still list skipped updates.",
+    `Updates skipped from the sidebar update button's card. The button stays hidden while every update it would show is in this list and reappears when a new one arrives; [] shows it again. Settings → Updates and ${BRAND.cliName} updates still list skipped updates.`,
   ),
   "composer.provider": defineUiPreference(
     uiPreferenceStringSchema,
@@ -196,32 +197,32 @@ export const uiPreferenceDefinitions = {
   "diff.provider": defineUiPreference(
     uiPreferenceStringSchema,
     "__automatic__",
-    `Plugin that renders file diffs: a plugin key, __builtin__ for bb's own diff, or __automatic__ for the first diff renderer from a plugin you installed (by plugin id), then bb's own (bundled or from bb's official marketplace), then bb's built-in one. ${EXCLUSIVE_PICK_RULE}`,
+    `Plugin that renders file diffs: a plugin key, __builtin__ for ${BRAND.productName}'s own diff, or __automatic__ for the first diff renderer from a plugin you installed (by plugin id), then ${BRAND.productName}'s own (bundled or from bb's official marketplace), then ${BRAND.productName}'s built-in one. ${EXCLUSIVE_PICK_RULE}`,
   ),
   "sourceCode.provider": defineUiPreference(
     uiPreferenceStringSchema,
     "__automatic__",
-    `Plugin that renders source files: a plugin key, __builtin__ for bb's own viewer, or __automatic__ for the first source code renderer from a plugin you installed (by plugin id), then bb's own (bundled or from bb's official marketplace), then bb's built-in one. ${EXCLUSIVE_PICK_RULE}`,
+    `Plugin that renders source files: a plugin key, __builtin__ for ${BRAND.productName}'s own viewer, or __automatic__ for the first source code renderer from a plugin you installed (by plugin id), then ${BRAND.productName}'s own (bundled or from bb's official marketplace), then ${BRAND.productName}'s built-in one. ${EXCLUSIVE_PICK_RULE}`,
   ),
   "threadHeader.titleProvider": defineUiPreference(
     uiPreferenceStringSchema,
     "__automatic__",
-    `Plugin that draws the thread title in the thread header: a plugin key, __builtin__ for bb's own title, or __automatic__ for the first header title from a plugin you installed (by plugin id), then bb's own (bundled or from bb's official marketplace), then bb's built-in one. ${EXCLUSIVE_PICK_RULE}`,
+    `Plugin that draws the thread title in the thread header: a plugin key, __builtin__ for ${BRAND.productName}'s own title, or __automatic__ for the first header title from a plugin you installed (by plugin id), then ${BRAND.productName}'s own (bundled or from bb's official marketplace), then ${BRAND.productName}'s built-in one. ${EXCLUSIVE_PICK_RULE}`,
   ),
   "threadRail.outlineProvider": defineUiPreference(
     uiPreferenceStringSchema,
     "__automatic__",
-    `Plugin that draws the thread outline at the top of the rail beside a thread's conversation: a plugin key, __builtin__ for bb's own outline, or __automatic__ for the first thread outline from a plugin you installed (by plugin id), then bb's own (bundled or from bb's official marketplace), then bb's built-in one. ${EXCLUSIVE_PICK_RULE}`,
+    `Plugin that draws the thread outline at the top of the rail beside a thread's conversation: a plugin key, __builtin__ for ${BRAND.productName}'s own outline, or __automatic__ for the first thread outline from a plugin you installed (by plugin id), then ${BRAND.productName}'s own (bundled or from bb's official marketplace), then ${BRAND.productName}'s built-in one. ${EXCLUSIVE_PICK_RULE}`,
   ),
   "fileOpener.byExtension": defineUiPreference(
     pickMapSchema,
     {},
-    `File opener per extension, as JSON such as {"md":"simple-notes/docs"}: a plugin key or __builtin__ for bb's preview. An extension that is not listed uses Automatic: the first opener from a plugin you installed (by plugin id), then bb's own (bundled or from bb's official marketplace), then bb's preview. ${EXCLUSIVE_PICK_RULE}`,
+    `File opener per extension, as JSON such as {"md":"simple-notes/docs"}: a plugin key or __builtin__ for ${BRAND.productName}'s preview. An extension that is not listed uses Automatic: the first opener from a plugin you installed (by plugin id), then ${BRAND.productName}'s own (bundled or from bb's official marketplace), then ${BRAND.productName}'s preview. ${EXCLUSIVE_PICK_RULE}`,
   ),
   "codeFence.byLanguage": defineUiPreference(
     pickMapSchema,
     {},
-    `Code fence renderer per language, as JSON such as {"bash":"bang-shell/run-code-block"}: a plugin key or __builtin__ for bb's code block. A language that is not listed uses Automatic: the first renderer from a plugin you installed (by plugin id), then bb's own (bundled or from bb's official marketplace), then bb's code block. ${EXCLUSIVE_PICK_RULE}`,
+    `Code fence renderer per language, as JSON such as {"bash":"bang-shell/run-code-block"}: a plugin key or __builtin__ for ${BRAND.productName}'s code block. A language that is not listed uses Automatic: the first renderer from a plugin you installed (by plugin id), then ${BRAND.productName}'s own (bundled or from bb's official marketplace), then ${BRAND.productName}'s code block. ${EXCLUSIVE_PICK_RULE}`,
   ),
   "messageDirective.byName": defineUiPreference(
     pickMapSchema,
@@ -236,14 +237,14 @@ export const uiPreferenceDefinitions = {
   "threadContextCard.collapsedSections": defineUiPreference(
     uiPreferenceStringListSchema.transform((keys) => [...new Set(keys)]),
     [],
-    "Thread context card sections that are folded, as <pluginId>/<sectionId> for plugin sections or bb--core/<sectionId> for bb's own. Sections not listed are open; the list is shared by every thread pane.",
+    `Thread context card sections that are folded, as <pluginId>/<sectionId> for plugin sections or bb--core/<sectionId> for ${BRAND.productName}'s own. Sections not listed are open; the list is shared by every thread pane.`,
   ),
   "infoPanel.collapsedSections": defineUiPreference(
     uiPreferenceStringListSchema.transform((ids) => [
       ...new Set(ids.map((id) => LEGACY_INFO_SECTION_KEYS[id] ?? id)),
     ]),
     [],
-    "Thread Info panel sections that are collapsed, as <pluginId>/<sectionId>: bb--core/childThreads, bb--core/forks and bb--core/threadStorage for bb's own, bb--git/commits and bb--git/uncommitted-changes for the Git plugin's. Legacy bare ids (childThreads, forks, threadStorage, commits, uncommittedChanges) resolve to those keys.",
+    `Thread Info panel sections that are collapsed, as <pluginId>/<sectionId>: bb--core/childThreads, bb--core/forks and bb--core/threadStorage for ${BRAND.productName}'s own, bb--git/commits and bb--git/uncommitted-changes for the Git plugin's. Legacy bare ids (childThreads, forks, threadStorage, commits, uncommittedChanges) resolve to those keys.`,
   ),
 } as const satisfies Record<UiPreferenceKey, UiPreferenceDefinition>;
 

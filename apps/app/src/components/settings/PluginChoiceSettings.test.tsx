@@ -107,14 +107,14 @@ describe("plugin choice settings", () => {
     });
     expect(row.textContent).toContain("Not chosen");
 
-    await choose(row, /^tasks \(from bb\)/u);
+    await choose(row, /^tasks \(from Multiplex\)/u);
 
     expect(store.get(messageDirectivePicksAtom)).toEqual({
       task: "tasks/task",
     });
   });
 
-  it("offers a row for a code block or directive only one plugin draws, so the user can switch it back to bb's own", async () => {
+  it("offers a row for a code block or directive only one plugin draws, so the user can switch it back to Multiplex's own", async () => {
     setPluginSlotRegistrations(
       "bang-shell",
       makePluginRegistrationSet({
@@ -135,7 +135,7 @@ describe("plugin choice settings", () => {
     expect(fence.textContent).toContain("Automatic");
     expect(directive.textContent).toContain("Automatic");
 
-    await choose(fence, /^bb \(built-in\)/u);
+    await choose(fence, /^Multiplex \(built-in\)/u);
     await choose(directive, /^Show as text/u);
 
     expect(store.get(codeFencePicksAtom)).toEqual({ bash: "__builtin__" });

@@ -957,7 +957,9 @@ describe("plugin install flows", () => {
           expect.objectContaining({
             status: "rejected",
             reason: expect.objectContaining({
-              message: expect.stringContaining("bb plugin update concurrent"),
+              message: expect.stringContaining(
+                "multiplex plugin update concurrent",
+              ),
             }),
           }),
         ]),
@@ -985,7 +987,7 @@ describe("plugin install flows", () => {
       });
       await commitAll(repoDir, "v0.2.0");
       await expect(service.install(source, { kind: "root" })).rejects.toThrow(
-        "bb plugin update fresh",
+        "multiplex plugin update fresh",
       );
       expect(
         service.list().find((plugin) => plugin.id === "fresh"),
@@ -1027,7 +1029,7 @@ describe("plugin install flows", () => {
       await commitAll(repoDir, "broken frontend");
 
       await expect(service.install(source, { kind: "root" })).rejects.toThrow(
-        "bb plugin update managed-frontend",
+        "multiplex plugin update managed-frontend",
       );
       expect(getInstalledPluginRegistration(db, "managed-frontend")).toEqual(
         registrationBefore,
@@ -1113,7 +1115,7 @@ describe("plugin install flows", () => {
       const source = `git:${repoDir}@main`;
       await expect(
         service.install(source, { kind: "root" }),
-      ).rejects.toThrowError(/install refused.*requires bb >=99\.0\.0/);
+      ).rejects.toThrowError(/install refused.*requires Multiplex >=99\.0\.0/);
       expect(service.list()).toHaveLength(0);
       const managed = join(
         dataDir,
@@ -1192,7 +1194,7 @@ describe("plugin install flows", () => {
 
       await expect(
         service.install(source, { kind: "root" }),
-      ).rejects.toThrowError(/install refused.*requires bb >=0\.9\.0/u);
+      ).rejects.toThrowError(/install refused.*requires Multiplex >=0\.9\.0/u);
       expect(fixture.counters.materializationCount).toBe(clonesBefore);
       expect(
         getInstalledPluginRegistration(db, "cached-engine"),
@@ -2221,7 +2223,9 @@ describe("plugin install flows", () => {
           pluginId: "artifact-format",
           pluginVersion: "0.1.0",
         }),
-      ).toMatch(/unknown artifactFormatVersion 3.*supported values are 1 and 2/);
+      ).toMatch(
+        /unknown artifactFormatVersion 3.*supported values are 1 and 2/,
+      );
     });
   });
 
@@ -2495,7 +2499,7 @@ describe("plugin install flows", () => {
     ).rejects.toThrowError(/reserves for its own folders under plugins\//);
   });
 
-  test("the bb plugin new scaffold installs and loads through the plugin service", async ({
+  test("the multiplex plugin new scaffold installs and loads through the plugin service", async ({
     fixture,
   }) => {
     const { workDir, service } = fixture;

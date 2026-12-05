@@ -115,6 +115,7 @@ interface NotifyInsertedEventThreadsDeps {
 }
 
 interface NotifyInsertedEventThreadsArgs {
+  acceptedEvents: AcceptedDaemonEvent[];
   eventInputs: AppendDaemonEventInput[];
   insertedInputIndexes: number[];
 }
@@ -309,13 +310,22 @@ function notifyInsertedEventThreads(
       }
     }
   }
+  const latestSequenceByThreadId = new Map<string, number>();
+  for (const accepted of args.acceptedEvents) {
+    const previous = latestSequenceByThreadId.get(accepted.threadId);
+    if (previous === undefined || accepted.sequence > previous) {
+      latestSequenceByThreadId.set(accepted.threadId, accepted.sequence);
+    }
+  }
   for (const [threadId, eventTypes] of eventTypesByThreadId) {
     deps.hub.notifyThread(threadId, ["events-appended"], {
       ...(backgroundActivityThreadIds.has(threadId)
         ? { backgroundActivityChanged: true }
         : {}),
       eventTypes: Array.from(eventTypes),
-      timelineSequence: getLatestThreadSequence(deps.db, { threadId }),
+      timelineSequence:
+        latestSequenceByThreadId.get(threadId) ??
+        getLatestThreadSequence(deps.db, { threadId }),
     });
   }
 }
@@ -922,6 +932,7 @@ export function registerInternalEventRoutes(app: Hono, deps: AppDeps): void {
       }
       const committedAt = performance.now();
       notifyInsertedEventThreads(deps, {
+        acceptedEvents: appendResult.acceptedEvents,
         eventInputs,
         insertedInputIndexes: appendResult.insertedInputIndexes,
       });

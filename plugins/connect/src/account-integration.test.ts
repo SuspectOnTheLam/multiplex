@@ -193,7 +193,7 @@ afterEach(async () => {
   await stub.close();
 });
 
-describe("connect on top of bb account", () => {
+describe("connect on top of Multiplex account", () => {
   it("keeps the live tunnel through a server move freeze and resumes account polling", async () => {
     await loadBoth();
     await signInAccount();
@@ -336,7 +336,7 @@ describe("connect on top of bb account", () => {
     expect(await accountHost.bb.storage.kv.get("credential")).toBeUndefined();
   });
 
-  it("`bb connect off` closes the tunnel and keeps the account; `on` redials", async () => {
+  it("`multiplex connect off` closes the tunnel and keeps the account; `on` redials", async () => {
     await loadBoth();
     await signInAccount();
     startTunnel();
@@ -357,7 +357,7 @@ describe("connect on top of bb account", () => {
     );
   });
 
-  it("`bb connect --code` signs in through bb account", async () => {
+  it("`multiplex connect --code` signs in through Multiplex account", async () => {
     await loadBoth();
     startTunnel();
     stub.issueRedeemCode("WXYZ-2345");
@@ -377,7 +377,7 @@ describe("connect on top of bb account", () => {
     await waitForConnected(1);
   });
 
-  it("treats a stopped bb account as signed out", async () => {
+  it("treats a stopped Multiplex account as signed out", async () => {
     await loadBoth();
     await signInAccount();
     startTunnel();
@@ -397,7 +397,7 @@ describe("connect on top of bb account", () => {
     accountRunning = true;
     await waitForConnected(2);
   });
-  it("retries when bb account is briefly unavailable while handing over the credential", async () => {
+  it("retries when Multiplex account is briefly unavailable while handing over the credential", async () => {
     await loadBoth();
     await signInAccount();
     failCredentialRead = 2;
@@ -407,13 +407,13 @@ describe("connect on top of bb account", () => {
       expect(await connectStatus()).toMatchObject({
         state: "reconnecting",
         nextRetryAt: expect.any(Number),
-        lastError: expect.stringContaining("bb account isn't running"),
+        lastError: expect.stringContaining("Multiplex account isn't running"),
       });
     });
     await waitForConnected(1);
   });
 
-  it("prefers a pairing an older build made over a stale bb account sign-in, and revokes neither", async () => {
+  it("prefers a pairing an older build made over a stale multiplex account sign-in, and revokes neither", async () => {
     const legacy = stub.issueCredential({
       serverId: "srv_old",
       serverLabel: "old-desktop",
@@ -462,7 +462,7 @@ describe("connect on top of bb account", () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain(
-      "https://getbb.app or https://vibecodethis.site",
+      "https://api.multiplex.build or https://vibecodethis.site",
     );
     expect(stub.requests).toEqual([]);
     expect(await accountState()).toBe("signed-out");

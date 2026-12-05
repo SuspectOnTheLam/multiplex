@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Add persistent custom instructions to agent tasks on this bb host.",
+  "description": "Add persistent custom instructions to agent tasks on this Multiplex host.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.4.102"
   },
   "bb": {
     "name": "Custom instructions",
-    "description": "Add persistent custom instructions to agent tasks on this bb host.",
+    "description": "Add persistent custom instructions to agent tasks on this Multiplex host.",
     "branding": {
       "icon": "EditFile"
     },

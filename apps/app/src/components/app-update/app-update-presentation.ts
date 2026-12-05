@@ -6,6 +6,7 @@ import type {
   SystemAppUpdateStatus,
 } from "@bb/server-contract";
 import { asHttpError } from "@/lib/http-error";
+import { BRAND } from "@bb/config/brand";
 
 export interface AppUpdateResultPresentation {
   description: string | null;
@@ -37,7 +38,7 @@ export function describeAppUpdateResult(
     case "updated":
       return {
         description: null,
-        title: `Updated bb to ${target}`,
+        title: `Updated ${BRAND.productName} to ${target}`,
         tone: "success",
       };
     case "failed":
@@ -130,6 +131,6 @@ export function runningThreadsWarning(
 ): string {
   const running = `${String(count)} thread${count === 1 ? " is" : "s are"} running.`;
   return threadsResume
-    ? `${running} Updating restarts bb, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
-    : `${running} Updating restarts bb and interrupts ${count === 1 ? "it" : "them"}.`;
+    ? `${running} Updating restarts ${BRAND.productName}, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
+    : `${running} Updating restarts ${BRAND.productName} and interrupts ${count === 1 ? "it" : "them"}.`;
 }

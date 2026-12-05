@@ -43,7 +43,7 @@ describe("CliCommandSettingsSectionContent", () => {
   it("installs the command when it is not on PATH", () => {
     const changes = renderSection(NOT_INSTALLED);
 
-    fireEvent.click(button("Install bb CLI"));
+    fireEvent.click(button("Install Multiplex CLI"));
 
     expect(changes).toEqual(["install"]);
   });
@@ -57,10 +57,10 @@ describe("CliCommandSettingsSectionContent", () => {
 
     expect(
       screen.getByText(
-        "Installed at /home/me/.local/bin/bb. You can control bb from any terminal, and so can agents outside bb, such as Claude Code or Codex.",
+        "Installed at /home/me/.local/bin/bb. You can control Multiplex from any terminal, and so can agents outside Multiplex, such as Claude Code or Codex.",
       ),
     ).toBeDefined();
-    fireEvent.click(button("Remove bb CLI"));
+    fireEvent.click(button("Remove Multiplex CLI"));
 
     expect(changes).toEqual(["remove"]);
   });
@@ -73,46 +73,46 @@ describe("CliCommandSettingsSectionContent", () => {
 
     expect(
       screen.getByText(
-        "Installed at /home/me/.local/bin/bb, but its folder is not on your PATH. Add the folder to your PATH to use bb outside bb.",
+        "Installed at /home/me/.local/bin/bb, but its folder is not on your PATH. Add the folder to your PATH to use Multiplex outside Multiplex.",
       ),
     ).toBeDefined();
   });
 
-  it("does not offer to install behind another bb that runs first", () => {
+  it("does not offer to install behind another Multiplex that runs first", () => {
     renderSection({
       ...NOT_INSTALLED,
       shadowedBy: { path: "/usr/local/bin/bb", source: "other" },
     });
 
-    expect(button("Install bb CLI").disabled).toBe(true);
+    expect(button("Install Multiplex CLI").disabled).toBe(true);
     expect(
       screen.getByText(
-        "Another bb at /usr/local/bin/bb comes first on your PATH. Remove it to install this one.",
+        "Another Multiplex at /usr/local/bin/bb comes first on your PATH. Remove it to install this one.",
       ),
     ).toBeDefined();
   });
 
-  it("recognises a bb that npm already put on PATH", () => {
+  it("recognises a Multiplex that npm already put on PATH", () => {
     renderSection({
       ...NOT_INSTALLED,
       shadowedBy: { path: "/usr/local/bin/bb", source: "npm" },
     });
 
-    expect(button("Install bb CLI").disabled).toBe(true);
+    expect(button("Install Multiplex CLI").disabled).toBe(true);
     expect(
       screen.getByText(
-        "Already installed for use outside bb at /usr/local/bin/bb, by npm.",
+        "Already installed for use outside Multiplex at /usr/local/bin/bb, by npm.",
       ),
     ).toBeDefined();
   });
 
-  it("offers to replace the bb a bb machine install added", () => {
+  it("offers to replace the Multiplex a Multiplex machine install added", () => {
     const changes = renderSection({
       ...NOT_INSTALLED,
       shadowedBy: { path: "/home/me/.local/bin/bb", source: "machine" },
     });
 
-    fireEvent.click(button("Install bb CLI"));
+    fireEvent.click(button("Install Multiplex CLI"));
 
     expect(changes).toEqual(["install"]);
   });
@@ -120,6 +120,6 @@ describe("CliCommandSettingsSectionContent", () => {
   it("blocks a second change while one is running", () => {
     renderSection(NOT_INSTALLED, true);
 
-    expect(button("Install bb CLI").disabled).toBe(true);
+    expect(button("Install Multiplex CLI").disabled).toBe(true);
   });
 });

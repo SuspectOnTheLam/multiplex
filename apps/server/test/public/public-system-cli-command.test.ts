@@ -53,6 +53,7 @@ describe("/api/v1/system/cli-command", () => {
         onPath: false,
         shadowedBy: null,
         supported: false,
+        aliasPath: null,
       });
 
       const install = await harness.app.request(`${API}/install`, {

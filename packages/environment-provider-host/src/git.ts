@@ -11,6 +11,7 @@ import {
   pathExists,
   runGit as runSharedGit,
   trimOutput,
+  withNativeGitReads,
 } from "./workspace-git.js";
 export { branchRefCandidates, pathExists, WorkspaceError };
 export type {
@@ -104,4 +105,4 @@ export const {
   resolveBranchRef,
   readDefaultBranch,
   readDefaultBranchRefs,
-} = createGitQueries(runGit);
+} = createGitQueries(withNativeGitReads(runGit));

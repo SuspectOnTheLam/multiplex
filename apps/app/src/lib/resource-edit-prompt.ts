@@ -1,5 +1,6 @@
 import type { ComposerInsertPart, ComposerMention } from "@get-bb/plugin-sdk";
 import { pathMentionResource } from "@bb/client-core";
+import { BRAND } from "@bb/config/brand";
 
 function quoteResourceName(name: string): string {
   return JSON.stringify(name);
@@ -24,7 +25,7 @@ export function buildPluginEditThreadPrompt({
   path: string;
 }): ComposerInsertPart[] {
   return [
-    `Edit the bb plugin ${quoteResourceName(name)} at `,
+    `Edit the ${BRAND.productName} plugin ${quoteResourceName(name)} at `,
     pathMention(path, "directory"),
     ". I want to ",
   ];
@@ -40,8 +41,8 @@ export function buildSkillEditThreadPrompt({
   path: string;
 }): ComposerInsertPart[] {
   return [
-    `Edit the bb skill ${quoteResourceName(name)} (ID ${id}) at `,
+    `Edit the ${BRAND.productName} skill ${quoteResourceName(name)} (ID ${id}) at `,
     pathMention(path, "file"),
-    `. Inspect it with bb skill show ${id} --json and pass that revision to bb skill update when saving. I want to `,
+    `. Inspect it with ${BRAND.cliName} skill show ${id} --json and pass that revision to ${BRAND.cliName} skill update when saving. I want to `,
   ];
 }

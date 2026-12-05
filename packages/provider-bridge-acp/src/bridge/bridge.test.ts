@@ -1629,7 +1629,7 @@ describe("acp bridge", () => {
     const response = await waitForResponse(modelListId!);
     expect(response.result).toBeUndefined();
     expect(response.error?.message).toBe(
-      "The agent did not answer within 30 seconds while bb asked it for its models",
+      "The agent did not answer within 30 seconds while Multiplex asked it for its models",
     );
     await waitForAgentExit(readyFile);
   });
@@ -2790,7 +2790,7 @@ describe("acp bridge", () => {
     ).toEqual([
       `Skipped MCP server "events" from ${configPath}: the agent does not advertise sse MCP support`,
       `Skipped MCP server "unset" from ${configPath}: environment variable WORKSPACE_MCP_MISSING is not set`,
-      `Skipped MCP server "${ACP_BRIDGE_MCP_SERVER_NAME}" from ${configPath}: name is reserved by bb`,
+      `Skipped MCP server "${ACP_BRIDGE_MCP_SERVER_NAME}" from ${configPath}: name is reserved by Multiplex`,
     ]);
   });
 
@@ -6895,12 +6895,12 @@ describe("acp bridge: questions the agent asks", () => {
     await waitForTurnCompleted();
 
     expect(agentMessageTexts()).toContain(
-      'elicitation:{"error":"Error: The user did not answer: bb could not show the question (bb shows at most 10 questions and this form has 11)."}',
+      'elicitation:{"error":"Error: The user did not answer: Multiplex could not show the question (Multiplex shows at most 10 questions and this form has 11)."}',
     );
     expect(threadEventsOfType("provider/warning").at(-1)).toMatchObject({
-      summary: "bb answered the agent without you",
+      summary: "Multiplex answered the agent without you",
       details:
-        "bb answered the agent with an error because it could not show the question: bb shows at most 10 questions and this form has 11.",
+        "Multiplex answered the agent with an error because it could not show the question: Multiplex shows at most 10 questions and this form has 11.",
     });
     expect(
       output.messages.filter(

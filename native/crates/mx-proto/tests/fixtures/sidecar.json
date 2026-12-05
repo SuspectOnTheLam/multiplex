@@ -1,0 +1,45 @@
+{
+  "boot": [
+    {"protocol":"mx-sidecar-v1","logLevel":"info","claudePath":null},
+    {"protocol":"mx-sidecar-v1","logLevel":"debug","claudePath":"/opt/claude/bin/claude"}
+  ],
+  "ready": [
+    {"ready":true,"protocol":"mx-sidecar-v1","version":"0.1.0","sdkVersion":"0.3.334"}
+  ],
+  "requests": [
+    {"method":"session.start","params":{"sessionId":"s1","cwd":"/w/multiplex/lisbon","permissionMode":"acceptEdits","model":"claude-haiku-5-5","additionalDirectories":["/shared"],"allowedWriteRoots":["/w/multiplex/lisbon","/shared"],"systemPromptAppend":"You are in a Multiplex worktree.","env":{"MULTIPLEX_WORKSPACE_NAME":"lisbon","MULTIPLEX_PORT":"57200"}},"result":{}},
+    {"method":"session.start","params":{"sessionId":"s1","cwd":"/w","permissionMode":"bypassPermissions","resume":"8f0c0e7e-0000-4000-8000-000000000000","resumeSessionAt":"0193aaaa-0000-7000-8000-000000000009","forkSession":true,"additionalDirectories":[],"allowedWriteRoots":["/w"],"systemPromptAppend":"","env":{}},"result":{}},
+    {"method":"session.send","params":{"sessionId":"s1","messageId":"m1","text":"hi","steer":false},"result":{}},
+    {"method":"session.send","params":{"sessionId":"s1","messageId":"m2","text":"also docs","steer":true},"result":{}},
+    {"method":"session.interrupt","params":{"sessionId":"s1"},"result":{}},
+    {"method":"session.setPermissionMode","params":{"sessionId":"s1","mode":"plan"},"result":{"mode":"plan"}},
+    {"method":"session.setModel","params":{"sessionId":"s1","model":"claude-haiku-5-5"},"result":{}},
+    {"method":"session.stop","params":{"sessionId":"s1"},"result":{}},
+    {"method":"complete","params":{"prompt":"Title for: fix login","model":"claude-haiku-5-5","maxTokens":30},"result":{"text":"Fix login"}},
+    {"method":"complete","params":{"prompt":"x"},"result":{"text":"y"}},
+    {"method":"shutdown","params":{},"result":{}},
+    {"method":"session.permission","params":{"sessionId":"s1","toolName":"Bash","input":{"command":"npm test"},"toolUseId":"toolu_1","suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"npm test:*"}],"behavior":"allow","destination":"localSettings"}]},"result":{"behavior":"allow","updatedInput":{"command":"npm test"},"updatedPermissions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"npm test:*"}],"behavior":"allow","destination":"localSettings"}]}},
+    {"method":"session.permission","params":{"sessionId":"s1","toolName":"Write","input":{"file_path":"/etc/x","content":""},"toolUseId":"toolu_2","blockedPath":"/etc/x"},"result":{"behavior":"deny","message":"The user declined."}},
+    {"method":"session.permission","params":{"sessionId":"s1","toolName":"ExitPlanMode","input":{"plan":"# P"},"toolUseId":"toolu_3"},"result":{"behavior":"deny","message":"Use Postgres","interrupt":true}},
+    {"method":"session.permission","params":{"sessionId":"s1","toolName":"AskUserQuestion","input":{"questions":[]},"toolUseId":"toolu_4"},"result":{"behavior":"allow","updatedInput":{"questions":[],"answers":{"Q":"A"}}}},
+    {"method":"session.permission","params":{"sessionId":"s1","toolName":"Read","input":{"file_path":"/w/a"},"toolUseId":"toolu_5"},"result":{"behavior":"allow"}},
+    {"method":"session.toolGate","params":{"sessionId":"s1","toolName":"Bash","toolUseId":"toolu_1"},"result":{}},
+    {"method":"session.start","params":{"sessionId":"s2","cwd":"/w","permissionMode":"default","model":"opus","effort":"xhigh","additionalDirectories":[],"allowedWriteRoots":["/w"],"systemPromptAppend":"","env":{}},"result":{}},
+    {"method":"session.setEffort","params":{"sessionId":"s1","effort":"high"},"result":{"applied":true}},
+    {"method":"session.setEffort","params":{"sessionId":"s1","effort":null},"result":{"applied":false}},
+    {"method":"session.commands","params":{"sessionId":"s1"},"result":{"commands":[{"name":"review","description":"Review a pull request","scope":"builtin"},{"name":"deploy","description":"Deploy","argumentHint":"<env>","scope":"project"}]}},
+    {"method":"session.commands","params":{"sessionId":"s1"},"error":{"code":-32000,"message":"no live query","data":{"reason":"INVALID_STATE"}}},
+    {"method":"session.contextUsage","params":{"sessionId":"s1"},"result":{"totalTokens":1,"maxTokens":2,"percentage":50,"model":"m","categories":[]}},
+    {"method":"catalog.models","params":{},"result":{"models":[{"id":"default","label":"Default (recommended)","description":"Opus","efforts":["low","high"]}]}},
+    {"method":"agent.status","params":{},"result":{"available":true,"sdkVersion":"0.3.334","auth":{"loggedIn":true,"provider":"bedrock","method":"external"},"checkedAt":1}}
+  ],
+  "notifications": [
+    {"method":"session.message","params":{"sessionId":"s1","message":{"type":"system","subtype":"init","session_id":"abc","tools":["Bash"],"model":"claude-haiku-5-5"}}},
+    {"method":"session.ended","params":{"sessionId":"s1","reason":"closed"}},
+    {"method":"session.ended","params":{"sessionId":"s1","reason":"error","error":"Claude Code process exited with code 1"}},
+    {"method":"session.steerReceipt","params":{"sessionId":"s1","messageId":"m2"}},
+    {"method":"session.steerUnconsumed","params":{"sessionId":"s1","messageId":"m3"}},
+    {"method":"$/cancelRequest","params":{"id":12}},
+    {"method":"$/cancelRequest","params":{"id":"req-7"}}
+  ]
+}

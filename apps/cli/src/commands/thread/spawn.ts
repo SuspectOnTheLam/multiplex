@@ -42,6 +42,7 @@ import {
 } from "./helpers.js";
 import { parseSpawnSessionOptions } from "./session-state.js";
 import { SEND_AT_HELP, parseSendAt } from "./send-time.js";
+import { BRAND } from "@bb/config/brand";
 
 const PROVIDER_HELP =
   "Provider ID for the thread. Omit to use the project's remembered provider choice";
@@ -252,7 +253,7 @@ async function buildProviderSpawnEnvironment(args: {
       inputs = {};
     } else {
       throw new Error(
-        `The '${match.id}' environment provider needs --environment-inputs <json>; \`bb environment providers --json\` shows its schema.`,
+        `The '${match.id}' environment provider needs --environment-inputs <json>; \`${BRAND.cliName} environment providers --json\` shows its schema.`,
       );
     }
   }
@@ -272,7 +273,7 @@ async function buildProviderSpawnEnvironment(args: {
         if (match.machineAcceptsEmptyInputs) machineInputs = {};
         else {
           throw new Error(
-            `The '${match.machineProviderId}' machine provider needs --machine-inputs <json>; \`bb environment providers --json\` shows its schema.`,
+            `The '${match.machineProviderId}' machine provider needs --machine-inputs <json>; \`${BRAND.cliName} environment providers --json\` shows its schema.`,
           );
         }
       }
@@ -380,7 +381,7 @@ export function registerSpawnCommand(
     .option("--service-tier <tier>", SERVICE_TIER_HELP)
     .option(
       "--option <option=value>",
-      "Choose a value for an option the provider's model lists (see bb provider models); use true or false for an on/off option (repeatable)",
+      `Choose a value for an option the provider's model lists (see ${BRAND.cliName} provider models); use true or false for an on/off option (repeatable)`,
       (value: string, previous: string[] = []) => [...previous, value],
     )
     .option("--permission-mode <mode>", PERMISSION_MODE_HELP)
@@ -406,11 +407,11 @@ export function registerSpawnCommand(
     .option("--parent-notifications <value>", PARENT_NOTIFICATIONS_HELP)
     .option(
       "--environment-provider <id>",
-      "Run on an environment provider by id (list them with `bb environment providers`)",
+      `Run on an environment provider by id (list them with \`${BRAND.cliName} environment providers\`)`,
     )
     .option(
       "--environment-inputs <json>",
-      "JSON value for an --environment-provider that declares inputs (`bb environment providers --json` shows the schema)",
+      `JSON value for an --environment-provider that declares inputs (\`${BRAND.cliName} environment providers --json\` shows the schema)`,
     )
     .option("--send-at <when>", SEND_AT_HELP)
     .option("--origin-kind <kind>", "Thread origin: fork")
@@ -491,7 +492,7 @@ export function registerSpawnCommand(
           if (machineProvider.acceptsEmptyInputs) machineInputs = {};
           else {
             throw new Error(
-              `The '${machineProvider?.id}' machine provider needs --machine-inputs <json>; \`bb machine providers --json\` shows its schema.`,
+              `The '${machineProvider?.id}' machine provider needs --machine-inputs <json>; \`${BRAND.cliName} machine providers --json\` shows its schema.`,
             );
           }
         }

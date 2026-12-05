@@ -71,6 +71,7 @@ import {
   defaultServerMoveServiceOptions,
   ServerMoveService,
 } from "./server-move/service.js";
+import { BRAND } from "@bb/config/brand";
 
 interface SessionState {
   value: string | null;
@@ -163,6 +164,7 @@ interface CreateHostDaemonAppOptions {
   createWebSocket?: CreateReconnectingWebSocket;
   closeMachineAuthProxy?: () => Promise<void>;
   exitProcess?: (code: number) => void;
+  beforeConnect?: () => Promise<void>;
 }
 
 export interface HostDaemonApp {
@@ -1109,6 +1111,7 @@ export async function createHostDaemonApp(
       machineEnvironment.replace([]);
     },
     onStart: async () => {
+      await options.beforeConnect?.();
       options.logger.info(
         { dataDir: options.dataDir, serverUrl },
         "Host daemon connecting",
@@ -1135,7 +1138,7 @@ export async function createHostDaemonApp(
     .catch((error: unknown) => {
       options.logger.warn(
         { ...runtimeErrorLogFields(error) },
-        "Failed to add the current OOM settings to the bb service definition",
+        `Failed to add the current OOM settings to the ${BRAND.productName} service definition`,
       );
     })
     .then(() => serverMove.resumeActivation())

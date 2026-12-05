@@ -104,6 +104,7 @@ import {
   LIVE_DAEMON_COMMAND_TIMEOUT_MS,
   runLiveHostCommand,
 } from "../../services/hosts/live-command.js";
+import { BRAND } from "@bb/config/brand";
 
 function toQueuedMessageOrderResponse(
   result: ReorderQueuedThreadMessageResult,
@@ -334,7 +335,7 @@ export function registerThreadActionRoutes(
       throw new ApiError(
         409,
         "invalid_request",
-        "bb system notices cannot be edited",
+        `${BRAND.productName} system notices cannot be edited`,
       );
     }
     const content =

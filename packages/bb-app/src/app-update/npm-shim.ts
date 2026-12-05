@@ -20,6 +20,7 @@ import {
   type LauncherUpdateMode,
   type ShimOutput,
 } from "./shim-support.js";
+import { BRAND } from "@bb/config/brand";
 
 export interface RunNpmShimArgs {
   acquireLock?: AcquireShimLock;
@@ -136,7 +137,7 @@ export async function runNpmShim(args: RunNpmShimArgs): Promise<number> {
     }
     if (initialState === null) {
       args.output.info(
-        "bb-app-update.json was written by a newer bb; in-app updates are off for this run.",
+        `bb-app-update.json was written by a newer ${BRAND.productName}; in-app updates are off for this run.`,
       );
       return toShimExitCode(await run(args.bundled, "passive"));
     }

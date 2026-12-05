@@ -27,6 +27,7 @@ import {
   rollbackGeneralSettingsCacheTransaction,
   rollbackKeyboardSettingsCacheTransaction,
 } from "../cache-owners/system-config-cache-owner";
+import { BRAND } from "@bb/config/brand";
 
 const optimisticSettingsMutationKey = ["system", "settings"] as const;
 const generalSettingsMutationKey = [
@@ -161,7 +162,7 @@ export function useUpdateKeyboardSettings() {
 export function useInstallCliSkills() {
   return useMutation({
     meta: {
-      errorMessage: "Failed to install the bb CLI skills.",
+      errorMessage: `Failed to install the ${BRAND.productName} CLI skills.`,
     },
     mutationFn: (args: SystemInstallCliSkillsRequest) =>
       sdk.system.installCliSkills(args),
@@ -171,7 +172,7 @@ export function useInstallCliSkills() {
 export function useChangeCliCommand() {
   return useMutation({
     meta: {
-      errorMessage: "Failed to change the bb CLI install.",
+      errorMessage: `Failed to change the ${BRAND.productName} CLI install.`,
     },
     mutationFn: (change: "install" | "remove") =>
       change === "install"

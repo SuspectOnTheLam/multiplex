@@ -1,0 +1,8 @@
+# Build context is the repo root; only the sidecar sources and the supervisor are needed.
+*
+!sidecar/package.json
+!sidecar/bun.lock
+!sidecar/tsconfig.json
+!sidecar/src/**
+!sidecar/scripts/**
+!cloud/container/supervisor.sh

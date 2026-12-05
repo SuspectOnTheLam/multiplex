@@ -36,7 +36,7 @@ concurrency:
 jobs:
   macos:
     name: macOS arm64 desktop artifacts
-    runs-on: blacksmith-6vcpu-macos-15
+    runs-on: macos-15
     timeout-minutes: 45
     outputs:
       has_signing_secrets: ${{ steps.signing.outputs.has_signing_secrets }}
@@ -178,7 +178,7 @@ jobs:
     # Pinned rather than ubuntu-latest so the glibc the AppImage links against
     # changes only when we choose it: the build machine's glibc sets the
     # minimum distro version users need.
-    runs-on: blacksmith-4vcpu-ubuntu-2204
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
     outputs:
       version: ${{ steps.release_version.outputs.version }}
@@ -269,7 +269,7 @@ jobs:
 
   windows:
     name: Windows x64 desktop artifacts
-    runs-on: blacksmith-4vcpu-windows-2025
+    runs-on: windows-2025
     timeout-minutes: 45
     outputs:
       has_signing_secrets: ${{ steps.signing_secrets.outputs.has_signing_secrets }}
@@ -376,7 +376,7 @@ jobs:
       - macos
       - linux
       - windows
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: write

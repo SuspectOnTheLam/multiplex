@@ -416,6 +416,7 @@ afterEach(() => {
 async function createAppFixture(
   args: CreateFetchRecorderArgs = {},
   options: {
+    beforeConnect?: () => Promise<void>;
     closeMachineAuthProxy?: () => Promise<void>;
     createWebSocket?: CreateReconnectingWebSocket;
     exitProcess?: (code: number) => void;
@@ -442,6 +443,7 @@ async function createAppFixture(
     fetchFn: fetchRecorder.fetchFn,
     createWebSocket: options.createWebSocket ?? createOpeningWebSocket(),
     ...(options.exitProcess ? { exitProcess: options.exitProcess } : {}),
+    ...(options.beforeConnect ? { beforeConnect: options.beforeConnect } : {}),
     ...(options.closeMachineAuthProxy
       ? { closeMachineAuthProxy: options.closeMachineAuthProxy }
       : {}),
@@ -521,6 +523,40 @@ describe("createHostDaemonApp", () => {
     } finally {
       await app.daemon.shutdown("test", 0);
       vi.unstubAllEnvs();
+    }
+  });
+
+  it("opens the server session only after the launch gate settles", async () => {
+    let releaseGate: () => void = () => undefined;
+    const gate = new Promise<void>((resolvePromise) => {
+      releaseGate = resolvePromise;
+    });
+    let gateEntered = false;
+    const { app, fetchRecorder } = await createAppFixture(
+      {},
+      {
+        beforeConnect: async () => {
+          gateEntered = true;
+          await gate;
+        },
+      },
+    );
+    const sessionOpens = () =>
+      fetchRecorder.requests.filter(
+        (request) => request.pathname === "/internal/session/open",
+      ).length;
+    try {
+      const started = app.daemon.start();
+      await vi.waitFor(() => {
+        expect(gateEntered).toBe(true);
+      });
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 20));
+      expect(sessionOpens()).toBe(0);
+      releaseGate();
+      await started;
+      expect(sessionOpens()).toBe(1);
+    } finally {
+      await app.daemon.shutdown("test", 0);
     }
   });
 

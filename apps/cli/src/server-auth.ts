@@ -10,6 +10,7 @@ import {
   serverOrigin,
   type StoredServerCredential,
 } from "./server-credentials.js";
+import { BRAND } from "@bb/config/brand";
 
 const RENEW_BEFORE_EXPIRY_MS = 60_000;
 
@@ -59,7 +60,7 @@ async function renewDeviceToken(
     if (body.success && body.data.code === "unauthenticated") {
       forgetServerCredential(serverUrl);
       throw new Error(
-        `This CLI's sign-in to ${serverUrl} was revoked or expired. Run \`bb access login --code <code>\` again.`,
+        `This CLI's sign-in to ${serverUrl} was revoked or expired. Run \`${BRAND.cliName} access login --code <code>\` again.`,
       );
     }
   }

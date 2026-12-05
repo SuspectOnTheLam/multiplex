@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { dpopPrivateJwkSchema } from "@bb/sdk/node";
 import { z } from "zod";
 import { resolveCliDataDir } from "./cli-error-log.js";
+import { BRAND } from "@bb/config/brand";
 
 const SERVER_CREDENTIALS_FILE_NAME = "server-credentials.json";
 
@@ -44,7 +45,7 @@ function readCredentialsFile(path: string): ServerCredentialsFile {
   const parsed = serverCredentialsFileSchema.safeParse(JSON.parse(raw));
   if (!parsed.success) {
     throw new Error(
-      `${path} is not a bb server credentials file this CLI understands; delete it and sign in again with \`bb access login\``,
+      `${path} is not a ${BRAND.productName} server credentials file this CLI understands; delete it and sign in again with \`${BRAND.cliName} access login\``,
     );
   }
   return parsed.data;

@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Control the number of concurrent threads that are running in bb",
+  "description": "Control the number of concurrent threads that are running in Multiplex",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.161"
   },
   "bb": {
     "name": "Concurrency limit",
-    "description": "Control the number of concurrent threads that are running in bb",
+    "description": "Control the number of concurrent threads that are running in Multiplex",
     "branding": {
       "icon": "Limitation"
     },

@@ -191,7 +191,7 @@ export class AccountService {
       me = await fetchProfile(current.baseUrl, current.credential);
     } catch (error) {
       this.options.log.warn(
-        `the connect gate refused this bb's credential, and bb couldn't check it with getbb.app: ${errorMessage(error)}`,
+        `the connect gate refused this Multiplex's credential, and Multiplex couldn't check it with multiplex.build: ${errorMessage(error)}`,
       );
       return this.status();
     }
@@ -219,7 +219,7 @@ export class AccountService {
     const me = await fetchProfile(baseUrl, input.credential);
     if (me.kind === "unauthorized") {
       this.options.log.info(
-        "getbb.app rejected connect's stored pairing, so bb account did not adopt it",
+        "multiplex.build rejected connect's stored pairing, so Multiplex account did not adopt it",
       );
       return { result: "rejected" };
     }
@@ -242,8 +242,8 @@ export class AccountService {
     if (!adopted) return { result: "changed" };
     this.options.log.info(
       input.replaces === null
-        ? "copied connect's pairing into bb account"
-        : "replaced bb account's sign-in with the newer pairing connect holds",
+        ? "copied connect's pairing into Multiplex account"
+        : "replaced Multiplex account's sign-in with the newer pairing connect holds",
     );
     return { result: "adopted" };
   }
@@ -304,7 +304,7 @@ export class AccountService {
         this.wakeProfileRefresh?.();
         throw new AccountError(
           "profile_unavailable",
-          `bb saved the new pairing, but getbb.app didn't return the account profile (${errorMessage(error)}). bb keeps retrying.`,
+          `Multiplex saved the new pairing, but multiplex.build didn't return the account profile (${errorMessage(error)}). Multiplex keeps retrying.`,
         );
       }
       throw new AccountError("network", errorMessage(error));
@@ -312,7 +312,7 @@ export class AccountService {
     if (me.kind === "unauthorized") {
       throw new AccountError(
         "unauthorized",
-        "getbb.app rejected the new server credential",
+        "multiplex.build rejected the new server credential",
       );
     }
     await this.commitSignIn(attempt, {
@@ -339,7 +339,7 @@ export class AccountService {
     } catch (error) {
       failure = errorMessage(error);
       this.options.log.warn(
-        `getbb.app did not confirm the sign-out: ${failure}`,
+        `multiplex.build did not confirm the sign-out: ${failure}`,
       );
     }
     await this.serialize(async () => {
@@ -368,7 +368,7 @@ export class AccountService {
       me = await fetchProfile(credential.baseUrl, credential.credential);
     } catch (error) {
       this.options.log.warn(
-        `could not refresh the bb account profile: ${errorMessage(error)}`,
+        `could not refresh the Multiplex account profile: ${errorMessage(error)}`,
       );
       return "failed";
     }
@@ -471,12 +471,12 @@ export class AccountService {
       await disconnectServer(credential.serverUrl, credential.credential);
       this.options.log.info(
         reason === "replaced"
-          ? `revoked the server ${credential.serverId} this bb was signed in to before`
+          ? `revoked the server ${credential.serverId} this Multiplex was signed in to before`
           : `revoked the server credential from a sign-in that didn't finish`,
       );
     } catch (error) {
       this.options.log.warn(
-        `couldn't revoke the ${reason === "replaced" ? "previous" : "unused"} server ${credential.serverId} on getbb.app; remove it from ${credential.baseUrl}/dashboard (${errorMessage(error)})`,
+        `couldn't revoke the ${reason === "replaced" ? "previous" : "unused"} server ${credential.serverId} on multiplex.build; remove it from ${credential.baseUrl}/dashboard (${errorMessage(error)})`,
       );
     }
   }
@@ -490,7 +490,7 @@ export class AccountService {
       me = await fetchProfile(credential.baseUrl, credential.credential);
     } catch (error) {
       this.options.log.warn(
-        `getbb.app answered HTTP 401 on ${context}, and bb couldn't check the credential: ${errorMessage(error)}`,
+        `multiplex.build answered HTTP 401 on ${context}, and Multiplex couldn't check the credential: ${errorMessage(error)}`,
       );
       return;
     }
@@ -506,7 +506,7 @@ export class AccountService {
     await this.serialize(async () => {
       if (this.credential?.credential !== credential) return;
       this.options.log.warn(
-        `getbb.app rejected this bb's credential (HTTP 401 on ${context}); signed out`,
+        `multiplex.build rejected this Multiplex's credential (HTTP 401 on ${context}); signed out`,
       );
       await this.options.store.clear();
       this.credential = null;
@@ -538,7 +538,7 @@ export class AccountService {
       .then(() => this.options.store.writeRevision(revision))
       .catch((error: unknown) => {
         this.options.log.warn(
-          `could not persist the bb account revision: ${errorMessage(error)}`,
+          `could not persist the Multiplex account revision: ${errorMessage(error)}`,
         );
       });
     const status = this.status();

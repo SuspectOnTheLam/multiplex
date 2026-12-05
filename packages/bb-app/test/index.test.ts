@@ -579,12 +579,16 @@ describe("bb-app launcher", () => {
       homeDir: "/home/tester",
     });
 
-    expect(context.dataDir).toBe(join("/home/tester", ".bb"));
-    expect(context.configFile).toBe(join("/home/tester", ".bb", "config.json"));
-    expect(context.envFile).toBe(join("/home/tester", ".bb", "env.json"));
-    expect(context.serverPort).toBe(38886);
-    expect(context.daemonPort).toBe(38887);
-    expect(context.serverUrl).toBe("http://127.0.0.1:38886");
+    expect(context.dataDir).toBe(join("/home/tester", ".multiplex"));
+    expect(context.configFile).toBe(
+      join("/home/tester", ".multiplex", "config.json"),
+    );
+    expect(context.envFile).toBe(
+      join("/home/tester", ".multiplex", "env.json"),
+    );
+    expect(context.serverPort).toBe(38986);
+    expect(context.daemonPort).toBe(38987);
+    expect(context.serverUrl).toBe("http://127.0.0.1:38986");
     expect(context.serverEntry).toBe(
       resolve("/repo/packages/bb-app/server/dist/index.js"),
     );
@@ -662,12 +666,12 @@ describe("bb-app launcher", () => {
     });
   });
 
-  it("starts bb when no command or the explicit start command is provided", () => {
+  it("starts Multiplex when no command or the explicit start command is provided", () => {
     expect(resolveBbAppCommand([])).toEqual({ kind: "start" });
     expect(resolveBbAppCommand(["start"])).toEqual({ kind: "start" });
   });
 
-  it("stops bb on the explicit stop command only", () => {
+  it("stops Multiplex on the explicit stop command only", () => {
     expect(resolveBbAppCommand(["stop"])).toEqual({ kind: "stop" });
     expect(resolveBbAppCommand(["stop", "now"])).toEqual({
       command: "stop",
@@ -675,7 +679,7 @@ describe("bb-app launcher", () => {
     });
   });
 
-  it("keeps CLI commands on the bb binary", () => {
+  it("keeps CLI commands on the Multiplex binary", () => {
     expect(resolveBbAppCommand(["status"])).toEqual({
       command: "status",
       kind: "invalid",
@@ -800,8 +804,8 @@ describe("bb-app launcher", () => {
         bindHost: runtime.serverEnv.BB_SERVER_BIND_HOST,
         port: runtime.context.serverPort,
       }),
-    ).toBe("http://0.0.0.0:38886");
-    expect(runtime.context.serverUrl).toBe("http://127.0.0.1:38886");
+    ).toBe("http://0.0.0.0:38986");
+    expect(runtime.context.serverUrl).toBe("http://127.0.0.1:38986");
   });
 
   it("strips parent thread context from the production server without stripping the CLI", async () => {
@@ -856,7 +860,7 @@ describe("bb-app launcher", () => {
     expect(readFileSync(cliThreadIdPath, "utf8")).toBe("thr_parent");
   });
 
-  it("hands a bb shell's own server connection to BB_CLI instead of the machine's stored one", async () => {
+  it("hands a Multiplex shell's own server connection to BB_CLI instead of the machine's stored one", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "bb-app-bb-shell-"));
     writeFileSync(
       join(dataDir, "config.json"),
@@ -941,7 +945,7 @@ describe("bb-app launcher", () => {
     );
   });
 
-  it("runs the bundled CLI when a BB_CLI launcher re-enters the bb entry", async () => {
+  it("runs the bundled CLI when a BB_CLI launcher re-enters the Multiplex entry", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "bb-app-cli-reentry-"));
     const daemonBundleDir = join(dataDir, "host-daemon");
     mkdirSync(daemonBundleDir);
@@ -1163,7 +1167,7 @@ describe("bb-app launcher", () => {
       })
     ).context;
 
-    expect(context.serverUrl).toBe("http://127.0.0.1:38886");
+    expect(context.serverUrl).toBe("http://127.0.0.1:38986");
   });
 
   it("applies managed config environment values over ambient env", async () => {
@@ -1653,7 +1657,7 @@ describe("bb-app launcher", () => {
       expect(output).toContain(
         "BB_LOG_LEVEL is startup-only. The running process keeps its current value; a full bb-app restart is required to apply this change. Run `bb-app stop && bb-app start`, or restart the desktop app.",
       );
-      expect(output).not.toContain("Reloaded running bb server config.");
+      expect(output).not.toContain("Reloaded running Multiplex server config.");
       expect(server.reloadRequests()).toEqual([
         expectedConfigReloadRequest(server),
       ]);
@@ -1684,7 +1688,9 @@ describe("bb-app launcher", () => {
         expect(output).toContain(
           `${testCase.key} is startup-only. The running process keeps its current value; a full bb-app restart is required to apply this change.`,
         );
-        expect(output).not.toContain("Reloaded running bb server config.");
+        expect(output).not.toContain(
+          "Reloaded running Multiplex server config.",
+        );
       }
       expect(server.reloadCount()).toBe(startupOnlyManagedEnvCases.length);
     } finally {
@@ -1720,7 +1726,7 @@ describe("bb-app launcher", () => {
       expect(output).toContain(
         "Until then, the server keeps its previous bind address. If it was bound to 0.0.0.0, that network exposure remains open.",
       );
-      expect(output).not.toContain("Reloaded running bb server config.");
+      expect(output).not.toContain("Reloaded running Multiplex server config.");
       expect(server.reloadRequests()).toEqual([
         expectedConfigReloadRequest(server),
       ]);
@@ -1747,7 +1753,7 @@ describe("bb-app launcher", () => {
         ]),
       );
 
-      expect(output).toContain("Reloaded running bb server config.");
+      expect(output).toContain("Reloaded running Multiplex server config.");
       expect(output).not.toContain("is startup-only");
     } finally {
       await server.close();
@@ -1810,7 +1816,7 @@ describe("bb-app launcher", () => {
         ]),
       );
 
-      expect(output).toContain("Reloaded running bb server config.");
+      expect(output).toContain("Reloaded running Multiplex server config.");
       expect(output).toContain(
         "Startup-only settings currently configured (BB_FF_PLACEHOLDER, BB_LOG_LEVEL, BB_SERVER_BIND_HOST, BB_SERVER_PORT, BB_TELEMETRY) apply on the next full bb-app restart.",
       );
@@ -2219,7 +2225,7 @@ describe("bb-app launcher", () => {
         writeFileSync(artifact, "");
       }
 
-      const missingChunks = `Missing bundled bb CLI chunks at ${join(packageRoot, "host-daemon", "dist", "bb-chunks")}. Rebuild bb-app`;
+      const missingChunks = `Missing bundled Multiplex CLI chunks at ${join(packageRoot, "host-daemon", "dist", "bb-chunks")}. Rebuild bb-app`;
       expect(() => assertBbAppArtifacts(context)).toThrow(missingChunks);
 
       const chunkDir = join(context.daemonBundleDir, "bb-chunks");
@@ -2240,7 +2246,7 @@ describe("bb-app launcher", () => {
     }
   });
 
-  it("prunes stale bb CLI chunks from package build output", () => {
+  it("prunes stale Multiplex CLI chunks from package build output", () => {
     const pruneScript = resolve(
       dirname(fileURLToPath(import.meta.url)),
       "..",
@@ -2317,7 +2323,7 @@ describe("bb-app launcher", () => {
     expect(serverEnv).not.toHaveProperty("BB_APP_SOURCE_COMMIT");
   });
 
-  it("tells the server about the bb command launcher only when this start wrote one", () => {
+  it("tells the server about the Multiplex command launcher only when this start wrote one", () => {
     const context = createTestStartContext();
 
     expect(

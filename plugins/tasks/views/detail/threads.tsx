@@ -340,7 +340,7 @@ export function ThreadsSection({
         {confirm ? (
           <ConfirmDeleteDialogContent
             title="Detach thread?"
-            description={`"${confirm.title}" will no longer be listed on this task. The thread itself is not deleted; re-attach it with bb tasks attach.`}
+            description={`"${confirm.title}" will no longer be listed on this task. The thread itself is not deleted; re-attach it with multiplex tasks attach.`}
             confirmLabel="Detach"
             pending={false}
             size="sm"

@@ -16,7 +16,7 @@ interface RetryRequest {
   json: { turnRequestId: string | null; sendAt: number | null; reason: string };
 }
 
-describe("bb thread action command output", () => {
+describe("multiplex thread action command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -34,7 +34,7 @@ describe("bb thread action command output", () => {
     );
   }
 
-  it("bb thread archive sends the thread id from args", async () => {
+  it("multiplex thread archive sends the thread id from args", async () => {
     const archivePost = vi.fn(async () => ({
       ok: true,
       archivedThreadIds: ["thread-archive-1"],
@@ -54,7 +54,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread archive reports related threads when cascading", async () => {
+  it("multiplex thread archive reports related threads when cascading", async () => {
     const archivePost = vi.fn(async () => ({
       ok: true,
       archivedThreadIds: ["thread-child-1", "thread-archive-1"],
@@ -74,7 +74,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread archive says when an already-archived thread was archived", async () => {
+  it("multiplex thread archive says when an already-archived thread was archived", async () => {
     const archivedAt = 1_700_000_000_000;
     stubServerApi({
       "v1.threads.:id.archive-all.$post": vi.fn(async () => ({
@@ -91,7 +91,7 @@ describe("bb thread action command output", () => {
     ]);
   });
 
-  it("bb thread archive --json reports already-archived threads", async () => {
+  it("multiplex thread archive --json reports already-archived threads", async () => {
     const archivedAt = 1_700_000_000_000;
     stubServerApi({
       "v1.threads.:id.archive-all.$post": vi.fn(async () => ({
@@ -114,7 +114,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread archive --self resolves from BB_THREAD_ID", async () => {
+  it("multiplex thread archive --self resolves from BB_THREAD_ID", async () => {
     vi.stubEnv("BB_THREAD_ID", "thread-archive-2");
     const archivePost = vi.fn(async () => ({
       ok: true,
@@ -132,7 +132,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread archive prefixes failures with thread context", async () => {
+  it("multiplex thread archive prefixes failures with thread context", async () => {
     const archivePost = vi.fn(async () => {
       throw new Error("HTTP 404: missing");
     });
@@ -150,7 +150,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread unarchive --self resolves from BB_THREAD_ID", async () => {
+  it("multiplex thread unarchive --self resolves from BB_THREAD_ID", async () => {
     vi.stubEnv("BB_THREAD_ID", "thread-unarchive-1");
     const unarchivePost = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.unarchive.$post": unarchivePost });
@@ -165,7 +165,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread edit-message targets the latest editable message by default", async () => {
+  it("multiplex thread edit-message targets the latest editable message by default", async () => {
     const submitEdit = vi.fn(async () => ({
       ok: true,
       operationId: "edit-op-server",
@@ -192,7 +192,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread edit-message preserves an agent caller when targeting another thread", async () => {
+  it("multiplex thread edit-message preserves an agent caller when targeting another thread", async () => {
     vi.stubEnv("BB_THREAD_ID", "thread-agent-caller");
     const submitEdit = vi.fn(async () => ({
       ok: true,
@@ -224,7 +224,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread edit-message accepts an explicit stale-edit guard", async () => {
+  it("multiplex thread edit-message accepts an explicit stale-edit guard", async () => {
     vi.stubEnv("BB_THREAD_ID", "thread-edit-self");
     const submitEdit = vi.fn(async () => ({
       ok: true,
@@ -262,7 +262,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread edit-message rejects a partially numeric request sequence", async () => {
+  it("multiplex thread edit-message rejects a partially numeric request sequence", async () => {
     const submitEdit = vi.fn();
     stubServerApi({ "v1.threads.:id.edit-message.$post": submitEdit });
 
@@ -287,7 +287,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread pin sends the thread id from args", async () => {
+  it("multiplex thread pin sends the thread id from args", async () => {
     const pinnedThread = fixtures.makeThread({
       id: "thread-pin-1",
       projectId: "proj-1",
@@ -307,7 +307,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread unpin --self resolves from BB_THREAD_ID", async () => {
+  it("multiplex thread unpin --self resolves from BB_THREAD_ID", async () => {
     vi.stubEnv("BB_THREAD_ID", "thread-unpin-1");
     const unpinnedThread = fixtures.makeThread({
       id: "thread-unpin-1",
@@ -328,7 +328,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread delete prompts before deleting", async () => {
+  it("multiplex thread delete prompts before deleting", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-1",
       projectId: "proj-1",
@@ -361,7 +361,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread delete cancels when confirmation is declined", async () => {
+  it("multiplex thread delete cancels when confirmation is declined", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-2",
       projectId: "proj-1",
@@ -386,7 +386,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread delete --yes skips confirmation (requires explicit id)", async () => {
+  it("multiplex thread delete --yes skips confirmation (requires explicit id)", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-3",
       projectId: "proj-1",
@@ -414,7 +414,7 @@ describe("bb thread action command output", () => {
     });
   });
 
-  it("bb thread delete forwards explicit child-thread confirmation", async () => {
+  it("multiplex thread delete forwards explicit child-thread confirmation", async () => {
     const thread: domain.Thread = fixtures.makeThread({
       id: "thread-delete-children",
       projectId: "proj-1",
@@ -454,7 +454,7 @@ describe("bb thread action command output", () => {
     ["cancel-plan", "plan.cancel", "exited Plan mode"],
     ["clear-goal", "goal.clear", "cleared its Goal"],
   ])(
-    "bb thread %s posts its action without reading the thread first",
+    "multiplex thread %s posts its action without reading the thread first",
     async (command, route, output) => {
       const post = vi.fn(async () => ({
         ok: true,
@@ -473,7 +473,7 @@ describe("bb thread action command output", () => {
     },
   );
 
-  it("bb thread stop reports a stop that is still in progress and exits 0", async () => {
+  it("multiplex thread stop reports a stop that is still in progress and exits 0", async () => {
     stubServerApi({
       "v1.threads.:id.stop.$post": vi.fn(async () => ({
         ok: true,
@@ -485,11 +485,11 @@ describe("bb thread action command output", () => {
     await runCommand(["thread", "stop", "thread-action"], register);
 
     expect(collectLogLines(vi.mocked(console.log))).toEqual([
-      "Thread thread-action is still stopping; check it with bb thread show thread-action",
+      "Thread thread-action is still stopping; check it with multiplex thread show thread-action",
     ]);
   });
 
-  it("bb thread stop fails when the server says the stop did not finish", async () => {
+  it("multiplex thread stop fails when the server says the stop did not finish", async () => {
     stubServerApi({
       "v1.threads.:id.stop.$post": vi.fn(
         async () =>
@@ -513,7 +513,7 @@ describe("bb thread action command output", () => {
     ).toMatchObject({ ok: false, error: { code: "thread_stop_unfinished" } });
   });
 
-  it("bb thread retry defaults the turn and the reason at the boundary", async () => {
+  it("multiplex thread retry defaults the turn and the reason at the boundary", async () => {
     const retryPost = vi.fn(async () => ({
       ok: true,
       delivery: "sent",
@@ -535,7 +535,7 @@ describe("bb thread action command output", () => {
     );
   });
 
-  it("bb thread retry names the turn, the instant and the reason when asked", async () => {
+  it("multiplex thread retry names the turn, the instant and the reason when asked", async () => {
     const retryPost = vi.fn(async (_request: RetryRequest) => ({
       ok: true,
       delivery: "queued",

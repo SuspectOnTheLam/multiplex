@@ -2,6 +2,12 @@
   "$schema": "https://turbo.build/schema.json",
   "globalEnv": ["BB_BUILD_TOOLCHAIN"],
   "globalPassThroughEnv": [
+    "MX_NATIVE",
+    "MX_NATIVE_DISABLE",
+    "MX_NATIVE_PATH",
+    "MX_NATIVE_REQUIRE",
+    "MX_COMPILE_CACHE",
+    "MX_PARALLEL_BOOT",
     "BB_TEST_DURATIONS_DIR",
     "npm_config_store_dir",
     "pnpm_config_store_dir",
@@ -1934,6 +1940,40 @@
       "env": ["VITEST_MAX_WORKERS"],
       "dependsOn": ["//#ensure-native-modules", "topo"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/shared-ui/src/**"]
+    },
+    // Multiplex native addon (packages/native + native/crates/mx-bb-native).
+    // Not cached: cargo is its own incremental cache, and a cached "skipped,
+    // no cargo" result must not hide the addon once Rust is installed.
+    "@multiplex/native#build": {
+      "dependsOn": ["topo"],
+      "cache": false,
+      "env": [
+        "MX_NATIVE_TARGET",
+        "MX_NATIVE_SKIP_BUILD",
+        "MX_NATIVE_REQUIRE_BUILD"
+      ],
+      "passThroughEnv": [
+        "CARGO_HOME",
+        "CARGO_TARGET_DIR",
+        "CARGO_BUILD_JOBS",
+        "RUSTUP_HOME",
+        "RUSTUP_TOOLCHAIN",
+        "RUSTFLAGS",
+        "SDKROOT",
+        "MACOSX_DEPLOYMENT_TARGET"
+      ],
+      "outputs": ["dist/**", "prebuilds/**"]
+    },
+    "@multiplex/native#test": {
+      "dependsOn": ["topo"],
+      "cache": false,
+      "env": [
+        "MX_NATIVE",
+        "MX_NATIVE_DISABLE",
+        "MX_NATIVE_PATH",
+        "MX_NATIVE_REQUIRE",
+        "VITEST_MAX_WORKERS"
+      ]
     }
   }
 }

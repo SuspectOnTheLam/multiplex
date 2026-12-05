@@ -3,14 +3,15 @@ import type {
   SkillScope,
   SkillSummary,
 } from "@bb/server-contract";
+import { BRAND } from "@bb/config/brand";
 
 const SKILL_ROOT_LABELS: Record<
   Exclude<SkillScope, "provider-user" | "provider-project">,
   string
 > = {
   "bb-builtin": "Built-in",
-  "bb-user": "bb · user",
-  "bb-project": "bb · project",
+  "bb-user": `${BRAND.productName} · user`,
+  "bb-project": `${BRAND.productName} · project`,
   "shared-user": "Shared · user",
   "shared-project": "Shared · project",
   plugin: "Plugin",

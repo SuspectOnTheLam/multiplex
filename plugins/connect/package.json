@@ -3,14 +3,14 @@
   "version": "0.1.1",
   "private": true,
   "type": "module",
-  "description": "Remote access via getbb.app — this bb becomes reachable at https://<handle>.getbb.app. Disable to cut off all remote access.",
+  "description": "Remote access via multiplex.build — this Multiplex server becomes reachable at https://<handle>.api.multiplex.build. Disable to cut off all remote access.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.131"
   },
   "bb": {
-    "name": "bb connect",
-    "description": "Remote access via getbb.app — this bb becomes reachable at https://<handle>.getbb.app. Disable to cut off all remote access.",
+    "name": "Multiplex connect",
+    "description": "Remote access via multiplex.build — this Multiplex server becomes reachable at https://<handle>.api.multiplex.build. Disable to cut off all remote access.",
     "branding": {
       "icon": "ComputerCloud"
     },

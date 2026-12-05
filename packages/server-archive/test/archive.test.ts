@@ -367,7 +367,7 @@ describe("archive format sniffing", () => {
         ["corrupt"],
       );
 
-      expect(error.message).toBe("File is not a bb server archive");
+      expect(error.message).toBe("File is not a Multiplex server archive");
       await expect(readdir(destinationDir)).rejects.toThrow(/ENOENT/u);
     }
   });
@@ -535,7 +535,9 @@ describe("extracting crafted archives", () => {
       "unsupported_version",
     ]);
 
-    expect(error.message).toBe("Unsupported bb server archive version 1");
+    expect(error.message).toBe(
+      "Unsupported Multiplex server archive version 1",
+    );
     expect(await readdir(older.destinationDir)).toEqual([]);
   });
 });

@@ -54,6 +54,12 @@ import {
 } from "./api/desktop-browsers.js";
 import type { Hono } from "hono";
 import {
+  multiplexImportBbRequestSchema,
+  type MultiplexImportBbRequest,
+  type MultiplexImportBbResult,
+  type MultiplexImportBbStatus,
+} from "./api/multiplex.js";
+import {
   type AppTheme,
   type AppThemeSelection,
   type AppSettings,
@@ -2443,6 +2449,23 @@ export const publicApiRoutes = {
       method: "post",
       request: noRequest<EmptyInput>(),
       response: jsonResponse<SystemCliCommandStatus>(),
+    }),
+  },
+  // Multiplex-only routes (never upstream); see ./api/multiplex.ts.
+  multiplex: {
+    importBbStatus: defineRoute({
+      path: "/multiplex/import-bb",
+      method: "get",
+      request: noRequest<EmptyInput>(),
+      response: jsonResponse<MultiplexImportBbStatus>(),
+    }),
+    importBb: defineRoute({
+      path: "/multiplex/import-bb",
+      method: "post",
+      request: jsonRequest<EmptyInput, MultiplexImportBbRequest>(
+        multiplexImportBbRequestSchema,
+      ),
+      response: jsonResponse<MultiplexImportBbResult>(),
     }),
   },
 };

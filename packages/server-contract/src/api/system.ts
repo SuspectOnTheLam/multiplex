@@ -617,6 +617,12 @@ export const systemCliCommandStatusSchema = z.object({
   onPath: z.boolean(),
   shadowedBy: systemCliCommandShadowSchema.nullable(),
   supported: z.boolean(),
+  /**
+   * Multiplex: where the `bb` alias of the command is installed, or null.
+   * The alias is only created when no other `bb` is on PATH. Optional so
+   * upstream bb servers stay valid.
+   */
+  aliasPath: z.string().min(1).nullable().optional(),
 });
 export type SystemCliCommandStatus = z.infer<
   typeof systemCliCommandStatusSchema

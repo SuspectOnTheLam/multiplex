@@ -254,6 +254,7 @@ describe("plugin catalog routes", () => {
         marketplaces: [
           { name: "bb-official", official: true, sourceKind: "path" },
           { name: "bb-community" },
+          { name: "multiplex-official", official: true, entryCount: 0 },
           { name: "acme-plugins" },
         ],
       });

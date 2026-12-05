@@ -7,12 +7,11 @@ import { runningThreadCountFromError } from "@/components/app-update/app-update-
 import { showMutationErrorToast } from "@/lib/mutation-errors";
 import { sdk } from "@/lib/sdk";
 import { hydrateAppUpdateStatus } from "../cache-owners/app-update-cache-owner";
+import { BRAND } from "@bb/config/brand";
 
-const APPLY_APP_UPDATE_ERROR_MESSAGE = "Couldn't start the bb update.";
-const SET_AUTO_APP_UPDATE_ERROR_MESSAGE =
-  "Couldn't change automatic bb updates.";
-const CANCEL_SCHEDULED_APP_UPDATE_ERROR_MESSAGE =
-  "Couldn't cancel the scheduled bb update.";
+const APPLY_APP_UPDATE_ERROR_MESSAGE = `Couldn't start the ${BRAND.productName} update.`;
+const SET_AUTO_APP_UPDATE_ERROR_MESSAGE = `Couldn't change automatic ${BRAND.productName} updates.`;
+const CANCEL_SCHEDULED_APP_UPDATE_ERROR_MESSAGE = `Couldn't cancel the scheduled ${BRAND.productName} update.`;
 
 export function useApplyAppUpdate() {
   const queryClient = useQueryClient();

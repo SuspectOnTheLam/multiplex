@@ -26,7 +26,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "string",
       label: "Custom instructions",
       description:
-        "Give agents extra instructions and context for tasks on this bb host.",
+        "Give agents extra instructions and context for tasks on this Multiplex host.",
       experimental_multiline: true,
       experimental_schema: customInstructionsSchema,
       default: "",
@@ -56,7 +56,7 @@ export default async function plugin(bb: BbPluginApi) {
       name: "instructions",
       summary: "Read and update the custom instructions injected into agents",
       description:
-        "The text is appended to the instructions bb already gives every agent on this host.",
+        "The text is appended to the instructions Multiplex already gives every agent on this host.",
       commands: {
         get: cliCommand({
           summary: "Print the current custom instructions",

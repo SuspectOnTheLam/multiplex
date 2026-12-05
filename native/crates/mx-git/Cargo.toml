@@ -1,0 +1,15 @@
+[package]
+name = "mx-git"
+description = "Multiplex git layer: repo inspection, worktrees, files-to-copy, checkpoints, diffs and PRs over the git CLI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mx-proto = { path = "../mx-proto" }
+serde_json = "1.0.120"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"

@@ -16,6 +16,7 @@ import {
   type ServerMoveStatus,
   type ServerMoveStatusResponse,
 } from "@bb/server-contract";
+import { BRAND } from "@bb/config/brand";
 
 export const SERVER_MOVE_POLL_INTERVAL_MS = 1_000;
 export const SERVER_MOVE_ARRIVAL_PARAM = "bbServerMove";
@@ -69,7 +70,7 @@ export function serverMoveStepLabel(
     case "stop-work":
       return "Stopping running work";
     case "update-target":
-      return `Updating bb on ${targetHostName}`;
+      return `Updating ${BRAND.productName} on ${targetHostName}`;
     case "export":
       return "Exporting server data";
     case "transfer":

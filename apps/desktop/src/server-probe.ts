@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 const healthResponseSchema = z
   .object({
@@ -259,7 +260,7 @@ export async function waitForCompatibleServer(
 
   return {
     kind: "unavailable",
-    reason: `Timed out after ${args.timeoutMs}ms waiting for bb server. Last probe: ${lastResult.reason}`,
+    reason: `Timed out after ${args.timeoutMs}ms waiting for ${DESKTOP_BRAND.productName} server. Last probe: ${lastResult.reason}`,
     serverUrl: args.serverUrl,
   };
 }

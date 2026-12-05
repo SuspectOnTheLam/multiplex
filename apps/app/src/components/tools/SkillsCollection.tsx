@@ -18,7 +18,7 @@ import {
   ResourceSortMenu,
   ResourceToolbar,
 } from "@bb/shared-ui/resource-list";
-import { BbLogo } from "@/components/ui/bb-logo";
+import { ProductLogo } from "@/components/ui/product-logo";
 import { Icon } from "@bb/shared-ui/icon";
 import {
   ConfirmDeleteDialog,
@@ -33,6 +33,7 @@ import type { ProviderInfo } from "@bb/domain";
 import { ProviderIconMark } from "@/components/settings/ProviderIconMark";
 import { getProviderIconInfo } from "@/lib/provider-icon";
 import type { MarkdownLinkRouting } from "@/components/ui/markdown-link-routing";
+import { BRAND } from "@bb/config/brand";
 
 type ResourceProviderFilter =
   | "owner:bb"
@@ -58,7 +59,7 @@ function providerLabel(
   provider: SkillProvider | null,
   providerRoster: ProviderRoster,
 ): string {
-  if (provider === null) return "bb";
+  if (provider === null) return BRAND.productName;
   return providerRoster.get(provider)?.displayName ?? provider;
 }
 
@@ -118,7 +119,7 @@ function providerFilterLabel(
   filter: ResourceProviderFilter,
   providerRoster: ProviderRoster,
 ): string {
-  if (filter === "owner:bb") return "bb";
+  if (filter === "owner:bb") return BRAND.productName;
   if (filter === "owner:shared") return "Shared";
   return providerLabel(filterProviderId(filter), providerRoster);
 }
@@ -206,7 +207,7 @@ export function SkillProvenanceTooltip({
         {shared ? (
           <Icon name="Layers" className="size-3.5" />
         ) : providerId === null ? (
-          <BbLogo className="size-3.5 brightness-0 invert" />
+          <ProductLogo className="size-3.5 brightness-0 invert" />
         ) : (
           <ProviderLogo
             providerId={providerId}
@@ -240,7 +241,7 @@ function SkillLeading({
       />
     );
   }
-  return <BbLogo className="size-6" />;
+  return <ProductLogo className="size-6" />;
 }
 
 function skillDescription(
@@ -328,11 +329,10 @@ const SKILLS_BROWSE_DESCRIPTION = (
     >
       skills.sh
     </a>
-    . Install one and every agent you use in bb can run it.
+    . Install one and every agent you use in {BRAND.productName} can run it.
   </>
 );
-const SKILLS_LIBRARY_DESCRIPTION =
-  "The skills on this bb host — yours, your providers', and those bundled with plugins. They work with every agent you use in bb.";
+const SKILLS_LIBRARY_DESCRIPTION = `The skills on this ${BRAND.productName} host — yours, your providers', and those bundled with plugins. They work with every agent you use in ${BRAND.productName}.`;
 
 const PREFETCH_HOVER_INTENT_MS = 150;
 
@@ -491,7 +491,7 @@ export function SkillsOverview({
           ) : filter === "owner:shared" ? (
             <Icon name="Layers" className="size-4" />
           ) : (
-            <BbLogo className="size-4" />
+            <ProductLogo className="size-4" />
           ),
         disabled:
           !providerCounts.has(filter) && !providerFilters.includes(filter),
@@ -637,7 +637,7 @@ export function SkillsOverview({
               action={
                 <CreateWithTemplatesButton
                   kind="skill"
-                  label="New bb skill"
+                  label={`New ${BRAND.productName} skill`}
                   onCreate={onCreateSkill}
                 />
               }
@@ -796,7 +796,7 @@ export function SkillDetailDialogView({
         skill.scope === "bb-builtin"
           ? {
               label: "BB Official",
-              tooltip: "Ships with bb",
+              tooltip: `Ships with ${BRAND.productName}`,
               accessibleLabel: `${skill.name} is BB Official`,
             }
           : bundledPluginName !== null

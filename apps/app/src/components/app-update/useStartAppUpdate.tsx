@@ -10,6 +10,7 @@ import {
 import { useApplyAppUpdate } from "@/hooks/mutations/app-update-mutations";
 import { useAppUpdateStatus } from "@/hooks/queries/app-update-queries";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
+import { BRAND } from "@bb/config/brand";
 
 export interface StartAppUpdate {
   start: () => void;
@@ -51,7 +52,7 @@ export function useStartAppUpdate(): StartAppUpdate {
       }}
     >
       <ConfirmDeleteDialogContent
-        title="Update bb now?"
+        title={`Update ${BRAND.productName} now?`}
         description={runningThreadsWarning(
           confirmingThreads ?? 0,
           threadsResumeAfterRestart,

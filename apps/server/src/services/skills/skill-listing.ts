@@ -47,6 +47,7 @@ import {
   providerHasNativeRootSurface,
 } from "../providers/native-roots.js";
 import { listSystemProviderInfosForHost } from "../system/execution-options.js";
+import { BRAND } from "@bb/config/brand";
 
 export type SkillRegistration = Omit<SkillSummary, "providers"> & {
   provider: SkillProvider | null;
@@ -661,7 +662,7 @@ export async function writeProjectSkill(
     throw new ApiError(
       403,
       "forbidden",
-      "Bundled skills cannot be edited in bb",
+      `Bundled skills cannot be edited in ${BRAND.productName}`,
     );
   }
   if (editableScope.data === "bb-project" && args.workspace.cwd === null) {
@@ -736,7 +737,7 @@ export async function deleteProjectSkill(
     throw new ApiError(
       403,
       "forbidden",
-      "Bundled skills cannot be deleted in bb",
+      `Bundled skills cannot be deleted in ${BRAND.productName}`,
     );
   }
   if (editableScope.data === "bb-project" && args.workspace.cwd === null) {

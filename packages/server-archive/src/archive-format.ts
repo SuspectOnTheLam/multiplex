@@ -1,4 +1,5 @@
 import { open } from "node:fs/promises";
+import { BRAND } from "@bb/config/brand";
 import { ServerArchiveError } from "./errors.js";
 
 const GZIP_MAGIC = Buffer.from([0x1f, 0x8b]);
@@ -22,13 +23,16 @@ export async function assertServerArchiveFormat(
   if (prefix.equals(OLD_ENCRYPTED_ARCHIVE_MAGIC)) {
     throw new ServerArchiveError(
       "unsupported_version",
-      "This export was encrypted by an older bb; re-export it with bb server export",
+      `This export was encrypted by an older ${BRAND.upstream.productName}; re-export it with ${BRAND.upstream.cliName} server export`,
     );
   }
   if (
     prefix.length < GZIP_MAGIC.length ||
     !prefix.subarray(0, GZIP_MAGIC.length).equals(GZIP_MAGIC)
   ) {
-    throw new ServerArchiveError("corrupt", "File is not a bb server archive");
+    throw new ServerArchiveError(
+      "corrupt",
+      `File is not a ${BRAND.productName} server archive`,
+    );
   }
 }

@@ -1251,7 +1251,7 @@ function SettingsPage({
               )}
               {row(
                 "Palette",
-                "Palettes change bb's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.",
+                "Palettes change Multiplex's colors, including syntax colors in diffs and file previews. Choose a built-in palette or create one from a prompt.",
                 control("Palette", themeName),
               )}
               {row(

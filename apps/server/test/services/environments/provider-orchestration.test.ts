@@ -605,7 +605,7 @@ describe("core environment orchestration", () => {
         );
         const installed = await harness.pluginService.installPath(pluginDir);
         expect(installed.sourceNotice).toBe(
-          `Installed from a bb-managed workspace. When bb removes that workspace, it copies this plugin to ${preserved} and runs it from there.`,
+          `Installed from a Multiplex-managed workspace. When Multiplex removes that workspace, it copies this plugin to ${preserved} and runs it from there.`,
         );
 
         await sweepProviderEnvironment(harness.deps, environmentId);
@@ -2478,7 +2478,7 @@ describe("existing-path provider selection", () => {
     ["cleanup", "Environment unavailable"],
     [
       "foreign",
-      "Workspace path is a bb-managed workspace owned by another project",
+      "Workspace path is a Multiplex-managed workspace owned by another project",
     ],
   ] as const)("refuses an existing path in %s state", async (state, refusal) =>
     withTestHarness(async (harness) => {
@@ -2941,7 +2941,7 @@ it.each([
         expect(await response.json()).toMatchObject({
           code: "environment_needs_recovery",
           message: expect.stringContaining(
-            `bb environment cleanup ${row.id} --recover`,
+            `multiplex environment cleanup ${row.id} --recover`,
           ),
         });
       }
@@ -3075,6 +3075,37 @@ it.each([false, true])(
     });
   },
 );
+
+it("starts removing a thread-free environment as soon as it is deleted", async () => {
+  await withTestHarness(async (harness) => {
+    const remove = vi.fn(async () => ({ status: "removed" as const }));
+    const fixture = setup(harness, { remove });
+    fixture.ask();
+    await fixture.settled();
+    const environmentId = fixture.attach();
+    harness.db
+      .update(threads)
+      .set({ environmentId: null })
+      .where(eq(threads.id, fixture.thread.id))
+      .run();
+    harness.db
+      .update(environments)
+      .set({ ownerThreadId: null })
+      .where(eq(environments.id, environmentId))
+      .run();
+
+    const response = await harness.app.request(
+      `/api/v1/environments/${environmentId}`,
+      { method: "DELETE" },
+    );
+
+    expect(response.status).toBe(200);
+    await expect.poll(() => remove.mock.calls.length).toBe(1);
+    await expect
+      .poll(() => getEnvironment(harness.db, environmentId)?.teardownStatus)
+      .toBe("removed");
+  });
+});
 
 it("withdraws a requested removal once its thread is unarchived", async () => {
   await withTestHarness(async (harness) => {

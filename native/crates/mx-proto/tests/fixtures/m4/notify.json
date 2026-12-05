@@ -1,0 +1,13 @@
+{
+  "NotifyReason": [
+    "teamPoke",
+    "teamMention",
+    "teamActivity",
+    "finished"
+  ],
+  "Event": [
+    {"topic":"notifications","type":"notify","workspaceId":"","sessionId":"","reason":"teamPoke","title":"ana poked you","body":"Can you review?"},
+    {"topic":"notifications","type":"notify","workspaceId":"","sessionId":"","reason":"teamMention","title":"ana mentioned you","body":"@me looks good"},
+    {"topic":"notifications","type":"notify","workspaceId":"w1","sessionId":"s1","reason":"teamActivity","title":"Fix the login bug","body":"The agent needs input."}
+  ]
+}

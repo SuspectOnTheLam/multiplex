@@ -1,110 +1,47 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
-import plugin, { TRANSCRIBE_MAX_BYTES, audioFormat } from "./server.js";
-import { formatDollars, formatUsage } from "./format.js";
+import {
+  AI_OFF_MESSAGE,
+  TRANSCRIBE_MAX_BYTES,
+  audioFormat,
+  createBbAiPlugin,
+} from "./server.js";
+import { resolveProviderConfig } from "./providers.js";
 
-function signedIn(userId: string, baseUrl = "https://getbb.app") {
-  return {
-    state: "signed-in",
-    revision: 3,
-    account: {
-      userId,
-      githubLogin: "octo",
-      name: "Octo Cat",
-      avatarUrl: null,
-      handle: "octo",
-      serverId: "srv_1",
-      serverLabel: "octo",
-      serverUrl: "https://octo.getbb.app",
-      baseUrl,
-    },
-  };
+interface Call {
+  url: string;
+  init: RequestInit;
 }
 
-const BB_CLOUD_OFF_MESSAGE = "bb cloud is off. Turn it on with `bb ai on`.";
-
-const SIGNED_IN = signedIn("user_1");
-const SIGNED_OUT = { state: "signed-out", revision: 4, account: null };
-
-const COMPLETED = {
-  status: 200,
-  body: {
-    text: "Fix the flaky login test",
-    model: "nvidia/nemotron-3.5-lightning",
-    usage: { costMicros: 70, spentTodayMicros: 140, limitMicros: 500_000 },
-  },
-};
-
-const RESETS_AT = Date.parse("2099-01-02T00:00:00Z");
-
-const EXHAUSTED = {
-  status: 402,
-  body: {
-    error: {
-      code: "budget_exhausted",
-      message: "Today's bb cloud limit is used up",
-      resetsAt: RESETS_AT,
-    },
-  },
-};
-
-interface FetchCall {
-  target: string;
-  method: string;
-  path: string;
-  body: unknown;
-  timeoutMs?: number;
-}
-
-interface RpcArgs {
-  pluginId: string;
-  method: string;
-  input?: unknown;
-  outputSchema: { parse(value: unknown): unknown };
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 }
 
 async function setup(options: {
+  settings?: Record<string, string>;
+  env?: Record<string, string>;
   enabled?: boolean;
-  status?: unknown;
-  fetch?: (
-    input: FetchCall,
-    account: { current: unknown },
-  ) => { status: number; body: unknown };
-  accountDown?: boolean;
+  respond?: (call: Call) => Response;
 }) {
-  const fetchCalls: FetchCall[] = [];
-  const account: { current: unknown } = {
-    current: options.status ?? SIGNED_IN,
+  const calls: Call[] = [];
+  const fakeFetch: typeof fetch = async (input, init) => {
+    const call = { url: String(input), init: init ?? {} };
+    calls.push(call);
+    return (
+      options.respond?.(call) ??
+      jsonResponse(200, { choices: [{ message: { content: "A title" } }] })
+    );
   };
-  let heldStatus: Promise<void> | null = null;
-  const holdNextStatus = (): (() => void) => {
-    let release!: () => void;
-    heldStatus = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    return release;
-  };
-  const callRpc = vi.fn(async (args: RpcArgs) => {
-    expect(args.pluginId).toBe("bb-account");
-    if (options.accountDown) throw new Error("plugin not running");
-    if (args.method === "bb-account.v1.status") {
-      const held = heldStatus;
-      heldStatus = null;
-      if (held !== null) await held;
-      return args.outputSchema.parse(account.current);
-    }
-    if (args.method === "bb-account.v1.fetch") {
-      const input = args.input as FetchCall;
-      fetchCalls.push(input);
-      return args.outputSchema.parse(
-        options.fetch?.(input, account) ?? { status: 500, body: null },
-      );
-    }
-    throw new Error(`unexpected method ${args.method}`);
+  const plugin = createBbAiPlugin({
+    fetch: fakeFetch,
+    env: options.env ?? {},
   });
   const host = createFakePluginHost({
     pluginId: "bb-ai",
-    sdk: { plugins: { callRpc } },
+    ...(options.settings === undefined ? {} : { settings: options.settings }),
   });
   if (options.enabled !== undefined) {
     await host.bb.storage.kv.set("enabled", options.enabled);
@@ -120,10 +57,9 @@ async function setup(options: {
   }
   return {
     host,
+    plugin,
+    calls,
     service,
-    fetchCalls,
-    account,
-    holdNextStatus,
     complete: service.complete,
     transcribe: service.transcribe,
     status: service.status,
@@ -132,411 +68,289 @@ async function setup(options: {
 
 const signal = new AbortController().signal;
 
-describe("bb cloud preference", () => {
-  it("is ready by default for a signed-in account and completes requests", async () => {
-    const { host, status, complete } = await setup({ fetch: () => COMPLETED });
+describe("bring-your-own-key AI service", () => {
+  it("keeps the Multiplex service id and shows a setup hint without a key", async () => {
+    const { service, status, complete, calls } = await setup({});
+    expect(service.id).toBe("bb");
+    expect(service.displayName).toBe("Your API key");
+    const current = await status();
+    expect(current.ready).toBe(false);
+    expect(current.ready === false && current.message).toContain(
+      "Add your OpenAI API key",
+    );
+    await expect(complete("Write a title", { signal })).rejects.toThrow(
+      "Add your OpenAI API key",
+    );
+    expect(calls).toEqual([]);
+  });
+
+  it("never contacts a hosted gateway", async () => {
+    const { complete, calls } = await setup({
+      settings: { apiKey: "sk-test" },
+    });
+    await complete("Write a title", { signal });
+    expect(calls.map((call) => new URL(call.url).host)).toEqual([
+      "api.openai.com",
+    ]);
+    expect(calls.some((call) => call.url.includes("getbb.app"))).toBe(false);
+  });
+
+  it("completes with the user's OpenAI key", async () => {
+    const { status, complete, calls } = await setup({
+      settings: { apiKey: "sk-test" },
+    });
     await expect(status()).resolves.toEqual({ ready: true });
+    await expect(complete("Write a title", { signal })).resolves.toBe(
+      "A title",
+    );
+    expect(calls[0]?.url).toBe("https://api.openai.com/v1/chat/completions");
+    const headers = calls[0]?.init.headers as Record<string, string>;
+    expect(headers.authorization).toBe("Bearer sk-test");
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
+      model: "gpt-5-mini",
+      messages: [{ role: "user", content: "Write a title" }],
+    });
+  });
+
+  it("falls back to the provider's environment key", async () => {
+    const { host, complete, calls } = await setup({
+      settings: { provider: "anthropic" },
+      env: { ANTHROPIC_API_KEY: "sk-ant-env" },
+      respond: () =>
+        jsonResponse(200, {
+          content: [{ type: "text", text: "Fix login" }],
+          stop_reason: "end_turn",
+        }),
+    });
+    await expect(complete("Write a title", { signal })).resolves.toBe(
+      "Fix login",
+    );
+    expect(calls[0]?.url).toBe("https://api.anthropic.com/v1/messages");
+    const headers = calls[0]?.init.headers as Record<string, string>;
+    expect(headers["x-api-key"]).toBe("sk-ant-env");
+    expect(headers["anthropic-version"]).toBe("2023-06-01");
     await expect(
       host.harness.behavior.callRpc("overview", null),
-    ).resolves.toMatchObject({ enabled: true, status: { ready: true } });
-    await expect(complete("Write a title", { signal })).resolves.toBe(
-      "Fix the flaky login test",
+    ).resolves.toEqual({
+      enabled: true,
+      provider: {
+        state: "configured",
+        provider: "anthropic",
+        model: "claude-haiku-5-5",
+        keySource: "environment",
+        voice: false,
+      },
+      status: { ready: true },
+    });
+  });
+
+  it("uses an OpenAI-compatible base URL without a key", async () => {
+    const { complete, calls } = await setup({
+      settings: {
+        provider: "openai-compatible",
+        baseUrl: "http://localhost:11434/v1/",
+        model: "llama3.2",
+      },
+    });
+    await complete("Write a title", { signal });
+    expect(calls[0]?.url).toBe("http://localhost:11434/v1/chat/completions");
+    expect(
+      (calls[0]?.init.headers as Record<string, string>).authorization,
+    ).toBeUndefined();
+  });
+
+  it("explains a rejected key without echoing it", async () => {
+    const { complete } = await setup({
+      settings: { apiKey: "sk-secret-value" },
+      respond: () =>
+        jsonResponse(401, { error: { message: "Incorrect API key" } }),
+    });
+    const error: unknown = await complete("Write a title", { signal }).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    if (!(error instanceof Error)) throw new Error("expected a rejection");
+    expect(error.message).toContain("OpenAI rejected the API key (HTTP 401)");
+    expect(error.message).not.toContain("sk-secret-value");
+  });
+
+  it("reports provider errors with their message", async () => {
+    const { complete } = await setup({
+      settings: { apiKey: "sk-test" },
+      respond: () =>
+        jsonResponse(400, { error: { message: "model not found" } }),
+    });
+    await expect(complete("Write a title", { signal })).rejects.toThrow(
+      "OpenAI answered HTTP 400: model not found",
     );
   });
 
-  it("preserves a saved opt-out and sends nothing while off", async () => {
-    const { status, complete, fetchCalls } = await setup({
+  it("transcribes with OpenAI and refuses on providers without voice", async () => {
+    const openai = await setup({
+      settings: { apiKey: "sk-test" },
+      respond: () => jsonResponse(200, { text: "hello world" }),
+    });
+    const audio = new File([new Uint8Array([1, 2, 3])], "voice.webm", {
+      type: "audio/webm",
+    });
+    await expect(
+      openai.transcribe(audio, { signal, hint: "Multiplex, Multiplex" }),
+    ).resolves.toBe("hello world");
+    expect(openai.calls[0]?.url).toBe(
+      "https://api.openai.com/v1/audio/transcriptions",
+    );
+    const form = openai.calls[0]?.init.body as FormData;
+    expect(form.get("model")).toBe("gpt-4o-mini-transcribe");
+    expect(form.get("prompt")).toBe("Multiplex, Multiplex");
+
+    const anthropic = await setup({
+      settings: { provider: "anthropic", apiKey: "sk-ant" },
+    });
+    await expect(
+      anthropic.transcribe(audio, { signal, hint: null }),
+    ).rejects.toThrow("Anthropic can't transcribe voice input");
+    expect(anthropic.calls).toEqual([]);
+  });
+
+  it("refuses oversized and unknown audio before sending", async () => {
+    const { transcribe, calls } = await setup({
+      settings: { apiKey: "sk-test" },
+    });
+    const huge = new File(
+      [new Uint8Array(TRANSCRIBE_MAX_BYTES + 1)],
+      "voice.webm",
+      { type: "audio/webm" },
+    );
+    await expect(transcribe(huge, { signal, hint: null })).rejects.toThrow(
+      "too large",
+    );
+    const odd = new File([new Uint8Array([1])], "voice.xyz", {
+      type: "application/x-unknown",
+    });
+    await expect(transcribe(odd, { signal, hint: null })).rejects.toThrow(
+      "Can't transcribe",
+    );
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("on/off preference", () => {
+  it("keeps a saved opt-out and sends nothing while off", async () => {
+    const { status, complete, calls } = await setup({
       enabled: false,
-      fetch: () => COMPLETED,
+      settings: { apiKey: "sk-test" },
     });
     await expect(status()).resolves.toEqual({
       ready: false,
-      message: BB_CLOUD_OFF_MESSAGE,
+      message: AI_OFF_MESSAGE,
     });
     await expect(complete("Write a title", { signal })).rejects.toThrow(
-      BB_CLOUD_OFF_MESSAGE,
+      AI_OFF_MESSAGE,
     );
-    expect(fetchCalls).toEqual([]);
+    expect(calls).toEqual([]);
   });
 
   it("turns on and off from the CLI and keeps the choice across reloads", async () => {
-    const { host, fetchCalls } = await setup({
+    const { host, plugin } = await setup({
       enabled: false,
-      fetch: () => ({
-        status: 200,
-        body: {
-          day: "2026-09-22",
-          spentMicros: 0,
-          limitMicros: 500_000,
-          resetsAt: Date.parse("2026-09-23T00:00:00Z"),
-        },
-      }),
+      settings: { apiKey: "sk-test" },
     });
-
     const on = await host.harness.behavior.runCli(["on", "--json"]);
     expect(on.exitCode).toBe(0);
     expect(JSON.parse(on.stdout)).toMatchObject({
       enabled: true,
       status: { ready: true },
     });
-
     const reloaded = await host.harness.lifecycle.reload(plugin);
     const [service] = reloaded.harness.registrations.aiServiceRegistrations;
     await expect(service?.status?.()).resolves.toEqual({ ready: true });
-
     const off = await reloaded.harness.behavior.runCli(["off"]);
-    expect(off.exitCode).toBe(0);
-    expect(off.stdout).toContain("bb cloud is off");
+    expect(off.stdout).toContain("AI helpers are off");
     await expect(service?.status?.()).resolves.toEqual({
       ready: false,
-      message: BB_CLOUD_OFF_MESSAGE,
+      message: AI_OFF_MESSAGE,
     });
-    const offJson = await reloaded.harness.behavior.runCli(["off", "--json"]);
-    expect(JSON.parse(offJson.stdout)).toMatchObject({
-      enabled: false,
-      status: { ready: false, message: BB_CLOUD_OFF_MESSAGE },
-      usage: null,
-    });
-    const fetchesAfterOff = fetchCalls.length;
-    await expect(
-      service?.complete?.("Write a title", { signal }),
-    ).rejects.toThrow(BB_CLOUD_OFF_MESSAGE);
-    expect(fetchCalls).toHaveLength(fetchesAfterOff);
-    const reloadedOff = await reloaded.harness.lifecycle.reload(plugin);
-    const [offService] =
-      reloadedOff.harness.registrations.aiServiceRegistrations;
-    await expect(offService?.status?.()).resolves.toEqual({
-      ready: false,
-      message: BB_CLOUD_OFF_MESSAGE,
-    });
-    await expect(
-      offService?.complete?.("Write a title", { signal }),
-    ).rejects.toThrow(BB_CLOUD_OFF_MESSAGE);
-    expect(fetchCalls).toHaveLength(fetchesAfterOff);
-  });
-
-  it("explains how to turn it on in `bb ai status`", async () => {
-    const { host } = await setup({ enabled: false });
-    const result = await host.harness.behavior.runCli(["status"]);
-    expect(result.stdout).toBe(
-      `Signed in as octo\nNot ready: ${BB_CLOUD_OFF_MESSAGE}`,
-    );
   });
 
   it("refuses to be turned on by another plugin", async () => {
-    const { host } = await setup({ enabled: false, status: SIGNED_OUT });
+    const { host } = await setup({ enabled: false });
     await expect(
       host.harness.behavior.callRpc(
         "setEnabled",
         { enabled: true },
         { experimental_caller: { kind: "plugin", pluginId: "sneaky" } },
       ),
-    ).rejects.toThrow("only you can turn bb cloud on or off");
-    await expect(
-      host.harness.behavior.callRpc("overview", null),
-    ).resolves.toMatchObject({ enabled: false });
+    ).rejects.toThrow("only you can turn the AI helpers on or off");
   });
 
-  it("turns on through the client RPC", async () => {
-    const { host } = await setup({ enabled: false, status: SIGNED_OUT });
-    await expect(
-      host.harness.behavior.callRpc("setEnabled", { enabled: true }),
-    ).resolves.toMatchObject({
-      enabled: true,
-      account: { state: "signed-out" },
-      status: { ready: false, message: "Sign in to your bb account" },
-    });
-  });
-});
-
-describe("bb cloud AI service", () => {
-  it("registers the bb service", async () => {
-    const { service } = await setup({});
-    expect(service.id).toBe("bb");
-    expect(service.displayName).toBe("bb cloud");
-  });
-
-  it("sends nothing when bb cloud is turned off while the account check is pending", async () => {
-    const { host, complete, fetchCalls, holdNextStatus } = await setup({
-      fetch: () => COMPLETED,
-    });
-    const release = holdNextStatus();
-    const pending = complete("Write a title", { signal });
-    await host.harness.behavior.callRpc("setEnabled", { enabled: false });
-    release();
-
-    await expect(pending).rejects.toThrow(BB_CLOUD_OFF_MESSAGE);
-    expect(fetchCalls).toEqual([]);
-  });
-
-  it("sends the prompt through bb-account's fetch with a 7 second timeout", async () => {
-    const { complete, fetchCalls } = await setup({ fetch: () => COMPLETED });
-    await expect(complete("Write a title", { signal })).resolves.toBe(
-      "Fix the flaky login test",
-    );
-    expect(fetchCalls).toEqual([
-      {
-        target: "api",
-        method: "POST",
-        path: "/api/ai/v1/complete",
-        body: { prompt: "Write a title" },
-        timeoutMs: 7_000,
-      },
-    ]);
-  });
-
-  it("reports readiness from the account state", async () => {
-    await expect((await setup({})).status()).resolves.toEqual({ ready: true });
-    await expect(
-      (await setup({ status: SIGNED_OUT })).status(),
-    ).resolves.toEqual({
-      ready: false,
-      message: "Sign in to your bb account",
-    });
-    await expect(
-      (await setup({ accountDown: true })).status(),
-    ).resolves.toEqual({
-      ready: false,
-      message: "The bb account plugin is not running",
-    });
-  });
-
-  it("treats an account state it does not know as not signed in", async () => {
-    const { status, complete, fetchCalls } = await setup({
-      status: { state: "profile-pending", revision: 5, account: null },
-      fetch: () => COMPLETED,
-    });
-    await expect(status()).resolves.toEqual({
-      ready: false,
-      message: "Sign in to your bb account",
-    });
-    await expect(complete("Write a title", { signal })).rejects.toThrow(
-      "Sign in to your bb account",
-    );
-    expect(fetchCalls).toEqual([]);
-  });
-
-  it("turns gateway errors into rejections and pauses after the budget runs out", async () => {
-    const { complete, status, fetchCalls } = await setup({
-      fetch: () => EXHAUSTED,
-    });
-    await expect(complete("Write a title", { signal })).rejects.toThrow(
-      "Today's bb cloud limit is used up",
-    );
-    await expect(status()).resolves.toEqual({
-      ready: false,
-      message: "Daily limit reached; resets 00:00 UTC",
-    });
-    await expect(complete("Write a title", { signal })).rejects.toThrow(
-      "Daily limit reached; resets 00:00 UTC",
-    );
-    expect(fetchCalls).toHaveLength(1);
-  });
-
-  it("keeps a used-up budget with the account that used it", async () => {
-    let reply: { status: number; body: unknown } = EXHAUSTED;
-    const { complete, status, account, fetchCalls } = await setup({
-      fetch: () => reply,
-    });
-    await expect(complete("Write a title", { signal })).rejects.toThrow(
-      "Today's bb cloud limit is used up",
-    );
-
-    account.current = signedIn("user_2");
-    await expect(status()).resolves.toEqual({ ready: true });
-    reply = COMPLETED;
-    await expect(complete("Write a title", { signal })).resolves.toBe(
-      "Fix the flaky login test",
-    );
-    expect(fetchCalls).toHaveLength(2);
-
-    account.current = signedIn("user_1", "https://staging.getbb.app");
-    await expect(status()).resolves.toEqual({ ready: true });
-
-    account.current = SIGNED_IN;
-    await expect(status()).resolves.toEqual({
-      ready: false,
-      message: "Daily limit reached; resets 00:00 UTC",
-    });
-  });
-
-  it("ignores a used-up answer that arrives after the account changed", async () => {
-    const { complete, status, account } = await setup({
-      fetch: (_input, current) => {
-        current.current = signedIn("user_2");
-        return EXHAUSTED;
-      },
-    });
-    await expect(complete("Write a title", { signal })).rejects.toThrow(
-      "Today's bb cloud limit is used up",
-    );
-    await expect(status()).resolves.toEqual({ ready: true });
-    account.current = SIGNED_IN;
-    await expect(status()).resolves.toEqual({ ready: true });
-  });
-
-  it("asks the user to sign in when the gateway rejects the credential", async () => {
-    const { complete } = await setup({
-      fetch: () => ({ status: 401, body: null }),
-    });
-    await expect(complete("Write a title", { signal })).rejects.toThrow(
-      "Sign in to your bb account",
-    );
-  });
-
-  it("rejects a malformed gateway reply", async () => {
-    const { complete } = await setup({
-      fetch: () => ({ status: 200, body: { nope: true } }),
-    });
-    await expect(complete("Write a title", { signal })).rejects.toThrow(
-      "bb cloud returned an invalid reply",
-    );
-  });
-});
-
-describe("bb cloud voice input", () => {
-  const TRANSCRIBED = {
-    status: 200,
-    body: {
-      text: "rename the voice hook",
-      model: "microsoft/mai-transcribe-2",
-      usage: { costMicros: 20, spentTodayMicros: 160, limitMicros: 500_000 },
-    },
-  };
-
-  function recording(
-    bytes: number,
-    type = "audio/webm;codecs=opus",
-    name = "recording.webm",
-  ) {
-    return new File([new Uint8Array(bytes).fill(7)], name, { type });
-  }
-
-  it("sends the recording as base64 with its format and hint and a 10 second timeout", async () => {
-    const { transcribe, fetchCalls } = await setup({
-      fetch: () => TRANSCRIBED,
-    });
-    await expect(
-      transcribe(recording(4), { signal, hint: "useVoiceInput" }),
-    ).resolves.toBe("rename the voice hook");
-    expect(fetchCalls).toEqual([
-      {
-        target: "api",
-        method: "POST",
-        path: "/api/ai/v1/transcribe",
-        body: {
-          audio: Buffer.from([7, 7, 7, 7]).toString("base64"),
-          format: "webm",
-          hint: "useVoiceInput",
-        },
-        timeoutMs: 65_000,
-      },
-    ]);
-  });
-
-  it("refuses without sending while off, too large, or in an unknown format", async () => {
-    const off = await setup({ enabled: false, fetch: () => TRANSCRIBED });
-    await expect(
-      off.transcribe(recording(4), { signal, hint: null }),
-    ).rejects.toThrow(BB_CLOUD_OFF_MESSAGE);
-    expect(off.fetchCalls).toEqual([]);
-
-    const { transcribe, fetchCalls } = await setup({
-      fetch: () => TRANSCRIBED,
-    });
-    await expect(
-      transcribe(recording(TRANSCRIBE_MAX_BYTES + 1), { signal, hint: null }),
-    ).rejects.toThrow("Recordings over 10 MB are too large for bb cloud");
-    await expect(
-      transcribe(recording(4, "audio/x-matroska", "clip.mkv"), {
-        signal,
-        hint: null,
-      }),
-    ).rejects.toThrow("bb cloud can't transcribe audio/x-matroska audio");
-    expect(fetchCalls).toEqual([]);
-  });
-
-  it("marks the budget used up from a transcription answer too", async () => {
-    const { transcribe, status } = await setup({ fetch: () => EXHAUSTED });
-    await expect(
-      transcribe(recording(4), { signal, hint: null }),
-    ).rejects.toThrow("Today's bb cloud limit is used up");
-    await expect(status()).resolves.toEqual({
-      ready: false,
-      message: "Daily limit reached; resets 00:00 UTC",
-    });
-  });
-
-  it("maps recorder MIME types and file extensions to OpenRouter formats", () => {
-    const cases: [string, string, string | null][] = [
-      ["audio/webm;codecs=opus", "recording.webm", "webm"],
-      ["audio/mp4", "recording.mp4", "m4a"],
-      ["audio/ogg;codecs=opus", "recording.ogg", "ogg"],
-      ["audio/x-wav", "take.wav", "wav"],
-      ["", "memo.m4a", "m4a"],
-      ["application/octet-stream", "memo.flac", "flac"],
-      ["audio/webm", "memo.mp3", "webm"],
-      ["", "notes.txt", null],
-    ];
-    for (const [type, name, expected] of cases) {
-      expect(audioFormat(new File([], name, { type }))).toBe(expected);
-    }
-  });
-});
-
-describe("bb ai CLI", () => {
-  const usageBody = {
-    day: "2026-09-22",
-    spentMicros: 30_000,
-    limitMicros: 500_000,
-    resetsAt: Date.parse("2026-09-23T00:00:00Z"),
-  };
-
-  it("prints status and usage for a signed-in account", async () => {
-    const { host } = await setup({
-      fetch: () => ({ status: 200, body: usageBody }),
-    });
+  it("prints the provider and a setup hint in `multiplex ai status`", async () => {
+    const { host } = await setup({});
     const result = await host.harness.behavior.runCli(["status"]);
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toBe(
-      "Signed in as octo\nReady\nUsage: $0.03 of $0.50 today, resets 00:00 UTC",
-    );
+    expect(result.stdout).toContain("Provider: OpenAI (no API key yet)");
+    expect(result.stdout).toContain("Not ready: Add your OpenAI API key");
   });
 
-  it("refuses usage when signed out", async () => {
-    const { host } = await setup({ status: SIGNED_OUT });
+  it("says usage is billed by the provider", async () => {
+    const { host } = await setup({ settings: { apiKey: "sk-test" } });
     const result = await host.harness.behavior.runCli(["usage"]);
     expect(result.exitCode).not.toBe(0);
-    expect(result.stderr).toContain("Not signed in to a bb account");
-  });
-
-  it("serves account readiness and usage through the overview RPC", async () => {
-    const { host } = await setup({
-      fetch: () => ({ status: 200, body: usageBody }),
-    });
-    await expect(
-      host.harness.behavior.callRpc("overview", null),
-    ).resolves.toMatchObject({
-      enabled: true,
-      account: { state: "signed-in", githubLogin: "octo" },
-      status: { ready: true },
-      usage: usageBody,
-      usageError: null,
-    });
+    expect(result.stderr).toContain("no hosted credits");
   });
 });
 
-describe("usage formatting", () => {
-  it("formats micros as dollars", () => {
-    expect(formatDollars(0)).toBe("$0.00");
-    expect(formatDollars(2_500)).toBe("<$0.01");
-    expect(formatDollars(2_000_000)).toBe("$2.00");
+describe("resolveProviderConfig", () => {
+  it("prefers the settings key over the environment", () => {
+    const resolved = resolveProviderConfig(
+      {
+        provider: "openrouter",
+        apiKey: " sk-or ",
+        model: undefined,
+        baseUrl: undefined,
+      },
+      { OPENROUTER_API_KEY: "sk-env" },
+    );
+    expect(resolved).toMatchObject({
+      kind: "ok",
+      config: {
+        apiKey: "sk-or",
+        keySource: "settings",
+        model: "openai/gpt-5-mini",
+      },
+    });
+  });
+
+  it("needs a base URL and model for OpenAI-compatible", () => {
     expect(
-      formatUsage({
-        spentMicros: 1_234_567,
-        limitMicros: 2_000_000,
-        resetsAt: Date.parse("2026-09-23T00:00:00Z"),
-      }),
-    ).toBe("$1.23 of $2.00 today, resets 00:00 UTC");
+      resolveProviderConfig(
+        {
+          provider: "openai-compatible",
+          apiKey: undefined,
+          model: "m",
+          baseUrl: "ftp://nope",
+        },
+        {},
+      ),
+    ).toMatchObject({ kind: "unconfigured" });
+    expect(
+      resolveProviderConfig(
+        {
+          provider: "openai-compatible",
+          apiKey: undefined,
+          model: undefined,
+          baseUrl: "http://localhost:1234/v1",
+        },
+        {},
+      ),
+    ).toMatchObject({ kind: "unconfigured" });
+  });
+});
+
+describe("audioFormat", () => {
+  it("reads the MIME type, then the extension", () => {
+    expect(
+      audioFormat(new File([], "a", { type: "audio/webm;codecs=opus" })),
+    ).toBe("webm");
+    expect(audioFormat(new File([], "a.m4a"))).toBe("m4a");
+    expect(audioFormat(new File([], "a.txt"))).toBeNull();
   });
 });

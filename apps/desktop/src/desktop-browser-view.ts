@@ -67,6 +67,7 @@ import {
   isAllowedBrowserUrl,
 } from "./desktop-browser-policy.js";
 import { sliceUtf16Head } from "@bb/text-utils";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 const HIDDEN_PAGE_LIMIT = 4;
 const HIDDEN_PAGE_IDLE_MS = 5 * 60_000;
@@ -131,12 +132,12 @@ function isAllowedPopupNavigationUrl(url: string): boolean {
 
 function popupWindowTitle(url: string | null): string {
   if (url === null || url === "about:blank" || url.length === 0) {
-    return "bb browser popup";
+    return `${DESKTOP_BRAND.productName} browser popup`;
   }
   try {
-    return `bb browser — ${new URL(url).origin}`;
+    return `${DESKTOP_BRAND.productName} browser — ${new URL(url).origin}`;
   } catch {
-    return "bb browser popup";
+    return `${DESKTOP_BRAND.productName} browser popup`;
   }
 }
 

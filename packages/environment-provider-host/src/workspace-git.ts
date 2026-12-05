@@ -10,6 +10,7 @@ import {
   experimental_killPortableProcess as killPortableProcess,
   experimental_spawnPortableProcess as spawnPortableProcess,
 } from "@get-bb/plugin-sdk/provider-bridge";
+import { readGitNative } from "@multiplex/native";
 import {
   workspaceResolutionFailureCodeSchema,
   type DefaultBranchRelation,
@@ -637,6 +638,40 @@ function chooseBranchRef(
   return { ref: local, source: "local" };
 }
 
+interface NativeGitReadableOptions {
+  cwd: string;
+  env?: NodeJS.ProcessEnv;
+  input?: string;
+  allowFailure?: boolean;
+  maxBufferBytes?: number;
+  onStdout?: unknown;
+  signal?: AbortSignal;
+}
+
+export function withNativeGitReads<Options extends NativeGitReadableOptions>(
+  run: (args: string[], options: Options) => Promise<GitCommandResult>,
+): (args: string[], options: Options) => Promise<GitCommandResult> {
+  return async (args, options) => {
+    if (options.onStdout !== undefined || options.signal?.aborted === true) {
+      return run(args, options);
+    }
+    const native = await readGitNative(args, {
+      cwd: options.cwd,
+      ...(options.env === undefined ? {} : { env: options.env }),
+      ...(options.input === undefined ? {} : { input: options.input }),
+    });
+    if (
+      native === null ||
+      (native.exitCode !== 0 && options.allowFailure !== true) ||
+      (options.maxBufferBytes !== undefined &&
+        Buffer.byteLength(native.stdout) > options.maxBufferBytes)
+    ) {
+      return run(args, options);
+    }
+    return { stdout: native.stdout, stderr: "", exitCode: native.exitCode };
+  };
+}
+
 export function createGitQueries(run: GitQueryRunner) {
   async function readGitRepo(
     cwd: string,
@@ -1173,4 +1208,4 @@ export const {
   readDefaultBranchRefs,
   readRepoDefaultBranch,
   readDefaultBranch,
-} = createGitQueries(runGit);
+} = createGitQueries(withNativeGitReads(runGit));

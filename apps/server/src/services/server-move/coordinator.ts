@@ -57,6 +57,7 @@ import {
   writeOldServerDaemonConfig,
   type OldServerDaemonConfigBackup,
 } from "./switch.js";
+import { BRAND } from "@bb/config/brand";
 
 export const SERVER_MOVE_WORK_DIR_NAME = "server-move";
 
@@ -202,9 +203,9 @@ const DAEMON_ERROR_SUMMARIES: Record<string, string> = {
   server_move_cancelled: "The machine cancelled the move",
   server_move_digest_mismatch: "The export was damaged in transit",
   server_move_download_failed: "The machine couldn't download the export",
-  server_move_install_failed: "Installing bb on the machine failed",
+  server_move_install_failed: `Installing ${BRAND.productName} on the machine failed`,
   server_move_rejected: "The machine rejected the move",
-  server_move_server_entry_unavailable: "The machine can't run the bb server",
+  server_move_server_entry_unavailable: `The machine can't run the ${BRAND.productName} server`,
   server_move_start_failed: "The new server didn't start",
 };
 
@@ -592,7 +593,7 @@ export function createServerMoveCoordinator(
     );
     if (inspect.dataDirHasServerData) {
       throw new Error(
-        `${targetName} already has bb server data in ${inspect.dataDir}`,
+        `${targetName} already has ${BRAND.productName} server data in ${inspect.dataDir}`,
       );
     }
     if (!inspect.portAvailable) {
@@ -605,7 +606,7 @@ export function createServerMoveCoordinator(
       !move.archiveExistingTargetServerData
     ) {
       throw new Error(
-        `${targetName} has its own bb data at ${inspect.existingServerData.path}. Confirm archiving it, then start the move again.`,
+        `${targetName} has its own ${BRAND.productName} data at ${inspect.existingServerData.path}. Confirm archiving it, then start the move again.`,
       );
     }
     const appVersion = deps.config.appVersion;
@@ -614,7 +615,7 @@ export function createServerMoveCoordinator(
         move,
         "update-target",
         "skipped",
-        `${targetName} already runs bb ${appVersion}`,
+        `${targetName} already runs ${BRAND.productName} ${appVersion}`,
       );
       return;
     }
@@ -622,7 +623,7 @@ export function createServerMoveCoordinator(
       move,
       "update-target",
       "running",
-      `Packing bb ${appVersion} for ${targetName}`,
+      `Packing ${BRAND.productName} ${appVersion} for ${targetName}`,
     );
     const bbApp = await untilCancelled(move, environment.fullArtifact.build());
     move.bbApp = bbApp;
@@ -630,7 +631,7 @@ export function createServerMoveCoordinator(
       move,
       "update-target",
       "done",
-      `bb ${bbApp.version} will be installed on ${targetName}`,
+      `${BRAND.productName} ${bbApp.version} will be installed on ${targetName}`,
     );
   }
 
@@ -1458,7 +1459,7 @@ export function createServerMoveCoordinator(
             blockers.push({
               id: "archive-existing-data-required",
               severity: "blocker",
-              title: `Confirm archiving the existing bb data on ${check.response.targetHostName}`,
+              title: `Confirm archiving the existing ${BRAND.productName} data on ${check.response.targetHostName}`,
               detail: existingData.path,
             });
           }

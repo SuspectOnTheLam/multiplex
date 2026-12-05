@@ -24,6 +24,7 @@ import {
   startPluginInstall,
 } from "@/hooks/queries/plugin-install-job-queries";
 import { CatalogEntryIcon, FullTrustWarning } from "./plugin-ui";
+import { BRAND } from "@bb/config/brand";
 
 export type AddPluginInitial = {
   entryId: string;
@@ -42,7 +43,7 @@ function catalogInstallDescription(
   publisherLabel: string,
 ): string {
   if (source.startsWith("builtin:")) {
-    return "Install this plugin, bundled with BB.";
+    return `Install this plugin, bundled with ${BRAND.productName}.`;
   }
   if (source.startsWith("npm:")) {
     return `Install this ${publisherLabel} plugin from its listed npm package.`;
@@ -219,8 +220,8 @@ function MarketplaceSourceDisclosure({
         Listed by{" "}
         <span className="text-foreground">{plan.marketplaceDisplayName}</span>
         {plan.official
-          ? ". BB does not review its plugins."
-          : ", a third-party marketplace that BB does not review."}
+          ? `. ${BRAND.productName} does not review its plugins.`
+          : `, a third-party marketplace that ${BRAND.productName} does not review.`}
       </p>
       <dl className="space-y-0.5">
         <div className="flex gap-2">

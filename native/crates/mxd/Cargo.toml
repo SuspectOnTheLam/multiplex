@@ -1,0 +1,62 @@
+[package]
+name = "mxd"
+description = "multiplexd: the Multiplex daemon (local API, sessions, workspaces, sidecar supervision, sync) and its CLI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+build = "build.rs"
+
+[lib]
+name = "mxd"
+path = "src/lib.rs"
+
+[[bin]]
+name = "multiplexd"
+path = "src/main.rs"
+
+[dependencies]
+mx-proto = { path = "../mx-proto" }
+mx-git = { path = "../mx-git" }
+mx-store = { path = "../mx-store" }
+mx-pty = { path = "../mx-pty" }
+
+tokio = { version = "1.54", features = ["full"] }
+serde = { version = "1.0.200", features = ["derive"] }
+serde_json = "1.0.120"
+thiserror = "2"
+clap = { version = "4.5", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+libc = "0.2.150"
+base64 = "0.22"
+uuid = { version = "1.10", features = ["v4", "v7"] }
+sha2 = "0.10"
+rand = "0.8"
+url = "2.5"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls", "query"] }
+tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
+security-framework = "3"
+# M3 (added by foundation for the workstreams; m3-parity §5 F3):
+# FS watching (panel, lifecycle, git)
+notify = "9.0.0"
+# content search (panel)
+grep-searcher = "0.1.18"
+grep-regex = "0.1.15"
+grep-matcher = "0.1.10"
+ignore = "0.4.35"
+globset = "0.4.22"
+# Noise E2E and pairing QR codes (cloud)
+snow = "0.10.3"
+qrcode = "0.15.0"
+# repo icons (lifecycle)
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+# listening ports and process resources (panel)
+libproc = "0.15.0"
+# M4 team: gzip transcript snapshots of shared workspaces
+flate2 = "1"
+
+[dev-dependencies]
+tempfile = "3"

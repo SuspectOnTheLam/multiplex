@@ -65,7 +65,7 @@ function pendingLogin(overrides: Partial<LoginView> = {}): LoginView {
   };
 }
 
-describe("bb account settings section", () => {
+describe("Multiplex account settings section", () => {
   it("shows the signed-in account and signs out after confirming", async () => {
     let current: AccountStatus = signedIn;
     const slot = renderSlot(
@@ -89,7 +89,7 @@ describe("bb account settings section", () => {
     slot.getByText(/sawyer-desktop\.getbb\.app/);
 
     fireEvent.click(slot.getByRole("button", { name: "Sign out" }));
-    await slot.findByText("Sign out of your bb account?");
+    await slot.findByText("Sign out of your Multiplex account?");
     const confirm = slot.getAllByRole("button", { name: "Sign out" }).at(-1)!;
     fireEvent.click(confirm);
 
@@ -124,7 +124,7 @@ describe("bb account settings section", () => {
     );
 
     fireEvent.click(await slot.findByRole("button", { name: "Sign out" }));
-    await slot.findByText("Sign out of your bb account?");
+    await slot.findByText("Sign out of your Multiplex account?");
     fireEvent.click(slot.getAllByRole("button", { name: "Sign out" }).at(-1)!);
 
     await slot.findByText(/didn't confirm it revoked this server/);
@@ -134,7 +134,7 @@ describe("bb account settings section", () => {
     slot.getByRole("button", { name: "Sign in" });
   });
 
-  it("shows a paired bb whose account hasn't loaded as pending, not signed out", async () => {
+  it("shows a paired Multiplex whose account hasn't loaded as pending, not signed out", async () => {
     const slot = renderSlot(
       app.settingsSections[0]!,
       {},
@@ -181,7 +181,7 @@ describe("bb account settings section", () => {
 
     await slot.findByText("K7QP-2M4X");
     const link = slot.getByRole("link", {
-      name: /Open getbb\.app/,
+      name: /Open multiplex\.build/,
     }) as HTMLAnchorElement;
     expect(link.href).toBe("https://getbb.app/link?code=K7QP-2M4X");
     expect(link.target).toBe("_blank");
@@ -198,7 +198,7 @@ describe("bb account settings section", () => {
     );
   });
 
-  it("backs off the sign-in poll while bb account can't be reached", async () => {
+  it("backs off the sign-in poll while Multiplex account can't be reached", async () => {
     let polls = 0;
     const slot = renderSlot(
       app.settingsSections[0]!,

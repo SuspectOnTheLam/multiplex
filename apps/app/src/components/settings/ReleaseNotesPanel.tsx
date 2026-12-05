@@ -22,10 +22,11 @@ import {
   openReleaseNotesOnWeb,
   openSourceCompareOnWeb,
 } from "./release-notes";
+import { BRAND } from "@bb/config/brand";
 
 const MARKDOWN_IMAGE_ONLY = /^!\[[^\]]*\]\([^)]*\)$/;
 const COMMIT_SUBJECT_PULL_REQUEST = /^(.*?)\s*\(#(\d+)\)$/;
-const PULL_REQUEST_BASE_URL = "https://github.com/get-bb/bb/pull/";
+const PULL_REQUEST_BASE_URL = `${BRAND.upstream.repositoryUrl}/pull/`;
 const FOOTER_LINK_CLASS_NAME =
   "inline-flex w-fit shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs whitespace-nowrap text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none";
 
@@ -199,7 +200,7 @@ export function ReleaseNotesPanel({
   return (
     <section
       id={id}
-      aria-label={`bb ${version} changelog`}
+      aria-label={`${BRAND.productName} ${version} changelog`}
       data-updates-domain="release-notes"
       className="bg-sidebar px-4 py-3 text-xs leading-relaxed text-muted-foreground"
     >
@@ -216,7 +217,7 @@ export function ReleaseNotesPanel({
         </div>
       ) : releaseMeta === undefined ? (
         <h3 className="mb-2 text-xs font-medium text-foreground">
-          What&apos;s new in bb {notesVersion}
+          What&apos;s new in {BRAND.productName} {notesVersion}
         </h3>
       ) : (
         <div className="mb-2">
@@ -224,7 +225,7 @@ export function ReleaseNotesPanel({
             {releaseMeta.headline}
           </h3>
           <p className="text-2xs">
-            bb {notesVersion} · {releaseMeta.date}
+            {BRAND.productName} {notesVersion} · {releaseMeta.date}
           </p>
         </div>
       )}
@@ -234,7 +235,7 @@ export function ReleaseNotesPanel({
             ? "Loading the changelog…"
             : changelogQuery.isError
               ? "Couldn't load the changelog."
-              : `bb ${version} has no changelog in the app.`}
+              : `${BRAND.productName} ${version} has no changelog in the app.`}
         </p>
       ) : null}
       {sourceUpdate !== null || entry !== null ? (

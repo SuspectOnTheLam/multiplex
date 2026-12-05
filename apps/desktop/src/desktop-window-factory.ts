@@ -25,6 +25,7 @@ import {
   MACOS_TRAFFIC_LIGHT_TOP_INSET_PX,
 } from "@bb/desktop-contract";
 import { BB_DESKTOP_ZOOM_CHANGED_CHANNEL } from "./desktop-update-ipc.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 type DesktopWindowIcon = BrowserWindowConstructorOptions["icon"];
 
@@ -221,7 +222,7 @@ function createWindowOptions(
     minHeight: MIN_WINDOW_HEIGHT,
     minWidth: MIN_WINDOW_WIDTH,
     show: false,
-    title: "bb",
+    title: DESKTOP_BRAND.productName,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

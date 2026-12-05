@@ -31,6 +31,7 @@ import {
   SortableSettingsRowList,
   useSortableSettingsRow,
 } from "./sortable-settings-rows";
+import { BRAND } from "@bb/config/brand";
 
 function parseUrl(value: string): URL | null {
   try {
@@ -191,7 +192,7 @@ export function MachineAccessSettingsContent({
   return (
     <SettingsSection
       title="How devices reach this server"
-      description="Other machines and your phone connect to bb over these routes."
+      description={`Other machines and your phone connect to ${BRAND.productName} over these routes.`}
       action={
         machineAccess.access !== undefined && addable.length > 0 ? (
           <AddRouteMenu
@@ -208,7 +209,7 @@ export function MachineAccessSettingsContent({
         <div className="space-y-3">
           <RoutesOn
             machineAccess={machineAccess}
-            emptyMessage="Only this computer can reach bb right now. Add a route so other machines and your phone can connect."
+            emptyMessage={`Only this computer can reach ${BRAND.productName} right now. Add a route so other machines and your phone can connect.`}
           />
           {addingManual && !manualOn && (
             <div
@@ -688,7 +689,8 @@ export function MobileServerAccessContent({
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
         <p className="mt-1 text-xs text-subtle-foreground">
-          Your phone reaches bb over the same routes as your machines.{" "}
+          Your phone reaches {BRAND.productName} over the same routes as your
+          machines.{" "}
           <Link
             className="underline underline-offset-2 hover:text-foreground"
             to={getSettingsTargetPath({ section: "machines" })}

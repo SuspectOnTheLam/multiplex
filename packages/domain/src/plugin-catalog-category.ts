@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRAND } from "./brand.js";
 
 export const PLUGIN_CATALOG_CATEGORY_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/u;
 
@@ -44,7 +45,7 @@ export const PLUGIN_CATALOG_CATEGORIES = [
   {
     id: "themes-and-appearance",
     displayName: "Themes & Appearance",
-    description: "Personalize how bb looks and feels.",
+    description: `Personalize how ${BRAND.productName} looks and feels.`,
   },
   {
     id: "thread-management",
@@ -109,18 +110,17 @@ export const PLUGIN_CATALOG_CATEGORIES = [
   {
     id: "command-line",
     displayName: "Command Line",
-    description: "Work with shells and command-line programs inside bb.",
+    description: `Work with shells and command-line programs inside ${BRAND.productName}.`,
   },
   {
     id: "utilities",
     displayName: "Utilities",
-    description: "Inspect or control the computers bb runs on.",
+    description: `Inspect or control the computers ${BRAND.productName} runs on.`,
   },
   {
     id: "plugin-development",
     displayName: "Plugin Development",
-    description:
-      "Understand, inspect, build, or debug bb and its plugin surfaces.",
+    description: `Understand, inspect, build, or debug ${BRAND.productName} and its plugin surfaces.`,
   },
   {
     id: "tasks-and-workflows",

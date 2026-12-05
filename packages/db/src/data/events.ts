@@ -60,7 +60,7 @@ import {
   findAppendedEventRows,
   rememberAppendedEventRow,
 } from "./appended-event-rows.js";
-import { alias, unionAll } from "drizzle-orm/sqlite-core";
+import { SQLiteSyncDialect, alias, unionAll } from "drizzle-orm/sqlite-core";
 import type Database from "better-sqlite3";
 import type { DbNotifier } from "../notifier.js";
 import {
@@ -1287,6 +1287,43 @@ export function appendStoredThreadEvent(
   return sequence;
 }
 
+const CACHED_STATEMENT_MAX_KEYS = 32;
+
+interface HighWaterMarkRow {
+  threadId: string;
+  maxSeq: number | null;
+}
+
+function prepareCachedHighWaterMarks(
+  db: DbQueryConnection,
+  threadCount: number,
+): Database.Statement<unknown[], HighWaterMarkRow> {
+  return prepareCachedQueryVariant(
+    db,
+    `events.highWaterMarks:${threadCount}`,
+    (connection) => {
+      const root = rootConnectionOf(connection);
+      if (root === undefined) {
+        throw new Error("Cached statements need a root database connection");
+      }
+      const values = Array.from({ length: threadCount }, () => "(?)").join(
+        ", ",
+      );
+      return root.$client.prepare<unknown[], HighWaterMarkRow>(`
+        WITH requested(thread_id) AS (
+          VALUES ${values}
+        )
+        SELECT thread_id AS threadId, (
+          SELECT sequence FROM events
+          WHERE events.thread_id = requested.thread_id
+          ORDER BY sequence DESC LIMIT 1
+        ) AS maxSeq
+        FROM requested
+      `);
+    },
+  );
+}
+
 export function getHighWaterMarks(
   db: DbQueryConnection,
   threadIds: string[],
@@ -1303,7 +1340,10 @@ export function getHighWaterMarks(
     dedupeKey: (threadId) => threadId,
     fixedVariableCount: 0,
     queryBatch: (ids) =>
-      db.all<{ threadId: string; maxSeq: number | null }>(sql`
+      ids.length <= CACHED_STATEMENT_MAX_KEYS &&
+      rootConnectionOf(db) !== undefined
+        ? prepareCachedHighWaterMarks(db, ids.length).all(...ids)
+        : db.all<HighWaterMarkRow>(sql`
         WITH requested(thread_id) AS (
           VALUES ${sql.join(
             ids.map((id) => sql`(${id})`),
@@ -2969,25 +3009,18 @@ export function listLatestOpenBackgroundTaskStateRowsForThread(
   return rows.sort((left, right) => left.sequence - right.sequence);
 }
 
-export function listActiveBackgroundTaskCountsByThreadIds(
-  db: DbQueryConnection,
-  args: ListActiveBackgroundTaskCountsByThreadIdsArgs,
-): ActiveBackgroundTaskCountRow[] {
-  const rows = queryInSqliteVariableBatches({
-    dedupeKey: (threadId) => threadId,
-    fixedVariableCount: 14,
-    queryBatch: (threadIds) => {
-      const startedType = "item/started" satisfies ThreadEventType;
-      const progressType =
-        "item/backgroundTask/progress" satisfies ThreadEventType;
-      const completedType =
-        "item/backgroundTask/completed" satisfies ThreadEventType;
-      const backgroundTaskItemKind =
-        "backgroundTask" satisfies ThreadEventItemType;
-      const backgroundTaskItemKindPredicate = sql.raw(
-        `= '${backgroundTaskItemKind}'`,
-      );
-      return db.all<ActiveBackgroundTaskCountRow>(sql`
+function activeBackgroundTaskCountsSql(
+  threadIds: ReadonlyArray<string | Placeholder>,
+): SQL {
+  const startedType = "item/started" satisfies ThreadEventType;
+  const progressType = "item/backgroundTask/progress" satisfies ThreadEventType;
+  const completedType =
+    "item/backgroundTask/completed" satisfies ThreadEventType;
+  const backgroundTaskItemKind = "backgroundTask" satisfies ThreadEventItemType;
+  const backgroundTaskItemKindPredicate = sql.raw(
+    `= '${backgroundTaskItemKind}'`,
+  );
+  return sql`
     WITH latest_background_task_state AS (
       SELECT
         ${events.threadId} AS thread_id,
@@ -3063,7 +3096,64 @@ export function listActiveBackgroundTaskCountsByThreadIds(
       ) = 0
     GROUP BY active_event.thread_id
     ORDER BY active_event.thread_id
-  `);
+  `;
+}
+
+function prepareCachedActiveBackgroundTaskCounts(
+  db: DbQueryConnection,
+  threadCount: number,
+): CachedRawStatement<ActiveBackgroundTaskCountRow> {
+  return prepareCachedQueryVariant(
+    db,
+    `events.activeBackgroundTaskCounts:${threadCount}`,
+    (connection) => {
+      const root = rootConnectionOf(connection);
+      if (root === undefined) {
+        throw new Error("Cached statements need a root database connection");
+      }
+      const query = new SQLiteSyncDialect().sqlToQuery(
+        activeBackgroundTaskCountsSql(
+          Array.from({ length: threadCount }, (_, index) =>
+            placeholder(`threadId${index}`),
+          ),
+        ),
+      );
+      return {
+        params: query.params,
+        statement: root.$client.prepare<
+          unknown[],
+          ActiveBackgroundTaskCountRow
+        >(query.sql),
+      };
+    },
+  );
+}
+
+export function listActiveBackgroundTaskCountsByThreadIds(
+  db: DbQueryConnection,
+  args: ListActiveBackgroundTaskCountsByThreadIdsArgs,
+): ActiveBackgroundTaskCountRow[] {
+  const rows = queryInSqliteVariableBatches({
+    dedupeKey: (threadId) => threadId,
+    fixedVariableCount: 14,
+    queryBatch: (threadIds) => {
+      if (
+        threadIds.length <= CACHED_STATEMENT_MAX_KEYS &&
+        rootConnectionOf(db) !== undefined
+      ) {
+        const values: Record<string, string> = {};
+        threadIds.forEach((threadId, index) => {
+          values[`threadId${index}`] = threadId;
+        });
+        const query = prepareCachedActiveBackgroundTaskCounts(
+          db,
+          threadIds.length,
+        );
+        return query.statement.all(...fillPlaceholders(query.params, values));
+      }
+      return db.all<ActiveBackgroundTaskCountRow>(
+        activeBackgroundTaskCountsSql(threadIds),
+      );
     },
     values: args.threadIds,
     variableCountPerValue: 1,
@@ -3083,11 +3173,59 @@ type StoredTurnKeyEventType = Extract<
   "turn/completed" | "turn/started"
 >;
 
+interface StoredTurnKeyRow {
+  thread_id: string;
+  turn_id: string | null;
+}
+
+function prepareCachedStoredTurnKeys(
+  db: DbQueryConnection,
+  type: StoredTurnKeyEventType,
+  keyCount: number,
+): Database.Statement<unknown[], StoredTurnKeyRow> {
+  return prepareCachedQueryVariant(
+    db,
+    `events.storedTurnKeys:${type}:${keyCount}`,
+    (connection) => {
+      const root = rootConnectionOf(connection);
+      if (root === undefined) {
+        throw new Error("Cached statements need a root database connection");
+      }
+      const turnConditions = Array.from({ length: keyCount }, (_, index) =>
+        and(
+          eq(events.threadId, placeholder(`threadId${index}`)),
+          eq(events.turnId, placeholder(`turnId${index}`)),
+        ),
+      );
+      const query = connection
+        .select({ threadId: events.threadId, turnId: events.turnId })
+        .from(events)
+        .where(and(eq(events.type, placeholder("type")), or(...turnConditions)))
+        .toSQL();
+      return root.$client.prepare<unknown[], StoredTurnKeyRow>(query.sql);
+    },
+  );
+}
+
 function listStoredTurnKeysOfTypeChunk(
   db: DbQueryConnection,
   keys: readonly ThreadTurnKey[],
   type: StoredTurnKeyEventType,
 ): ThreadTurnKey[] {
+  if (
+    keys.length <= CACHED_STATEMENT_MAX_KEYS &&
+    rootConnectionOf(db) !== undefined
+  ) {
+    const params: unknown[] = [type];
+    for (const key of keys) params.push(key.threadId, key.turnId);
+    return prepareCachedStoredTurnKeys(db, type, keys.length)
+      .all(...params)
+      .flatMap((row) =>
+        row.turn_id === null
+          ? []
+          : [{ threadId: row.thread_id, turnId: row.turn_id }],
+      );
+  }
   const turnConditions = keys.map((key) =>
     and(eq(events.threadId, key.threadId), eq(events.turnId, key.turnId)),
   );

@@ -161,7 +161,7 @@ describe("parseSharePort / serverOwnPort", () => {
     expect(() => parseSharePort("nope")).toThrow(SharePortError);
   });
 
-  it("reads the bb server port from the loopback base URL", () => {
+  it("reads the Multiplex server port from the loopback base URL", () => {
     expect(serverOwnPort("http://127.0.0.1:38886")).toBe(38886);
     expect(serverOwnPort("http://127.0.0.1")).toBe(80);
   });
@@ -1475,7 +1475,7 @@ describe("connect plugin", () => {
       lastRemoteActivityAt: null,
       shares: [],
     });
-    expect(initial.dashboardUrl).toBe("https://getbb.app/dashboard");
+    expect(initial.dashboardUrl).toBe("https://api.multiplex.build/dashboard");
     expect(initial.nextRetryAt).toBeNull();
     expect(harness.needsConfigurationMessages).toEqual([]);
   });
@@ -1514,7 +1514,7 @@ describe("connect plugin", () => {
           threadId: "thr_test",
           projectId: "proj_test",
         });
-      expect(instructions()).toContain("bb connect expose");
+      expect(instructions()).toContain("multiplex connect expose");
       await harness.behavior.setSettings({ sendRemoteInstructions: false });
       expect(instructions()).toBeNull();
       await harness.behavior.setSettings({ sendRemoteInstructions: true });
@@ -1526,7 +1526,7 @@ describe("connect plugin", () => {
         remoteClients: 0,
         lastRemoteActivityAt: Date.now(),
       });
-      expect(instructions()).toContain("bb connect expose");
+      expect(instructions()).toContain("multiplex connect expose");
       statusSpy.mockReturnValue({ ...connected, enabled: false });
       expect(instructions()).toBeNull();
     } finally {
@@ -1534,7 +1534,7 @@ describe("connect plugin", () => {
     }
   });
 
-  it("follows the bb account: signs in, reports the gate URL, and tears down on sign-out", async () => {
+  it("follows the Multiplex account: signs in, reports the gate URL, and tears down on sign-out", async () => {
     const current = await loadPlugin();
     await signIn(current, {
       serverUrl: "http://sawyer-desktop.localhost:59332",
@@ -1564,7 +1564,7 @@ describe("connect plugin", () => {
     });
   });
 
-  it("waits while bb account isn't running, then follows it once it is", async () => {
+  it("waits while Multiplex account isn't running, then follows it once it is", async () => {
     const current = await loadPlugin();
     account.available = false;
     startTunnel(current);
@@ -1578,7 +1578,7 @@ describe("connect plugin", () => {
     });
   });
 
-  it("copies a legacy connect credential into bb account on start and keeps connect's copy for older builds", async () => {
+  it("copies a legacy connect credential into multiplex account on start and keeps connect's copy for older builds", async () => {
     const legacy = {
       serverUrl: "https://sawyer.getbb.app",
       handle: "sawyer",
@@ -1611,7 +1611,7 @@ describe("connect plugin", () => {
     });
   });
 
-  it("keeps connect's copy while bb account isn't running, then offers it to the signed-in account without revoking anything", async () => {
+  it("keeps connect's copy while Multiplex account isn't running, then offers it to the signed-in account without revoking anything", async () => {
     const current = await loadPlugin({
       beforeLoad: (loading) =>
         loading.bb.storage.kv.set(CREDENTIAL_COPY_KV_KEY, {
@@ -1689,7 +1689,7 @@ describe("connect plugin", () => {
     expect((await status(current)).paired).toBe(false);
   });
 
-  it("saves bb account's pairing where older builds read it, and removes it after sign-out", async () => {
+  it("saves Multiplex account's pairing where older builds read it, and removes it after sign-out", async () => {
     const current = await loadPlugin();
     startTunnel(current);
     account.serverCredential = "bbcred_signed_in";
@@ -1716,7 +1716,7 @@ describe("connect plugin", () => {
     expect(await current.bb.storage.kv.get(COPY_MARKER_KV_KEY)).toBeUndefined();
   });
 
-  it("hands bb account a pairing an older build made after a downgrade", async () => {
+  it("hands Multiplex account a pairing an older build made after a downgrade", async () => {
     const current = await loadPlugin({
       beforeLoad: async (loading) => {
         await loading.bb.storage.kv.set(CREDENTIAL_COPY_KV_KEY, {
@@ -1835,7 +1835,7 @@ describe("connect plugin", () => {
   it("refuses to expose while signed out", async () => {
     const { harness } = await loadPlugin();
     await expect(harness.callRpc("expose", { port: 8000 })).rejects.toThrow(
-      "isn't signed in to a bb account",
+      "isn't signed in to a Multiplex account",
     );
   });
 
@@ -2246,7 +2246,7 @@ describe("connect plugin", () => {
     );
   });
 
-  it("listAccountServers reads the gate through bb account and returns selfHandle", async () => {
+  it("listAccountServers reads the gate through Multiplex account and returns selfHandle", async () => {
     const current = await loadPlugin();
     account.route("gate", "GET", "/api/connect/servers", () => ({
       status: 200,
@@ -2307,7 +2307,7 @@ describe("connect plugin", () => {
     );
   });
 
-  it("createDesktopSession asks the gate through bb account", async () => {
+  it("createDesktopSession asks the gate through Multiplex account", async () => {
     const current = await loadPlugin();
     account.route("gate", "POST", "/api/connect/desktop-session", () => ({
       status: 200,
@@ -2333,7 +2333,7 @@ describe("connect plugin", () => {
     });
   });
 
-  it("createMachineCode mints through the apex via bb account", async () => {
+  it("createMachineCode mints through the apex via Multiplex account", async () => {
     const current = await loadPlugin();
     account.route("api", "POST", "/api/connect/machine-code", () => ({
       status: 200,
@@ -2420,7 +2420,7 @@ describe("connect plugin", () => {
     ).rejects.toThrow("network");
   });
 
-  it("revokeMachine posts through bb account", async () => {
+  it("revokeMachine posts through Multiplex account", async () => {
     const current = await loadPlugin();
     const revoked: unknown[] = [];
     account.route("api", "POST", "/api/connect/revoke-machine", (request) => {
@@ -2480,17 +2480,17 @@ describe("connect CLI", () => {
     });
   }
 
-  it("bare `bb connect` prints a how-to, not an argument error", async () => {
+  it("bare `multiplex connect` prints a how-to, not an argument error", async () => {
     const { harness } = await loadCli();
     const result = await harness.runCli([]);
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("getbb.app");
-    expect(result.stdout).toContain("bb account login");
+    expect(result.stdout).toContain("multiplex.build");
+    expect(result.stdout).toContain("multiplex account login");
     expect(result.stdout).toContain("bb connect status");
     expect(result.stdout).toContain("bb connect expose");
   });
 
-  it("`bb connect --code --server` signs in through bb account (the dashboard command)", async () => {
+  it("`multiplex connect --code --server` signs in through Multiplex account (the dashboard command)", async () => {
     const { harness } = await loadCli();
     account.redeem = () => ({
       ...TEST_ACCOUNT,
@@ -2523,7 +2523,7 @@ describe("connect CLI", () => {
     });
   });
 
-  it("`bb connect --code` turns remote access back on", async () => {
+  it("`multiplex connect --code` turns remote access back on", async () => {
     const { harness } = await loadCli();
     await harness.runCli(["off"]);
     account.redeem = () => TEST_ACCOUNT;
@@ -2565,33 +2565,33 @@ describe("connect CLI", () => {
     const result = await harness.runCli(["--code", "ABCD"]);
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain(
-      "saved the pairing, but getbb.app didn't return your account yet",
+      "saved the pairing, but multiplex.build didn't return your account yet",
     );
     expect(result.stderr).not.toContain("profile_unavailable\n");
     const status = await harness.runCli(["status", "--json"]);
     expect(JSON.parse(status.stdout ?? "")).toMatchObject({ enabled: true });
   });
 
-  it("says so when the bb account plugin isn't running", async () => {
+  it("says so when the Multiplex account plugin isn't running", async () => {
     const { harness } = await loadCli();
     account.available = false;
     const result = await harness.runCli(["--code", "ABCD"]);
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("bb account plugin isn't running");
+    expect(result.stderr).toContain("Multiplex account plugin isn't running");
   });
 
-  it("`bb connect off` keeps the account signed in and `on` restores remote access", async () => {
+  it("`multiplex connect off` keeps the account signed in and `on` restores remote access", async () => {
     const current = await loadCli();
     const { harness } = current;
     const before = await harness.runCli(["status"]);
     expect(before.exitCode).toBe(0);
-    expect(before.stdout).toContain("Not signed in to a bb account");
+    expect(before.stdout).toContain("Not signed in to a Multiplex account");
 
     await signIn(current);
     const off = await harness.runCli(["off"]);
     expect(off.exitCode).toBe(0);
     expect(off.stdout).toContain("Remote access is off");
-    expect(off.stdout).toContain("bb account logout");
+    expect(off.stdout).toContain("multiplex account logout");
     expect(account.status.state).toBe("signed-in");
     const offStatus = await harness.runCli(["status"]);
     expect(offStatus.stdout).toContain("sawyer  https://sawyer.getbb.app  off");
@@ -2612,7 +2612,7 @@ describe("connect CLI", () => {
     );
   });
 
-  it("`bb connect list` points at shares", async () => {
+  it("`multiplex connect list` points at shares", async () => {
     const { harness } = await loadCli();
     const result = await harness.runCli(["list"]);
     expect(result.exitCode).toBe(1);
@@ -2624,7 +2624,7 @@ describe("connect CLI", () => {
     for (const argv of [["expose", "8000"], ["servers"], ["machine-code"]]) {
       const result = await harness.runCli(argv);
       expect(result.exitCode, argv.join(" ")).toBe(1);
-      expect(result.stderr).toContain("isn't signed in to a bb account");
+      expect(result.stderr).toContain("isn't signed in to a Multiplex account");
     }
     expect(account.fetches).toEqual([]);
   });

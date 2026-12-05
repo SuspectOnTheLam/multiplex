@@ -366,8 +366,8 @@ describe("application menu", () => {
   });
 
   it.each([
-    { reason: "no-credential", label: "Sign in to bb Connect…" },
-    { reason: "unauthorized", label: "Sign in to bb Connect again…" },
+    { reason: "no-credential", label: "Sign in to Multiplex Connect…" },
+    { reason: "unauthorized", label: "Sign in to Multiplex Connect again…" },
   ] as const)(
     "offers sign-in with the server actions when the sync needs it ($reason)",
     ({ reason, label }) => {

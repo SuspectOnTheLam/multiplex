@@ -12,13 +12,13 @@ import {
 import type { CommandRegistrar } from "../helpers/command-output-harness.js";
 import { registerThreadCommands } from "../../commands/thread/index.js";
 
-describe("bb thread tell command output", () => {
+describe("multiplex thread tell command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
     registerThreadCommands(program, () => "http://server");
 
-  it("bb thread tell --json prints the raw response plus thread id", async () => {
+  it("multiplex thread tell --json prints the raw response plus thread id", async () => {
     const post = vi.fn(async () => ({ ok: true, delivery: "sent" }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -37,7 +37,7 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell --message-file sends shell-active text untouched", async () => {
+  it("multiplex thread tell --message-file sends shell-active text untouched", async () => {
     const dir = await mkdtemp(join(tmpdir(), "bb-tell-file-"));
     const path = join(dir, "message.md");
     const message =
@@ -67,7 +67,7 @@ describe("bb thread tell command output", () => {
     );
   });
 
-  it("bb thread message is an alias for tell", async () => {
+  it("multiplex thread message is an alias for tell", async () => {
     const post = vi.fn(async () => ({ ok: true, delivery: "sent" }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -76,7 +76,7 @@ describe("bb thread tell command output", () => {
     expect(post).toHaveBeenCalledTimes(1);
   });
 
-  it("bb thread tell without any message says both ways to pass one", async () => {
+  it("multiplex thread tell without any message says both ways to pass one", async () => {
     const post = vi.fn(async () => ({ ok: true, delivery: "sent" }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -91,7 +91,7 @@ describe("bb thread tell command output", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("bb thread tell names the typed reason a message queued for", async () => {
+  it("multiplex thread tell names the typed reason a message queued for", async () => {
     // The server says WHY, so the CLI stops inferring it from the flags it
     // sent — which is what let the old four-way delivery enum collapse.
     const post = vi.fn(async () => ({
@@ -113,11 +113,11 @@ describe("bb thread tell command output", () => {
   });
 
   it.each([
-    ["destroyed", true, "bb thread restore-environment thread-gone"],
+    ["destroyed", true, "multiplex thread restore-environment thread-gone"],
     ["destroyed", false, "Start a new thread"],
     ["never_attached", true, null],
   ] as const)(
-    "bb thread tell explains a %s environment (restorable: %s)",
+    "multiplex thread tell explains a %s environment (restorable: %s)",
     async (reason, canRestoreEnvironment, hint) => {
       stubServerApi({
         "v1.threads.:id.$get": async () => ({
@@ -156,7 +156,7 @@ describe("bb thread tell command output", () => {
     },
   );
 
-  it("bb thread send preserves the send error when the hint lookup fails", async () => {
+  it("multiplex thread send preserves the send error when the hint lookup fails", async () => {
     stubServerApi({
       "v1.threads.:id.$get": async () =>
         new Response(JSON.stringify({ message: "Thread lookup failed" }), {
@@ -183,7 +183,7 @@ describe("bb thread tell command output", () => {
     ).toEqual(["Error: HTTP 409: Thread environment is unavailable"]);
   });
 
-  it("bb thread tell names the plugin a message is waiting on", async () => {
+  it("multiplex thread tell names the plugin a message is waiting on", async () => {
     const post = vi.fn(async () => ({
       ok: true,
       delivery: "queued",
@@ -206,7 +206,7 @@ describe("bb thread tell command output", () => {
     );
   });
 
-  it("bb thread tell keeps the steered wording for servers that only report ok", async () => {
+  it("multiplex thread tell keeps the steered wording for servers that only report ok", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -217,7 +217,7 @@ describe("bb thread tell command output", () => {
     );
   });
 
-  it("bb thread tell --mode queue preserves non-urgent queued delivery", async () => {
+  it("multiplex thread tell --mode queue preserves non-urgent queued delivery", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -235,7 +235,7 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell --mode auto preserves explicit legacy auto delivery", async () => {
+  it("multiplex thread tell --mode auto preserves explicit legacy auto delivery", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -253,7 +253,7 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell forwards execution options", async () => {
+  it("multiplex thread tell forwards execution options", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -288,7 +288,7 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell --plan sends the composer's /plan command mention", async () => {
+  it("multiplex thread tell --plan sends the composer's /plan command mention", async () => {
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
 
@@ -340,7 +340,7 @@ describe("bb thread tell command output", () => {
     ["file", "localFile", "report.pdf", "application/pdf", false],
     ["file", "localFile", "report with spaces.pdf", "application/pdf", true],
   ] as const)(
-    "bb thread tell uploads client %s paths to the target project",
+    "multiplex thread tell uploads client %s paths to the target project",
     async (flag, type, filename, mimeType, fileUrl) => {
       const clientDir = await mkdtemp(join(tmpdir(), "bb-cli-thread-image-"));
       try {
@@ -425,7 +425,7 @@ describe("bb thread tell command output", () => {
     },
   );
 
-  it("bb thread tell includes sender thread metadata when run inside another thread", async () => {
+  it("multiplex thread tell includes sender thread metadata when run inside another thread", async () => {
     vi.stubEnv("BB_THREAD_ID", "thread-sender");
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });
@@ -445,7 +445,7 @@ describe("bb thread tell command output", () => {
     });
   });
 
-  it("bb thread tell omits sender metadata when targeting the current thread", async () => {
+  it("multiplex thread tell omits sender metadata when targeting the current thread", async () => {
     vi.stubEnv("BB_THREAD_ID", "thread-self");
     const post = vi.fn(async () => ({ ok: true }));
     stubServerApi({ "v1.threads.:id.send.$post": post });

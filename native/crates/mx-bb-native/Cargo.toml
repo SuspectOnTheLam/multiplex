@@ -1,0 +1,37 @@
+[package]
+name = "mx-bb-native"
+description = "Multiplex native addon for the bb runtime (napi-rs): cwd scan, watcher, file index and search, PTY mirror, git reads, SQLite helpers, timeline fold"
+version.workspace = true
+edition.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["napi-bindings"]
+napi-bindings = ["dep:napi", "dep:napi-derive"]
+
+[dependencies]
+napi = { version = "3.16", default-features = false, features = ["napi8", "serde-json"], optional = true }
+napi-derive = { version = "3.7", optional = true }
+serde_json = "1.0.120"
+notify = "9.0.0"
+ignore = "0.4.35"
+nucleo-matcher = "0.3.1"
+grep-searcher = "0.1.18"
+grep-regex = "0.1.15"
+grep-matcher = "0.1.10"
+rusqlite = { version = "0.43", features = ["bundled"] }
+gix = { version = "0.91", default-features = false, features = ["revision", "sha1"] }
+
+[target.'cfg(unix)'.dependencies]
+mx-pty = { path = "../mx-pty" }
+mx-git = { path = "../mx-git" }
+
+[build-dependencies]
+napi-build = "2.7"
+
+[dev-dependencies]
+tempfile = "3"

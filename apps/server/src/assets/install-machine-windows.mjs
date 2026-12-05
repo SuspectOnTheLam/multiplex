@@ -433,7 +433,7 @@ async function downloadPackage({ bootstrap, dataDir, npmPrefix }) {
     expectedDigest !== downloadedDigest
   ) {
     throw new InstallError(
-      "The downloaded bb host artifact failed SHA-256 verification.",
+      "The downloaded Multiplex host artifact failed SHA-256 verification.",
       [`Expected ${expectedDigest} but received ${downloadedDigest}.`],
     );
   }
@@ -634,7 +634,7 @@ async function joinServer({ bootstrap, dataDir, npmPrefix, port, root }) {
     }
     if (exited) {
       throw new InstallError(
-        `bb host daemon exited before it connected to ${bootstrap.serverUrl}.`,
+        `Multiplex host daemon exited before it connected to ${bootstrap.serverUrl}.`,
         [`See ${joinLog}`],
       );
     }
@@ -713,7 +713,7 @@ function runDaemon(dataDir, service) {
     root: packageRoot(service.npmPrefix),
   });
   if (child.pid === undefined) {
-    throw new InstallError("Could not start the bb host daemon.");
+    throw new InstallError("Could not start the Multiplex host daemon.");
   }
   writeFileAtomic(join(dataDir, PID_FILE_NAME), `${child.pid}\n`);
 }
@@ -778,13 +778,13 @@ async function startService(dataDir, service) {
       },
     );
   } catch {
-    throw new InstallError("Could not start the bb host daemon.", [
+    throw new InstallError("Could not start the Multiplex host daemon.", [
       "Windows refused to create the daemon process through WMI.",
     ]);
   }
   if (!(await waitForConnection({ ...status, subject: "the host daemon" }))) {
     throw new InstallError(
-      `The bb host daemon did not connect to ${service.serverUrl}.`,
+      `The Multiplex host daemon did not connect to ${service.serverUrl}.`,
       [`See ${join(dataDir, "logs", "machine-service.log")}`],
     );
   }
@@ -822,7 +822,7 @@ async function stopService(dataDir, service) {
     await delay(500);
   }
   throw new InstallError(
-    "A bb host daemon that this installer did not start is still running on this machine's port.",
+    "A Multiplex host daemon that this installer did not start is still running on this machine's port.",
     [
       `Stop the process listening on port ${service.hostDaemonPort}, then run this command again.`,
     ],
@@ -923,7 +923,7 @@ async function runInstall(options) {
     throw new InstallError(`${options.bootstrapEnv} is not set.`);
   }
   const bootstrap = parseBootstrap(rawBootstrap);
-  process.stdout.write("\n  bb machine setup\n\n");
+  process.stdout.write("\n  Multiplex machine setup\n\n");
   step(
     `Setting up this machine as ${bootstrap.hostId} for ${bootstrap.serverUrl}`,
   );

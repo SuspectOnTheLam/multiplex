@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":"mx-local-v1","client":{"kind":"app","version":"0.1.0","name":"Wilson's MacBook Air"}}}
+{"jsonrpc":"2.0","id":1,"result":{"protocol":"mx-local-v1","daemonVersion":"0.1.0","dataDir":"/Users/…/Multiplex","sidecar":{"ok":true,"sdkVersion":"0.3.334"}}}
+{"jsonrpc":"2.0","id":"a-2","method":"state.get"}
+{"jsonrpc":"2.0","method":"event","params":{"topic":"session:s1","type":"reset"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32601,"message":"method not found: nope"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"parse error"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32000,"message":"Workspace not found","data":{"reason":"NOT_FOUND"}}}

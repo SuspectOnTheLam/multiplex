@@ -12,6 +12,7 @@ import {
   writeRegistrySkillProvenance,
 } from "./registry-skill-provenance.js";
 import { sliceUtf16Head } from "@bb/text-utils";
+import { BRAND } from "@bb/config/brand";
 
 const SKILL_FILE_NAME = "SKILL.md";
 const SKILLS_INSTALL_TIMEOUT_MS = 120_000;
@@ -285,7 +286,7 @@ function installConflict(skillId: string): ApiError {
   return new ApiError(
     409,
     "skill_install_conflict",
-    `Skill "${skillId}" already exists with different or unsafe contents; bb left it unchanged`,
+    `Skill "${skillId}" already exists with different or unsafe contents; ${BRAND.productName} left it unchanged`,
   );
 }
 
@@ -331,7 +332,7 @@ export async function installServerRegistrySkill(args: {
       throw new ApiError(
         409,
         "skill_already_installed",
-        `Skill "${args.skillId}" is already installed in bb`,
+        `Skill "${args.skillId}" is already installed in ${BRAND.productName}`,
       );
     }
     const result = await runRegistrySkillsCli({
@@ -406,7 +407,7 @@ export async function installServerRegistrySkill(args: {
         throw new ApiError(
           409,
           "skill_already_installed",
-          `Skill "${args.skillId}" is already installed in bb`,
+          `Skill "${args.skillId}" is already installed in ${BRAND.productName}`,
         );
       }
       throw error;

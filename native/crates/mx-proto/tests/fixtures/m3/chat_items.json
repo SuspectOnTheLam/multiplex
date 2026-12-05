@@ -1,0 +1,16 @@
+[
+  {"kind":"user","id":"m1","ts":1764700000000,"text":"Fix the failing checks","delivery":"sent","origin":"fixErrors"},
+  {"kind":"user","id":"m2","ts":1764700000001,"text":"Continue from where you left off.","delivery":"sent","origin":"autoResume"},
+  {"kind":"turn","id":"t1","ts":1764700000900,"index":1,"outcome":"success","startCheckpoint":"a","endCheckpoint":"b","stats":{"files":2,"additions":13,"deletions":2},"durationMs":12345,"costUsd":0.0042,"files":[{"path":"src/auth.ts","status":"M","additions":10,"deletions":2},{"path":"src/new.ts","status":"A","additions":3,"deletions":0}],"model":"claude-opus-4-5","usage":{"input":1200,"output":340,"cacheRead":50000,"cacheWrite":800},"startedAt":1764700000100,"fastMode":true},
+  {"kind":"turn","id":"t2","ts":1764700000901,"index":2,"outcome":"success","startCheckpoint":"a","endCheckpoint":"b","stats":{"files":60,"additions":600,"deletions":0},"durationMs":10,"files":[{"path":"old.txt","status":"D","additions":0,"deletions":4},{"path":"b.txt","status":"R","additions":1,"deletions":1}],"filesTruncated":true},
+  {"kind":"compaction","id":"c1","ts":1764700001000,"trigger":"auto","status":"done","preTokens":180000,"summary":"Summary of the conversation so far."},
+  {"kind":"compaction","id":"c2","ts":1764700001001,"trigger":"manual","status":"running"},
+  {"kind":"system","id":"y1","ts":1764700001100,"event":"apiRetry","text":"API error, retrying in 2s (attempt 1 of 10)","data":{"attempt":1,"maxRetries":10,"delayMs":2000,"error":"overloaded"}},
+  {"kind":"system","id":"y2","ts":1764700001101,"event":"modelChanged","text":"Model changed to Haiku 4.5","data":{"from":"claude-opus-4-5","to":"claude-haiku-4-5"}},
+  {"kind":"system","id":"y3","ts":1764700001102,"event":"usageLimit","text":"Usage limit reached","data":{"resetsAt":1764710000000}},
+  {"kind":"system","id":"y4","ts":1764700001103,"event":"backgroundTask","text":"Background task finished","data":{"taskId":"bt1","state":"completed"}},
+  {"kind":"system","id":"y5","ts":1764700001104,"event":"handOff","text":"Plan handed off to a new chat","data":{"sessionId":"s9"}},
+  {"kind":"system","id":"y6","ts":1764700001105,"event":"forked","text":"Forked from another chat","data":{"fromSessionId":"s1","turnId":"t1"}},
+  {"kind":"interaction","id":"i1","ts":1764700000300,"interaction":{"type":"permission","toolName":"Bash","summary":"rm -rf build","input":{"command":"rm -rf build"},"toolUseId":"toolu_04","subagent":{"toolUseId":"toolu_task1","description":"Clean the build","agentType":"general-purpose"}},"status":"pending"},
+  {"kind":"interaction","id":"i2","ts":1764700000301,"interaction":{"type":"plan","plan":"# Plan","planPath":".multiplex/plans/p.md"},"status":"resolved","resolution":{"decision":"handOffPlan","by":{"clientKind":"app","name":"Mac"},"at":2}}
+]

@@ -1431,7 +1431,7 @@ function buildSessionTrackingHooks(
             hookEventName: "PreToolUse",
             permissionDecision: "deny",
             permissionDecisionReason:
-              "bb has disabled Claude Code native subagents; use bb delegation instead.",
+              "Multiplex has disabled Claude Code native subagents; use Multiplex delegation instead.",
           },
         };
       }
@@ -1445,7 +1445,7 @@ function buildSessionTrackingHooks(
             hookEventName: "PreToolUse",
             permissionDecision: "deny",
             permissionDecisionReason:
-              "bb has disabled the Claude Code Workflow tool.",
+              "Multiplex has disabled the Claude Code Workflow tool.",
           },
         };
       }

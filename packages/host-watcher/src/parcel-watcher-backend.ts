@@ -1,3 +1,8 @@
+import { loadNativeModule } from "@multiplex/native";
+import {
+  createNativeWatcherBackend,
+  isNativeWatcherSupported,
+} from "./native-watcher-backend.js";
 import { createForkChannel } from "./parcel-subprocess/fork-channel.js";
 import {
   createParcelWatcherProxy,
@@ -89,6 +94,21 @@ export function createSubprocessParcelWatcherBackend(options?: {
   return createParcelWatcherProxy({
     spawnChannel: createForkChannel,
     log: options?.log,
+  });
+}
+
+export function createHostWatcherBackend(options?: {
+  log?: ParcelWatcherBackendLogger;
+}): ParcelWatcherBackend {
+  const native = isNativeWatcherSupported()
+    ? loadNativeModule("watcher")
+    : null;
+  if (native === null) {
+    return createSubprocessParcelWatcherBackend(options);
+  }
+  return createNativeWatcherBackend({
+    native,
+    fallback: () => createSubprocessParcelWatcherBackend(options),
   });
 }
 

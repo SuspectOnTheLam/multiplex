@@ -100,6 +100,7 @@ import { ThreadSecondaryPanel } from "@/components/secondary-panel/ThreadSeconda
 import type { SecondaryPanelRenderableTab } from "@/components/secondary-panel/secondaryPanelTab";
 import type { SecondaryPanelFixedTab } from "@/components/secondary-panel/ThreadSecondaryPanel";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
+import { BRAND } from "@bb/config/brand";
 
 function ResourceBodyFallback() {
   return (
@@ -263,7 +264,9 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     onSuccess: (_data, deletedPlugin) => {
       const isLocal = pluginIsLocalSource(deletedPlugin);
       pluginToast.success(
-        isLocal ? "Plugin removed from bb" : "Plugin uninstalled",
+        isLocal
+          ? `Plugin removed from ${BRAND.productName}`
+          : "Plugin uninstalled",
         deletedPlugin,
         "catalog",
       );
@@ -451,7 +454,7 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
               <ConfirmDeleteDialogContent
                 title={
                   pluginIsLocalSource(deleteTarget)
-                    ? "Remove plugin from bb?"
+                    ? `Remove plugin from ${BRAND.productName}?`
                     : "Uninstall plugin?"
                 }
                 description={pluginRemovalDescription(deleteTarget)}

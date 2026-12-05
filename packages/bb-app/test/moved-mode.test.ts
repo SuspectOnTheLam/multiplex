@@ -53,7 +53,7 @@ interface FakeResponders {
 type ResolveExit = (result: NamedProcessExitResult) => void;
 
 const MOVED_NOTICE =
-  "This bb server moved to desk (https://desk.example.com). This computer now runs as a regular machine.";
+  "This Multiplex server moved to desk (https://desk.example.com). This computer now runs as a regular machine.";
 
 const scratchDirs: string[] = [];
 
@@ -695,9 +695,9 @@ describe("bb-app start after the server moved", () => {
     expect(responders.opens).toHaveLength(1);
     expect(responders.closes).toBe(1);
     expect(output).toContain(
-      "The server lock was removed - starting the bb server on this computer",
+      "The server lock was removed - starting the Multiplex server on this computer",
     );
-    expect(output).toContain("bb is ready");
+    expect(output).toContain("Multiplex is ready");
   });
 
   it("treats only a move import as a pending move to this computer", async () => {

@@ -153,7 +153,7 @@ describe("createAccountCookieSource", () => {
     });
     await expect(source()).resolves.toEqual({
       code: "unauthorized",
-      detail: "bb Connect sign-in is no longer valid",
+      detail: "Multiplex Connect sign-in is no longer valid",
       ok: false,
     });
   });

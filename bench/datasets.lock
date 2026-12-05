@@ -1,0 +1,9 @@
+{
+  "DS-C1": { "what": "bb monorepo at the upstream commit this fork is based on, cloned from this repository (offline)", "commit": "41ff00070" },
+  "DS-C2": { "what": "VS Code, shallow clone of a pinned tag (network, seed time only)", "url": "https://github.com/microsoft/vscode", "tag": "1.149.0" },
+  "DS-A": { "projects": 12, "threads": 1200, "events": 400000, "seed": 1 },
+  "DS-A-tiny": { "projects": 2, "threads": 20, "events": 2000, "seed": 1 },
+  "DS-B": { "turns": 5000, "itemsPerTurn": "2..6", "seed": 1 },
+  "DS-B-tools": { "turns": 2000, "itemsPerTurn": "stock", "seed": 1 },
+  "DS-B-tiny": { "turns": 50, "itemsPerTurn": "2..6", "seed": 1 }
+}

@@ -70,12 +70,12 @@ function setSettings(patch: Partial<SystemConfig["generalSettings"]>) {
 const LAN: ServerAccessProvider = {
   id: "local-network",
   displayName: "Local network",
-  description: "Devices on this network reach bb directly.",
+  description: "Devices on this network reach Multiplex directly.",
   pluginId: null,
   routeKind: "local-network",
   availability: {
     status: "setup-required",
-    message: "Add it to let devices on this network reach bb",
+    message: "Add it to let devices on this network reach Multiplex",
   },
   urls: [],
 };
@@ -155,7 +155,9 @@ async function addRoute(name: string) {
 it("lists routes that are on and offers the rest from Add a route", async () => {
   renderSettings();
   expect(namesIn("Routes")).toEqual([]);
-  expect(screen.getByText(/Only this computer can reach bb/)).toBeTruthy();
+  expect(
+    screen.getByText(/Only this computer can reach Multiplex/),
+  ).toBeTruthy();
 
   await addRoute("Local network");
   expect(state.mutate).toHaveBeenLastCalledWith({ localNetworkEnabled: true });

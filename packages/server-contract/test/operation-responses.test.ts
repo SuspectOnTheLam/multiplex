@@ -9,6 +9,8 @@ import { publicApiRoutes } from "../src/public-api.js";
 const FAILURE_SHAPED_ROUTES = {
   "post /desktop-browsers/import-cookies":
     "the desktop import dialog renders the typed { ok: false, reason } outcome per reason; bb browser import-cookies exits non-zero on it",
+  "post /multiplex/import-bb":
+    "the Import from bb contract is { ok, copied, skipped, error? }; the import dialog shows error and multiplex import-bb exits non-zero when ok is false",
   "post /server/move":
     "returns the move's state-machine snapshot; bb server move follows it to a terminal state and exits non-zero on failed",
   "post /server/move/cancel":

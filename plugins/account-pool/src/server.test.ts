@@ -1972,12 +1972,13 @@ describe("Account Pool plugin", () => {
           serverPath: "/api/v1/plugins/account-pool/http/claude/v1/models",
         },
         reason:
-          "Claude Code lists only its cached models behind a custom base URL; bb lists the pooled accounts' models from the hub",
+          "Claude Code lists only its cached models behind a custom base URL; Multiplex lists the pooled accounts' models from the hub",
       },
       {
         name: "BB_ACCOUNT_POOL_PARENT_URL",
         value: { serverPath: "/api/v1/plugins/account-pool/http" },
-        reason: "Account Pooler hub for nested bb servers on this machine",
+        reason:
+          "Account Pooler hub for nested Multiplex servers on this machine",
       },
       {
         name: "BB_ACCOUNT_POOL_PARENT_TOKEN",
@@ -8629,7 +8630,7 @@ describe("Account Pool nested proxy", () => {
       name,
       value: "",
       reason:
-        "Account Pooler is isolated from the parent bb server's pool on this instance",
+        "Account Pooler is isolated from the parent Multiplex server's pool on this instance",
     }));
 
   it.each([

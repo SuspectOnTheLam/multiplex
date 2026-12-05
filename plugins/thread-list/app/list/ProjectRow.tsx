@@ -2280,7 +2280,7 @@ function ProjectRowComponent({
       >
         <ConfirmDeleteDialogContent
           title={`Remove ${project.name}?`}
-          description="The project and its threads are removed from bb. This cannot be undone."
+          description="The project and its threads are removed from Multiplex. This cannot be undone."
           confirmLabel="Remove project"
           pending={isRemovePending}
           onConfirm={confirmRemove}

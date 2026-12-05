@@ -6,6 +6,7 @@ import {
 } from "@bb/domain";
 import type { IconName } from "@bb/shared-ui/icon";
 import { formatScheduledTime } from "@/lib/relative-time";
+import { BRAND } from "@bb/config/brand";
 
 const SUPERSEDED_WAIT_LINE = "Not sent · a newer message was sent after it";
 const MINUTE_MS = 60 * 1000;
@@ -112,7 +113,7 @@ export function queuedMessageFallbackTitle(args: {
 }): string {
   if (args.payload.kind !== "retry") return "Queued message";
   if (args.payload.reason === RESTART_RESUME_RETRY_REASON) {
-    return `Resume after ${RESTART_RESUME_RETRY_REASON}`;
+    return `Resume after ${BRAND.productName} restarted`;
   }
   return `Retry failed turn from ${formatScheduledTime({
     now: args.now,
@@ -165,7 +166,7 @@ export function describeQueuedMessageWait(
     case "interaction":
       return "Waiting for your reply";
     case "app-update":
-      return "Sending after bb restarts to update";
+      return `Sending after ${BRAND.productName} restarts to update`;
     case "plugin":
       return `Held by ${args.pluginDisplayName ?? args.waitingOn.pluginId} · ${args.waitingOn.reason}`;
   }

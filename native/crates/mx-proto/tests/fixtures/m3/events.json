@@ -1,0 +1,16 @@
+[
+  {"topic":"state","type":"upsert","revision":50,"sections":[{"id":"sec1","name":"Launch","sortOrder":0,"createdAt":1,"updatedAt":2}]},
+  {"topic":"state","type":"delete","revision":51,"sectionIds":["sec9"]},
+  {"topic":"jobs","type":"job","job":{"id":"j1","kind":"clone","title":"Cloning","state":"running","progress":{"message":"Receiving objects","fraction":0.5},"startedAt":1}},
+  {"topic":"notifications","type":"toast","toast":{"id":"t1","level":"info","title":"Hello"}},
+  {"topic":"notifications","type":"notify","workspaceId":"w1","sessionId":"","reason":"prMerged","title":"PR merged","body":"lisbon was archived"},
+  {"topic":"notifications","type":"notify","workspaceId":"w1","sessionId":"s1","reason":"agentMessage","title":"Tests are green","body":"All 120 passed"},
+  {"topic":"usage","type":"usage","usage":{"fiveHour":{"usedPercent":42.5,"resetsAt":1764710000000,"status":"allowed"},"sevenDay":{"usedPercent":91,"status":"warning"},"status":"warning","updatedAt":1764700000000}},
+  {"topic":"remote","type":"changed"},
+  {"topic":"remote","type":"pairing","pairingId":"pr1","state":"paired","device":{"id":"d1","name":"iPhone","createdAt":1}},
+  {"topic":"remote","type":"pairing","pairingId":"pr2","state":"expired"},
+  {"topic":"workspace:w1","type":"ptys","ptys":[{"ptyId":"p1","title":"zsh","running":true,"kind":"shell","label":"Terminal 1","index":1,"program":"vim","startedAt":1,"ports":[],"urls":[],"apps":[],"workspaceId":"w1"}]},
+  {"topic":"workspace:w1","type":"fsChanged","paths":["src/a.ts","src/"],"overflow":false},
+  {"topic":"workspace:w1","type":"artifacts"},
+  {"topic":"workspace:w1","type":"reviewComments","comments":[{"id":"rc1","workspaceId":"w1","path":"src/a.ts","line":3,"side":"new","lineText":"let x = 1","body":"Rename this","author":"agent","sessionId":"s1","state":"draft","contentHash":"abc","createdAt":1,"updatedAt":2}]}
+]

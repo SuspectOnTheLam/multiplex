@@ -9,6 +9,11 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./brand": {
+      "source": "./src/brand.ts",
+      "types": "./src/brand.ts",
+      "default": "./src/brand.ts"
+    },
     "./thread-run-state": {
       "source": "./src/thread-run-state.ts",
       "types": "./src/thread-run-state.ts",

@@ -10,8 +10,8 @@ Usage: install.sh --bootstrap-env <NAME> [--host-daemon-port <port>]
 
 Machines enroll from a private bootstrap bundle. Get the one-line command that
 carries it from Settings -> Machines -> Add a machine, or from
-`bb machine create --provider manual`. That command works through bb connect,
-Tailscale, and any other address machines can reach.
+`multiplex machine create --provider manual`. That command works through
+Multiplex connect, Tailscale, and any other address machines can reach.
 --adopt installs the service for a data directory that is already enrolled,
 such as the one a server move leaves behind, reading its machine ID from
 auth.json and its server address and credentials from config.json.
@@ -159,7 +159,7 @@ run_lifecycle() {
   server_url=$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).serverUrl)' "$installation")
   host_daemon_port=$(sed -n '1p' "$data_dir/host-daemon-port")
   case "$host_daemon_port" in *[!0-9]*|'') fail_step "Refusing an invalid daemon port."; exit 1 ;; esac
-  if [ "$host_daemon_port" -lt 1024 ] || [ "$host_daemon_port" -gt 65535 ] || [ "$host_daemon_port" -eq 38886 ] || [ "$host_daemon_port" -eq 38887 ]; then
+  if [ "$host_daemon_port" -lt 1024 ] || [ "$host_daemon_port" -gt 65535 ] || [ "$host_daemon_port" -eq 38886 ] || [ "$host_daemon_port" -eq 38887 ] || [ "$host_daemon_port" -eq 38986 ] || [ "$host_daemon_port" -eq 38987 ]; then
     fail_step "Refusing an invalid or default daemon port."
     exit 1
   fi
@@ -376,7 +376,7 @@ if [ "$adopt" = no ]; then
   [ -n "$host_id" ] || usage
   if [ -z "$lifecycle_action" ]; then [ -n "$server_url" ] || usage; fi
 fi
-printf '\n  %s\n\n' "$(bold "bb machine setup")"
+printf '\n  %s\n\n' "$(bold "Multiplex machine setup")"
 if [ "$adopt" = no ]; then
   active_step "Setting up this machine as $host_id for $server_url"
 fi
@@ -385,7 +385,7 @@ case "$(uname -s)" in
   Darwin) platform=darwin ;;
   Linux) platform=linux ;;
   *)
-    fail_step "bb machine installation supports macOS and Linux only."
+    fail_step "Multiplex machine installation supports macOS and Linux only."
     exit 1
     ;;
 esac
@@ -452,7 +452,7 @@ if [ "${BB_INSTALL_SKIP_SERVICE:-0}" != 1 ] && [ "$platform" = linux ] &&
   esac
   if ! systemctl --user show-environment >/dev/null 2>&1; then
     if [ "$systemd_host" = yes ]; then
-      fail_step "The systemd user bus is unavailable; the bb host-daemon service was not installed."
+      fail_step "The systemd user bus is unavailable; the Multiplex host-daemon service was not installed."
       detail "Run the installer from a systemd user session, then retry. To run without a persistent service, set BB_INSTALL_SKIP_SERVICE=1; the daemon will not start after a reboot." >&2
       exit 1
     fi
@@ -816,7 +816,7 @@ elif [ "$package_status" -ge 200 ] && [ "$package_status" -lt 300 ]; then
     ' "$package_file")
     if [ "$downloaded_digest" != "$package_digest" ]; then
       rm -rf "$package_dir"
-      fail_step "The downloaded bb host artifact failed SHA-256 verification."
+      fail_step "The downloaded Multiplex host artifact failed SHA-256 verification."
       detail "Expected $package_digest but received $downloaded_digest." >&2
       exit 1
     fi
@@ -898,7 +898,7 @@ if [ -n "$bb_app_npm_prefix" ]; then
       printf 'cli=\047%s\047\n' "$machine_cli_quoted"
       cat <<'BB_MACHINE_LAUNCHER'
 if [ ! -x "$cli" ]; then
-  echo "This bb machine's package is missing. Rerun the machine install command." >&2
+  echo "This Multiplex machine's package is missing. Rerun the machine install command." >&2
   exit 127
 fi
 exec "$cli" "$@"
@@ -973,7 +973,7 @@ if [ "$already_joined" = no ]; then
     fi
     if ! kill -0 "$join_pid" 2>/dev/null; then
       wait "$join_pid" || true
-      fail_step "bb host daemon exited before it connected to $server_url."
+      fail_step "Multiplex host daemon exited before it connected to $server_url."
       detail "See $join_log" >&2
       exit 1
     fi
@@ -1002,7 +1002,7 @@ stop_recorded_daemon() {
   case " $recorded_command " in
     *" host-daemon "*" --host-daemon-port $host_daemon_port "*) ;;
     *)
-      fail_step "A bb host daemon that this installer did not start is running on port $host_daemon_port."
+      fail_step "A Multiplex host daemon that this installer did not start is running on port $host_daemon_port."
       detail "Stop it, then run this command again so the daemon uses the new credentials." >&2
       exit 1
       ;;
@@ -1013,7 +1013,7 @@ stop_recorded_daemon() {
   while kill -0 "$recorded_pid" 2>/dev/null || daemon_status_matches "$host_daemon_port" no; do
     stop_attempts=$((stop_attempts + 1))
     if [ "$stop_attempts" -ge "$DAEMON_WAIT_ATTEMPTS" ]; then
-      fail_step "The bb host daemon did not stop."
+      fail_step "The Multiplex host daemon did not stop."
       exit 1
     fi
     sleep 1
@@ -1040,7 +1040,7 @@ if [ "${BB_INSTALL_SKIP_SERVICE:-0}" = 1 ]; then
     if ! wait_for_daemon_connection "the host daemon"; then
       kill "$join_pid" 2>/dev/null || true
       wait "$join_pid" 2>/dev/null || true
-      fail_step "The bb host daemon did not connect to $server_url."
+      fail_step "The Multiplex host daemon did not connect to $server_url."
       detail "See $daemon_log" >&2
       exit 1
     fi
@@ -1060,7 +1060,7 @@ if [ -n "$join_pid" ]; then
 fi
 rm -f "$data_dir/install-daemon.pid"
 
-active_step "Installing the persistent bb host daemon service"
+active_step "Installing the persistent Multiplex host daemon service"
 
 xml_escape() {
   printf '%s' "$1" | sed \
@@ -1090,18 +1090,18 @@ if [ "$platform" = darwin ]; then
     [ "$existing_service_file" != "$service_file" ] || continue
     if grep -F -- "<key>BB_DATA_DIR</key><string>$escaped_data_dir</string>" "$existing_service_file" >/dev/null 2>&1; then
       if [ -L "$existing_service_file" ]; then
-        fail_step "Refusing to replace a symlinked bb launch agent: $existing_service_file"
+        fail_step "Refusing to replace a symlinked Multiplex launch agent: $existing_service_file"
         exit 1
       fi
       existing_service_label=${existing_service_file##*/}
       existing_service_label=${existing_service_label%.plist}
       if ! grep -F -- "<key>Label</key><string>$existing_service_label</string>" "$existing_service_file" >/dev/null 2>&1; then
-        fail_step "Refusing to replace a bb launch agent with an unexpected label: $existing_service_file"
+        fail_step "Refusing to replace a Multiplex launch agent with an unexpected label: $existing_service_file"
         exit 1
       fi
       launchctl bootout "gui/$(id -u)" "$existing_service_file" >/dev/null 2>&1 || true
       if launchctl print "gui/$(id -u)/$existing_service_label" >/dev/null 2>&1; then
-        fail_step "Could not stop the existing bb launch agent $existing_service_label."
+        fail_step "Could not stop the existing Multiplex launch agent $existing_service_label."
         detail "The agent file was kept at $existing_service_file." >&2
         exit 1
       fi
@@ -1109,7 +1109,7 @@ if [ "$platform" = darwin ]; then
     fi
   done
   if [ -L "$service_file" ]; then
-    fail_step "Refusing to replace a symlinked bb launch agent: $service_file"
+    fail_step "Refusing to replace a symlinked Multiplex launch agent: $service_file"
     exit 1
   fi
   cat >"$service_file" <<EOF
@@ -1143,21 +1143,21 @@ if [ "$platform" = darwin ]; then
 EOF
   launchctl bootout "gui/$(id -u)" "$service_file" >/dev/null 2>&1 || true
   if ! launchctl_error=$(launchctl bootstrap "gui/$(id -u)" "$service_file" 2>&1); then
-    fail_step "Could not register the bb host-daemon launch agent $service_label."
+    fail_step "Could not register the Multiplex host-daemon launch agent $service_label."
     [ -z "$launchctl_error" ] || detail "launchctl: $launchctl_error" >&2
     exit 1
   fi
   if ! wait_for_daemon_connection "the launch agent"; then
-    fail_step "The bb host-daemon launch agent started but did not connect to $server_url."
+    fail_step "The Multiplex host-daemon launch agent started but did not connect to $server_url."
     if [ -d "$data_dir/daemon.lock.lock" ]; then
-      detail "Another daemon may be using $data_dir. Check for another bb launch agent using this data directory." >&2
+      detail "Another daemon may be using $data_dir. Check for another Multiplex launch agent using this data directory." >&2
     fi
     detail "See $data_dir/logs/host-daemon-stdio.log for the startup error and $data_dir/logs/launchd.log for launch agent output." >&2
     exit 1
   fi
   complete_step "Installed and started the launch agent"
   printf '\n'
-  log "$(green "●")" "$(bold "bb machine is ready")"
+  log "$(green "●")" "$(bold "Multiplex machine is ready")"
   printf '\n'
   ready_row "server" "$(cyan "$server_url")"
   ready_row "daemon" "http://127.0.0.1:$host_daemon_port"
@@ -1196,7 +1196,7 @@ else
   fi
   cat >"$service_file" <<EOF
 [Unit]
-Description=bb host daemon for $server_host
+Description=Multiplex host daemon for $server_host
 After=network-online.target
 Wants=network-online.target
 
@@ -1216,25 +1216,25 @@ EOF
   enable_unit="$service_name.service"
   if [ "$systemd_scope" = --system ]; then enable_unit="$service_file"; fi
   if ! systemctl_error=$(systemctl "$systemd_scope" enable "$enable_unit" 2>&1); then
-    fail_step "The bb host-daemon systemd service could not be enabled."
+    fail_step "The Multiplex host-daemon systemd service could not be enabled."
     [ -z "$systemctl_error" ] || detail "systemctl: $systemctl_error" >&2
     detail "Inspect it with: journalctl $systemd_scope -u $service_name.service" >&2
     exit 1
   fi
   if ! systemctl_error=$(systemctl "$systemd_scope" restart "$service_name.service" 2>&1); then
-    fail_step "The bb host-daemon systemd service was enabled, but it could not be restarted."
+    fail_step "The Multiplex host-daemon systemd service was enabled, but it could not be restarted."
     [ -z "$systemctl_error" ] || detail "systemctl: $systemctl_error" >&2
     detail "Inspect it with: journalctl $systemd_scope -u $service_name.service" >&2
     exit 1
   fi
   if ! wait_for_daemon_connection "the systemd service"; then
-    fail_step "The bb host-daemon systemd service started but did not connect to $server_url."
+    fail_step "The Multiplex host-daemon systemd service started but did not connect to $server_url."
     detail "Inspect it with: journalctl $systemd_scope -u $service_name.service" >&2
     exit 1
   fi
   complete_step "Installed and started the systemd service ($systemd_scope)"
   printf '\n'
-  log "$(green "●")" "$(bold "bb machine is ready")"
+  log "$(green "●")" "$(bold "Multiplex machine is ready")"
   printf '\n'
   ready_row "server" "$(cyan "$server_url")"
   ready_row "daemon" "http://127.0.0.1:$host_daemon_port"

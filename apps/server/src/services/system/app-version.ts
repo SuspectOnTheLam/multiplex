@@ -4,8 +4,9 @@ import { z } from "zod";
 import { isNightlyAppVersion } from "@bb/config/app-update";
 import type { SystemVersionResponse } from "@bb/server-contract";
 import type { ServerLogger, ServerRuntimeConfig } from "../../types.js";
+import { BRAND } from "@bb/config/brand";
 
-const NPM_REGISTRY_PACKAGE_URL = "https://registry.npmjs.org/bb-app";
+const NPM_REGISTRY_PACKAGE_URL = `https://registry.npmjs.org/${BRAND.npmPackageName}`;
 const NPM_LATEST_TIMEOUT_MS = 5_000;
 const NPM_LATEST_CACHE_TTL_MS = 60 * 60 * 1000;
 
@@ -170,7 +171,7 @@ export function createAppVersionService(
         source: "npm",
         updateAvailable: false,
         isDevelopment: config.isDevelopment,
-        upgradeCommand: `npx bb-app@${distTag}`,
+        upgradeCommand: `npx ${BRAND.npmPackageName}@${distTag}`,
       };
 
       if (config.isDevelopment || installKind === "source") {
@@ -187,7 +188,7 @@ export function createAppVersionService(
       const releaseResponse: SystemVersionResponse = {
         ...baseResponse,
         latestVersion,
-        upgradeCommand: `npx bb-app@${release.distTag}`,
+        upgradeCommand: `npx ${BRAND.npmPackageName}@${release.distTag}`,
       };
 
       const parsedCurrent = semver.parse(config.appVersion);

@@ -41,6 +41,7 @@ import {
 } from "../plugins/plugin-server-access-registry.js";
 import { getMachineProvider } from "../plugins/plugin-machine-provider-registry.js";
 import { localNetworkState } from "../server-routes/local-network.js";
+import { BRAND } from "@bb/config/brand";
 
 type Dependencies = Pick<WorkSessionDeps, "db" | "hub" | "logger">;
 
@@ -118,8 +119,7 @@ export function machineServerUrl(deps: Pick<Dependencies, "db">) {
 const LOCAL_NETWORK_PROVIDER = {
   id: LOCAL_NETWORK_SERVER_ACCESS_PROVIDER_ID,
   displayName: "Local network",
-  description:
-    "Devices on this network reach bb directly. Anyone on the network can use bb, so only turn this on for a network you trust.",
+  description: `Devices on this network reach ${BRAND.productName} directly. Anyone on the network can use ${BRAND.productName}, so only turn this on for a network you trust.`,
   pluginId: null,
   routeKind: "local-network",
   record: null,
@@ -191,8 +191,8 @@ async function providerAvailability(
         availability: {
           status: "setup-required",
           message: getAppSettings(deps.db).localNetworkEnabled
-            ? "Turn on Require sign-in in Settings → Devices (or run `bb access require-sign-in on`) so bb opens to this network only for signed-in devices"
-            : "Add it to let devices on this network reach bb",
+            ? `Turn on Require sign-in in Settings → Devices (or run \`${BRAND.cliName} access require-sign-in on\`) so ${BRAND.productName} opens to this network only for signed-in devices`
+            : `Add it to let devices on this network reach ${BRAND.productName}`,
         },
         urls: [],
         answered: true,

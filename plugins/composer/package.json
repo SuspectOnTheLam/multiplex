@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "bb's composer: the prompt box with rich text, @-mentions, slash commands, voice and attachments.",
+  "description": "Multiplex's composer: the prompt box with rich text, @-mentions, slash commands, voice and attachments.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.160"
   },
   "bb": {
     "name": "Composer",
-    "description": "bb's composer: the prompt box with rich text, @-mentions, slash commands, voice and attachments.",
+    "description": "Multiplex's composer: the prompt box with rich text, @-mentions, slash commands, voice and attachments.",
     "branding": {
       "icon": "MessageSquare"
     },

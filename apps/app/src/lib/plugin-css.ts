@@ -1,6 +1,7 @@
 import { HOST_TAILWIND_VERSION } from "@bb/plugin-build/host-tailwind-version";
 import { useInsertionEffect } from "react";
 import { keepPluginScopeAttributes } from "./plugin-scope-attributes";
+import { BRAND } from "@bb/config/brand";
 
 const CSS_MARKER = "data-bb-plugin-css";
 const CSS_PRELOAD_MARKER = "data-bb-plugin-css-preload";
@@ -48,7 +49,9 @@ function removeLink(link: HTMLLinkElement | null): void {
 }
 
 function warnLoadFailure(pluginId: string, url: string): void {
-  console.warn(`bb plugin "${pluginId}": failed to load stylesheet ${url}`);
+  console.warn(
+    `${BRAND.productName} plugin "${pluginId}": failed to load stylesheet ${url}`,
+  );
 }
 
 function settle(

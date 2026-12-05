@@ -23,17 +23,17 @@ import type { ConnectTunnel } from "./tunnel.js";
 import type { ConnectStatus, ShareListing } from "./types.js";
 
 const DESCRIPTION = [
-  "Remote access via getbb.app — this bb becomes reachable at https://<handle>.getbb.app.",
+  "Remote access via multiplex.build — this Multiplex becomes reachable at https://<handle>.api.multiplex.build.",
   "Share HTTP ports from any enrolled host (owner session only).",
   "",
-  "  1. Sign this bb in to your bb account:",
-  "       bb account login",
-  "     (or paste a dashboard code: bb connect --code <code>, which also turns",
+  "  1. Sign this Multiplex in to your Multiplex account:",
+  "       multiplex account login",
+  "     (or paste a dashboard code: multiplex connect --code <code>, which also turns",
   "     remote access back on)",
-  "  2. Remote access starts on its own and stays up while bb is running.",
+  "  2. Remote access starts on its own and stays up while Multiplex is running.",
   "",
-  "`bb connect off` turns remote access off and keeps the account signed in;",
-  "`bb connect on` turns it back on; `bb account logout` forgets the pairing.",
+  "`multiplex connect off` turns remote access off and keeps the account signed in;",
+  "`multiplex connect on` turns it back on; `multiplex account logout` forgets the pairing.",
 ].join("\n");
 
 const HOST_OPTION = {
@@ -49,18 +49,21 @@ const JSON_OPTION = {
 
 const PAIR_ERROR_TEXT: Record<string, string> = {
   invalid_code:
-    "that code is invalid or has expired — get a new one from the getbb.app dashboard",
+    "that code is invalid or has expired — get a new one from the multiplex.build dashboard",
   expired_code:
-    "that code has expired — get a new one from the getbb.app dashboard",
+    "that code has expired — get a new one from the multiplex.build dashboard",
   already_used:
-    "that code was already used — get a new one from the getbb.app dashboard",
-  network: "couldn't reach getbb.app — check the connection and try again",
+    "that code was already used — get a new one from the multiplex.build dashboard",
+  network:
+    "couldn't reach multiplex.build — check the connection and try again",
+  not_available:
+    "remote access isn't available on multiplex.build yet — everything else works without it",
   unauthorized:
-    "getbb.app rejected the new pairing — get a new code from the getbb.app dashboard and try again",
+    "multiplex.build rejected the new pairing — get a new code from the multiplex.build dashboard and try again",
   profile_unavailable:
-    "this bb saved the pairing, but getbb.app didn't return your account yet — bb keeps retrying, and remote access starts once it does (see `bb account status`)",
+    "this Multiplex saved the pairing, but multiplex.build didn't return your account yet — Multiplex keeps retrying, and remote access starts once it does (see `multiplex account status`)",
   superseded:
-    "another sign-in or a sign-out replaced this one — run `bb account status` to see which account this bb uses",
+    "another sign-in or a sign-out replaced this one — run `multiplex account status` to see which account this Multiplex uses",
 };
 
 function shareLine(share: ShareListing): string {
@@ -73,10 +76,10 @@ function shareLine(share: ShareListing): string {
 
 function formatStatus(status: ConnectStatus): string {
   if (!status.paired) {
-    return "Not signed in to a bb account\nRun `bb account status` to see why, or `bb account login` to sign in; remote access starts once the account is ready.";
+    return "Not signed in to a Multiplex account\nRun `multiplex account status` to see why, or `multiplex account login` to sign in; remote access starts once the account is ready.";
   }
   if (!status.enabled) {
-    return `${status.handle}  ${status.url}  off\nRemote access is off. Run \`bb connect on\` to turn it back on.`;
+    return `${status.handle}  ${status.url}  off\nRemote access is off. Run \`multiplex connect on\` to turn it back on.`;
   }
   const lines = [`${status.handle}  ${status.url}  ${status.state}`];
   if (status.lastError !== null && status.state !== "connected") {
@@ -97,7 +100,7 @@ function asJson(value: unknown): string {
 
 function notPairedError(): PluginCliError {
   return new PluginCliError(
-    "this bb isn't signed in to a bb account — run `bb account login`",
+    "this Multiplex isn't signed in to a Multiplex account — run `multiplex account login`",
     { code: "not_paired" },
   );
 }
@@ -105,7 +108,7 @@ function notPairedError(): PluginCliError {
 function pairError(error: unknown): PluginCliError {
   if (error instanceof AccountUnavailableError) {
     return new PluginCliError(
-      "the bb account plugin isn't running — enable it in Settings → Plugins, then try again",
+      "the Multiplex account plugin isn't running — enable it in Settings → Plugins, then try again",
       { code: "account_unavailable" },
     );
   }
@@ -144,9 +147,9 @@ function formatMachineCode(payload: MobilePairingPayload): string {
     `Apex:       ${payload.apex}`,
     `Expires:    ${new Date(payload.expiresAt).toISOString()} (in about ${minutes} min)`,
     "",
-    "Enter the code in the bb mobile app when it asks to pair over bb connect (or",
+    "Enter the code in the mobile app when it asks to pair over Multiplex connect (or",
     "scan the QR code from Settings → Mobile → Add mobile device). The phone",
-    "enrolls as a connect machine on this account — it appears in the getbb.app",
+    "enrolls as a connect machine on this account — it appears in the multiplex.build",
     "dashboard's machine list, where you can revoke it. The code works once.",
   ].join("\n");
 }
@@ -164,29 +167,29 @@ export function registerConnectCli(args: {
     defineCli({
       name: "connect",
       summary:
-        "Expose this bb at https://<handle>.getbb.app once it is signed in to your bb account",
+        "Expose this Multiplex at https://<handle>.api.multiplex.build once it is signed in to your Multiplex account",
       description: DESCRIPTION,
       root: cliCommand({
         summary:
-          "Sign in with a dashboard code (bb account login --code) and turn remote access on",
+          "Sign in with a dashboard code (multiplex account login --code) and turn remote access on",
         options: {
           code: {
             type: "string",
             placeholder: "code",
             description:
-              "One-time pairing code from the getbb.app dashboard; signs this bb in to your bb account",
+              "One-time pairing code from the multiplex.build dashboard; signs this Multiplex in to your Multiplex account",
           },
           server: {
             type: "string",
             placeholder: "url",
             description:
-              "Server URL the dashboard printed, https://<handle>.getbb.app or https://<handle>.vibecodethis.site; only its apex origin is used",
+              "Server URL the dashboard printed, https://<handle>.api.multiplex.build or https://<handle>.vibecodethis.site; only its apex origin is used",
           },
           "base-url": {
             type: "string",
             placeholder: "url",
             description:
-              "getbb.app origin: https://getbb.app or https://vibecodethis.site (development builds also accept http://bb.localhost:<port>)",
+              "multiplex.build origin: https://api.multiplex.build or https://vibecodethis.site (development builds also accept http://bb.localhost:<port>)",
           },
           json: JSON_OPTION,
         },
@@ -225,7 +228,7 @@ export function registerConnectCli(args: {
             exitCode: 0,
             stdout:
               `Paired as ${status.handle} — reachable at ${status.url}\n` +
-              "This bb is signed in to your bb account (see `bb account status`); the server holds the tunnel while bb is running.\n",
+              "This Multiplex is signed in to your Multiplex account (see `multiplex account status`); the server holds the tunnel while Multiplex is running.\n",
           };
         },
       }),
@@ -246,7 +249,7 @@ export function registerConnectCli(args: {
         off: cliCommand({
           summary: "Turn remote access off and stay signed in",
           description:
-            "Closes the tunnel until `bb connect on`. This bb stays signed in to your bb account; `bb account logout` forgets the pairing.",
+            "Closes the tunnel until `multiplex connect on`. This Multiplex stays signed in to your Multiplex account; `multiplex account logout` forgets the pairing.",
           options: { json: JSON_OPTION },
           run: async (input) => {
             const status = await remoteAccess.set(false);
@@ -254,7 +257,7 @@ export function registerConnectCli(args: {
               exitCode: 0,
               stdout: input.options.json
                 ? asJson(status)
-                : "Remote access is off. This bb stays signed in to your bb account; run `bb connect on` to turn it back on, or `bb account logout` to forget the pairing.\n",
+                : "Remote access is off. This Multiplex stays signed in to your Multiplex account; run `multiplex connect on` to turn it back on, or `multiplex account logout` to forget the pairing.\n",
             };
           },
         }),
@@ -270,7 +273,7 @@ export function registerConnectCli(args: {
               exitCode: 0,
               stdout: status.paired
                 ? `Remote access is on — reachable at ${status.url}\n`
-                : "Remote access is on. Run `bb account login` to sign in; the tunnel starts once you do.\n",
+                : "Remote access is on. Run `multiplex account login` to sign in; the tunnel starts once you do.\n",
             };
           },
         }),
@@ -381,7 +384,7 @@ export function registerConnectCli(args: {
           },
         }),
         servers: cliCommand({
-          summary: "List every bb server on this account",
+          summary: "List every Multiplex server on this account",
           options: { json: JSON_OPTION },
           run: async (input) => {
             const identity = tunnel.getIdentity();
@@ -418,7 +421,7 @@ export function registerConnectCli(args: {
         }),
         "machine-code": cliCommand({
           summary:
-            "Mint a one-time code that enrolls the bb mobile app as a connect machine",
+            "Mint a one-time code that enrolls the mobile app as a connect machine",
           options: { json: JSON_OPTION },
           run: async (input) => {
             if (tunnel.getIdentity() === null) throw notPairedError();

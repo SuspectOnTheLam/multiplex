@@ -85,7 +85,8 @@ type ConnectPairErrorCode =
   | "unauthorized"
   | "profile_unavailable"
   | "superseded"
-  | "account_unavailable";
+  | "account_unavailable"
+  | "not_available";
 
 interface PairErrorCopy {
   lead: string;
@@ -119,29 +120,34 @@ const PAIR_ERROR_COPY: Record<ConnectPairErrorCode, PairErrorCopy> = {
     tail: " — each code works once.",
   },
   network: {
-    lead: "Couldn't reach getbb.app.",
+    lead: "Couldn't reach multiplex.build.",
     linkLabel: "Open the dashboard",
     tail: " — check your connection, then try again.",
   },
   unauthorized: {
-    lead: "getbb.app rejected the new pairing.",
+    lead: "multiplex.build rejected the new pairing.",
     linkLabel: "Get a new code",
     tail: " and try again.",
   },
   profile_unavailable: {
-    lead: "This bb saved the pairing, but getbb.app hasn't returned your account yet.",
+    lead: "This Multiplex saved the pairing, but multiplex.build hasn't returned your account yet.",
     linkLabel: "Open the dashboard",
-    tail: " — bb keeps retrying, and remote access starts once it does.",
+    tail: " — Multiplex keeps retrying, and remote access starts once it does.",
   },
   superseded: {
     lead: "Another sign-in or a sign-out replaced this one.",
     linkLabel: "Open the dashboard",
-    tail: " — check which account this bb uses under bb account.",
+    tail: " — check which account this Multiplex uses under Multiplex account.",
   },
   account_unavailable: {
-    lead: "The bb account plugin is off.",
+    lead: "The Multiplex account plugin is off.",
     linkLabel: "Open the dashboard",
-    tail: " — turn bb account on under Plugins, then try again.",
+    tail: " — turn Multiplex account on under Plugins, then try again.",
+  },
+  not_available: {
+    lead: "Remote access isn't available on multiplex.build yet.",
+    linkLabel: "Learn more",
+    tail: " — everything else works without it.",
   },
 };
 
@@ -162,7 +168,8 @@ function pairFailureDetail(error: unknown): ConnectPairErrorCode | "other" {
     code === "network" ||
     code === "unauthorized" ||
     code === "profile_unavailable" ||
-    code === "superseded"
+    code === "superseded" ||
+    code === "not_available"
   ) {
     return code;
   }
@@ -239,7 +246,7 @@ function asStatus(payload: unknown): ConnectStatus | null {
     dashboardUrl:
       typeof record.dashboardUrl === "string"
         ? record.dashboardUrl
-        : "https://getbb.app/dashboard",
+        : "https://api.multiplex.build/dashboard",
     lastError: typeof record.lastError === "string" ? record.lastError : null,
     nextRetryAt:
       typeof record.nextRetryAt === "number" ? record.nextRetryAt : null,
@@ -499,7 +506,9 @@ function PairForm({
             const detail = pairFailureDetail(rpcError);
             setPending(false);
             setErrorCode(toPairErrorCode(detail));
-            onFailed?.(detail);
+            onFailed?.(
+              detail === "not_available" ? "service_unavailable" : detail,
+            );
           },
         );
     },
@@ -596,6 +605,7 @@ function signInStartFailureDetail(
     case "rate_limited":
       return "rate_limited";
     case "unavailable":
+    case "not_available":
       return "service_unavailable";
     case "network":
       return "network";
@@ -612,15 +622,17 @@ function loginFailureDetail(
 
 function signInStartErrorText(error: unknown): string {
   if (isUnavailableError(error)) {
-    return "The bb account plugin is off. Turn it on under Plugins, then try again.";
+    return "The Multiplex account plugin is off. Turn it on under Plugins, then try again.";
   }
   switch (accountErrorCode(error)) {
     case "rate_limited":
       return "Too many sign-in attempts from this network. Wait a minute, then try again.";
     case "unavailable":
-      return "getbb.app couldn't start sign-in right now. Try again in a minute.";
+      return "multiplex.build couldn't start sign-in right now. Try again in a minute.";
+    case "not_available":
+      return "Accounts and remote access aren't available on multiplex.build yet. Everything else works without an account.";
     default:
-      return "Couldn't reach getbb.app to start sign-in. Check your connection, then try again.";
+      return "Couldn't reach multiplex.build to start sign-in. Check your connection, then try again.";
   }
 }
 
@@ -655,15 +667,15 @@ function MobilePairingCard({
         >
           <QrCodeImage
             value={qrText}
-            alt="QR code to pair the bb mobile app"
+            alt="QR code to pair the mobile app"
             className="size-40"
           />
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-sm">
             {expired
-              ? "Generate a new code, then scan it or enter it in the bb mobile app."
-              : "Scan this with the bb mobile app, or enter the code by hand."}
+              ? "Generate a new code, then scan it or enter it in the mobile app."
+              : "Scan this with the mobile app, or enter the code by hand."}
           </p>
           <div className="flex max-w-xs items-center gap-1 rounded-lg border border-border bg-surface-recessed py-1 pl-3.5 pr-1">
             <span
@@ -811,7 +823,7 @@ function AddMobileDeviceSection({ dashboardUrl }: { dashboardUrl: string }) {
               in the dashboard, then try again.
             </>
           ) : errorCode === "not_paired" ? (
-            "This bb is signed out. Open Manage to sign in, then try again."
+            "This Multiplex is signed out. Open Manage to sign in, then try again."
           ) : (
             "Couldn't reach the Connect service to create a code — check your connection, then try again."
           )}
@@ -1135,7 +1147,7 @@ function TurnOffDialog({
             <p className="text-sm text-muted-foreground">
               <span className="font-medium text-foreground">{host}</span> will
               stop working on all devices until you turn remote access back on.
-              This bb stays signed in to your bb account.
+              This Multiplex stays signed in to your Multiplex account.
             </p>
             <DialogFooter>
               <Button
@@ -1312,7 +1324,7 @@ function AccountSignInCard({ onSignedIn }: { onSignedIn: () => void }) {
           {starting ? (
             <Icon name="Spinner" className="size-4 animate-spin" />
           ) : null}
-          Sign in to your bb account
+          Sign in to your Multiplex account
         </Button>
         {error !== null ? (
           <p className="text-xs text-destructive-text">{error}</p>
@@ -1360,7 +1372,7 @@ function AccountSignInCard({ onSignedIn }: { onSignedIn: () => void }) {
             target="_blank"
             rel="noreferrer"
           >
-            Open getbb.app
+            Open multiplex.build
             <Icon name="ExternalLink" className="size-3.5" />
           </UrlLink>
         </Button>
@@ -1394,8 +1406,8 @@ function NotPairedContent({
   return (
     <div className="@container/connect-controls space-y-4">
       <p className="text-sm text-muted-foreground">
-        Remote access uses your bb account. Once you sign in, this bb gets a
-        private URL like{" "}
+        Remote access uses your Multiplex account. Once you sign in, this
+        Multiplex gets a private URL like{" "}
         <span className="rounded bg-surface-recessed px-1.5 py-0.5 font-mono text-xs text-foreground">
           you.{dashboardHost}
         </span>
@@ -1423,8 +1435,8 @@ function NotPairedContent({
       ) : null}
 
       <p className="text-xs text-subtle-foreground">
-        Only your {dashboardHost} account can open this bb. Manage the account
-        under Plugins → bb account.
+        Only your {dashboardHost} account can open this Multiplex. Manage the
+        account under Plugins → Multiplex account.
       </p>
     </div>
   );
@@ -1463,7 +1475,7 @@ function TurnOffControls({
     );
   }, [rpc, onChanged, onTurnedOff]);
 
-  const host = status.url !== null ? hostOf(status.url) : "this bb";
+  const host = status.url !== null ? hostOf(status.url) : "this Multiplex";
 
   return (
     <>
@@ -1523,7 +1535,7 @@ function ConnectedContent({
 
       <TurnOffControls
         status={status}
-        note="Turning off keeps this bb signed in to your bb account."
+        note="Turning off keeps this Multiplex signed in to your Multiplex account."
         onChanged={onChanged}
         onTurnedOff={onTurnedOff}
       />
@@ -1561,7 +1573,7 @@ function ReconnectingContent({
 
       <div className="space-y-2 pointer-events-none opacity-60 saturate-[0.85]">
         <p className="text-sm text-muted-foreground">
-          Your bb will be reachable again at:
+          Your Multiplex will be reachable again at:
         </p>
         {status.url !== null ? (
           <UrlHero url={status.url} showOpen={false} />
@@ -1572,7 +1584,7 @@ function ReconnectingContent({
 
       <TurnOffControls
         status={status}
-        note="Remote devices can't reach this bb right now. Local access is unaffected."
+        note="Remote devices can't reach this Multiplex right now. Local access is unaffected."
         onChanged={onChanged}
         onTurnedOff={onTurnedOff}
       />
@@ -1620,8 +1632,8 @@ function OffContent({
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
-        This bb stays signed in to your bb account. Turn remote access on to
-        reach it again
+        This Multiplex stays signed in to your Multiplex account. Turn remote
+        access on to reach it again
         {status.url !== null ? ` at ${hostOf(status.url)}` : ""}.
       </p>
       <SharedPortsSection shares={status.shares} dimmed />
@@ -1787,7 +1799,7 @@ const MOBILE_APP_INSTALL_OPTIONS: readonly {
 ];
 
 const SETUP_GUIDE_DESCRIPTION =
-  "A private web address for your bb server, like me.getbb.app, to use bb from any browser or your phone. Your projects and files stay on your machines.";
+  "A private web address for your Multiplex server, like me.api.multiplex.build, to use Multiplex from any browser or your phone. Your projects and files stay on your machines.";
 
 const PAIRING_CODE_RENEW_BEFORE_MS = 15_000;
 const PAIRING_CODE_RETRY_MS = 15_000;
@@ -1822,7 +1834,7 @@ function AppInstallQr({ platform }: { platform: MobilePlatform }) {
     <div className="flex items-center gap-3">
       <QrCodeImage
         value={install.url}
-        alt={`QR code to install bb on ${install.label}`}
+        alt={`QR code to install the mobile app on ${install.label}`}
         className="size-16 shrink-0 p-1"
       />
       <div className="flex flex-col items-start gap-2">
@@ -1850,9 +1862,9 @@ function machineCodeErrorText(
     case "machine_limit":
       return `Your ${dashboardHost} account has reached its device limit. Revoke a device you no longer use in the dashboard to pair this phone.`;
     case "not_paired":
-      return "This bb is signed out of your bb account, so it can't pair a phone.";
+      return "This Multiplex is signed out of your Multiplex account, so it can't pair a phone.";
     case "network":
-      return "Couldn't reach getbb.app for a pairing code. bb keeps trying.";
+      return "Couldn't reach multiplex.build for a pairing code. Multiplex keeps trying.";
   }
 }
 
@@ -1959,7 +1971,7 @@ function PairingCode({
     <div className="flex items-stretch gap-3">
       <QrCodeImage
         value={encodeMobilePairingPayload(pairing.payload)}
-        alt="QR code to pair the bb mobile app"
+        alt="QR code to pair the mobile app"
         className="size-16 shrink-0 p-1"
       />
       <CodeDisplay
@@ -1993,7 +2005,7 @@ function PhonePairingSteps({
         <>
           <div className="flex flex-col items-start gap-1">
             <span className="text-foreground">
-              Install the bb app on your phone:
+              Install the mobile app on your phone:
             </span>
             <p className="-ml-1 flex flex-wrap items-center gap-x-1 gap-y-1">
               {MOBILE_APP_INSTALL_OPTIONS.map((option, index) => {
@@ -2026,7 +2038,9 @@ function PhonePairingSteps({
         </>
       ) : (
         <>
-          <p className="text-foreground">Open the bb app and scan this code:</p>
+          <p className="text-foreground">
+            Open the mobile app and scan this code:
+          </p>
           <div className="w-full">
             <PairingCode pairing={pairing} dashboardHost={dashboardHost} />
           </div>
@@ -2053,7 +2067,7 @@ function ConnectOnSetupRow({
   return (
     <SetupOptionRow
       icon="ComputerCloud"
-      title="bb connect"
+      title="Multiplex connect"
       footer={
         showsSteps ? (
           <PhonePairingSteps
@@ -2079,7 +2093,7 @@ function ConnectOnSetupRow({
             />
           </span>
           <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-foreground @max-xl/onboarding:flex-col @max-xl/onboarding:items-start">
-            <span>bb connect is on</span>
+            <span>Multiplex connect is on</span>
             {url === null ? null : (
               <>
                 <span
@@ -2156,7 +2170,9 @@ function setupGuideLoginContent(login: AccountLogin["login"]): ReactNode {
   if (login === null) return null;
   if (login.state === "pending") return null;
   if (login.state === "signed-in") {
-    return <PendingStatus>Signed in. Turning on bb connect…</PendingStatus>;
+    return (
+      <PendingStatus>Signed in. Turning on Multiplex connect…</PendingStatus>
+    );
   }
   return (
     <SetupGuideError>
@@ -2299,7 +2315,7 @@ export function ConnectSetupGuideSection({
   return (
     <SetupOptionRow
       icon="ComputerCloud"
-      title="bb connect"
+      title="Multiplex connect"
       description={SETUP_GUIDE_DESCRIPTION}
       footer={
         pendingSignIn === null ? null : (
@@ -2327,7 +2343,7 @@ export function ConnectSetupGuideSection({
                   <div className="border-t border-border-hairline p-3">
                     <CodeDisplay
                       code={pendingSignIn.login.userCode}
-                      label="bb connect sign-in code"
+                      label="Multiplex connect sign-in code"
                       copyLabel="Copy code"
                       onCopy={(code) => void copyTextWithSdkToast(code)}
                     />
@@ -2375,11 +2391,13 @@ export function ConnectSetupGuideSection({
           {connecting ? (
             <PendingStatus>
               {connectingState === "reconnecting"
-                ? "bb connect is reconnecting…"
-                : "bb connect is starting…"}
+                ? "Multiplex connect is reconnecting…"
+                : "Multiplex connect is starting…"}
             </PendingStatus>
           ) : turnOnError !== null ? null : turningOnAfterPairing ? (
-            <PendingStatus>Signed in. Turning on bb connect…</PendingStatus>
+            <PendingStatus>
+              Signed in. Turning on Multiplex connect…
+            </PendingStatus>
           ) : (
             setupGuideLoginContent(login)
           )}
@@ -2389,7 +2407,7 @@ export function ConnectSetupGuideSection({
           ) : null}
           {loadError !== null ? (
             <SetupGuideError>
-              Couldn't load bb connect: {loadError}
+              Couldn't load Multiplex connect: {loadError}
             </SetupGuideError>
           ) : null}
         </>
@@ -2397,4 +2415,3 @@ export function ConnectSetupGuideSection({
     </SetupOptionRow>
   );
 }
-

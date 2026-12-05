@@ -1,0 +1,12 @@
+[package]
+name = "mx-proto"
+description = "Multiplex wire types: local API (mx-local-v1), sidecar protocol (mx-sidecar-v1), JSON-RPC framing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1.0.200", features = ["derive"] }
+serde_json = "1.0.120"
+thiserror = "2"

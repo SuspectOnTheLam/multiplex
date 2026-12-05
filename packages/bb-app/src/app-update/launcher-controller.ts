@@ -26,6 +26,7 @@ import {
   installedNpmRevision,
   isSameRevision,
 } from "./shim-support.js";
+import { BRAND } from "@bb/config/brand";
 
 const ACTIVITY_OUTPUT_LINES = 12;
 const STATUS_PUSH_INTERVAL_MS = 250;
@@ -192,7 +193,9 @@ export function createLauncherAppUpdateController(
       });
     }
     if (args.repoRoot === null || args.current.kind !== "source") {
-      throw new Error("This bb is not running from a source checkout.");
+      throw new Error(
+        `This ${BRAND.productName} is not running from a source checkout.`,
+      );
     }
     setStep("Checking origin/main");
     const check = await inspectSourceCheckout({
@@ -294,7 +297,9 @@ export function createLauncherAppUpdateController(
     await delay(restartNoticeMs);
     if (abortController.signal.aborted) return;
     restartPending = pending;
-    args.requestShutdown(`Stopping bb to update to ${formatRevision(to)}`);
+    args.requestShutdown(
+      `Stopping ${BRAND.productName} to update to ${formatRevision(to)}`,
+    );
   };
 
   const handleRequest = async (
@@ -303,7 +308,9 @@ export function createLauncherAppUpdateController(
     switch (request.type) {
       case "check-source": {
         if (args.repoRoot === null || args.current.kind !== "source") {
-          throw new Error("This bb is not running from a source checkout.");
+          throw new Error(
+            `This ${BRAND.productName} is not running from a source checkout.`,
+          );
         }
         return inspectSourceCheckout({
           fetch: true,
@@ -316,14 +323,14 @@ export function createLauncherAppUpdateController(
       case "apply": {
         if (request.target.kind !== args.mode) {
           throw new Error(
-            `This bb updates through ${args.mode}, not ${request.target.kind}.`,
+            `This ${BRAND.productName} updates through ${args.mode}, not ${request.target.kind}.`,
           );
         }
         if (activity.phase !== "idle" || restartPending !== null) {
           throw new Error("An update is already in progress.");
         }
         if (abortController.signal.aborted) {
-          throw new Error("bb is shutting down.");
+          throw new Error(`${BRAND.productName} is shutting down.`);
         }
         applyTask = runApply(request.target, request.targetVersion).catch(
           (error: unknown) => {
@@ -467,7 +474,7 @@ export function createLauncherAppUpdateController(
                   logTail: [],
                   message: updated
                     ? null
-                    : `bb started ${formatRevision(args.current)} instead of ${formatRevision(pending.to)}.`,
+                    : `${BRAND.productName} started ${formatRevision(args.current)} instead of ${formatRevision(pending.to)}.`,
                   outcome: updated ? "updated" : "failed",
                   phase: updated ? null : "startup",
                   to: pending.to,

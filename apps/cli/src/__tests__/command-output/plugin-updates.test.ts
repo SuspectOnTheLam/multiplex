@@ -46,7 +46,7 @@ const pluginList = (id: string, source: string) => ({
   ],
 });
 
-describe("bb plugin update commands", () => {
+describe("multiplex plugin update commands", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -77,7 +77,7 @@ describe("bb plugin update commands", () => {
             blocked: {
               version: "2.0.0",
               label: "2.0.0",
-              reasons: ["requires bb >= 9"],
+              reasons: ["requires Multiplex >= 9"],
             },
           },
           {
@@ -95,7 +95,7 @@ describe("bb plugin update commands", () => {
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("update available");
     expect(output).toContain("pinned");
-    expect(output).toContain("2.0.0: requires bb >= 9");
+    expect(output).toContain("2.0.0: requires Multiplex >= 9");
     expect(output).toContain(
       "incompatible [dev build: engines.bb not enforced]",
     );
@@ -129,7 +129,9 @@ describe("bb plugin update commands", () => {
               basis: "release",
               candidate: version("0.3.1"),
               breaking: true,
-              reasons: ["requires bb >=9.0.0, running bb is 1.0.0"],
+              reasons: [
+                "requires Multiplex >=9.0.0, running Multiplex is 1.0.0",
+              ],
             },
           },
         ],
@@ -141,10 +143,10 @@ describe("bb plugin update commands", () => {
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("current · 0.3.0 outside range");
     expect(output).toContain(
-      "theme-toggle: 0.3.0 is outside your saved range ^0.2.0; its marketplace now lists >=0.2.0 <0.4.0. It may include breaking changes. Review it with `bb plugin update theme-toggle --range '>=0.2.0 <0.4.0'`.",
+      "theme-toggle: 0.3.0 is outside your saved range ^0.2.0; its marketplace now lists >=0.2.0 <0.4.0. It may include breaking changes. Review it with `multiplex plugin update theme-toggle --range '>=0.2.0 <0.4.0'`.",
     );
     expect(output).toContain(
-      "genui: 0.3.1 is outside your saved range ^0.1.0, but it does not run on this bb: requires bb >=9.0.0, running bb is 1.0.0.",
+      "genui: 0.3.1 is outside your saved range ^0.1.0, but it does not run on this Multiplex: requires Multiplex >=9.0.0, running Multiplex is 1.0.0.",
     );
   });
 
@@ -262,10 +264,10 @@ describe("bb plugin update commands", () => {
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain(
-      'command: bb plugin run shadower — Shadow threads (core command "bb thread" takes precedence)',
+      'command: multiplex plugin run shadower — Shadow threads (core command "multiplex thread" takes precedence)',
     );
-    expect(output).toContain("command: bb notes — Take notes");
-    expect(output).not.toContain('core command "bb notes"');
+    expect(output).toContain("command: multiplex notes — Take notes");
+    expect(output).not.toContain('core command "multiplex notes"');
   });
 
   it("skips pinned plugins with manual reinstall guidance", async () => {
@@ -319,7 +321,7 @@ describe("bb plugin update commands", () => {
     );
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
-      "bb plugin update-jobs update-1",
+      "multiplex plugin update-jobs update-1",
     );
     vi.mocked(console.log).mockClear();
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({ job }));
@@ -343,7 +345,7 @@ describe("bb plugin update commands", () => {
               blocked: {
                 version: "2",
                 label: "2",
-                reasons: ["requires newer bb"],
+                reasons: ["requires newer Multiplex"],
               },
             },
             {
@@ -369,7 +371,9 @@ describe("bb plugin update commands", () => {
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("pin: skipped — pinned");
-    expect(output).toContain("bad: skipped — incompatible: requires newer bb");
+    expect(output).toContain(
+      "bad: skipped — incompatible: requires newer Multiplex",
+    );
     expect(output).toContain("good: updated and activated 1 → 2");
     expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).toEqual({});
   });
@@ -397,7 +401,7 @@ describe("bb plugin update commands", () => {
     await runCommand(["plugin", "update", "--all", "--yes"], register);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(collectLogPayloads(vi.mocked(console.log)).join("\n")).toContain(
-      "Review it with `bb plugin update notes --range '^2.0.0'`",
+      "Review it with `multiplex plugin update notes --range '^2.0.0'`",
     );
 
     vi.clearAllMocks();

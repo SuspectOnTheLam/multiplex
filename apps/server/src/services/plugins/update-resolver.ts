@@ -12,6 +12,7 @@ import {
   isPluginSdkRangeSatisfied,
   pluginSdkRangeProblem,
 } from "./sdk-compat.js";
+import { BRAND } from "@bb/config/brand";
 
 export type NpmSpecKind = "default" | "exact" | "tag" | "range";
 export type GitRefKind = "branch" | "tag" | "commit";
@@ -30,7 +31,9 @@ export interface PluginResolvedUpdateVersion {
 }
 
 export type RangeUpgradeBasis =
-  { kind: "catalog"; range: string } | { kind: "release" } | { kind: "none" };
+  | { kind: "catalog"; range: string }
+  | { kind: "release" }
+  | { kind: "none" };
 
 export interface PluginRangeUpgrade {
   range: string;
@@ -228,7 +231,9 @@ export function evaluateCompatibility(args: {
 } {
   const appVersion = semver.coerce(args.appVersion);
   if (!appVersion) {
-    throw new Error(`cannot parse running bb version "${args.appVersion}"`);
+    throw new Error(
+      `cannot parse running ${BRAND.productName} version "${args.appVersion}"`,
+    );
   }
   const devMode = appVersion.version === "0.0.0";
   const bbProblems: CompatibilityProblem[] = [];
@@ -245,7 +250,7 @@ export function evaluateCompatibility(args: {
         engine: "bb",
         required: args.bbRange,
         actual: appVersion.version,
-        message: `requires bb ${args.bbRange}, running bb is ${appVersion.version}`,
+        message: `requires ${BRAND.productName} ${args.bbRange}, running ${BRAND.productName} is ${appVersion.version}`,
       });
     }
   }
@@ -685,7 +690,7 @@ function movedGitTagDetail(args: {
   if (args.currentCommit === args.recordedCommit) return null;
   return (
     `security check failed: git tag "${args.tag}" in ${args.url} moved from ` +
-    `${args.recordedCommit} to ${args.currentCommit}; bb will not re-resolve a ` +
+    `${args.recordedCommit} to ${args.currentCommit}; ${BRAND.productName} will not re-resolve a ` +
     `tag that changed. Remove the plugin and install it again to accept the new commit`
   );
 }
@@ -801,7 +806,7 @@ async function resolveGitRangeWithinTags(args: {
       outcome: "unavailable",
       detail:
         `security check failed: recorded git tag "${args.intent.resolvedTag}" no longer exists in ${args.url}; ` +
-        "bb will not re-resolve a missing release tag. Restore the tag, or remove and install the plugin again",
+        `${BRAND.productName} will not re-resolve a missing release tag. Restore the tag, or remove and install the plugin again`,
     };
   }
   const moved = movedGitTagDetail({
@@ -841,7 +846,7 @@ async function resolveGitRangeWithinTags(args: {
     if (probes >= MAX_GIT_CANDIDATE_PROBES) {
       return {
         outcome: "unavailable",
-        detail: `no release of ${args.url} matching ${args.intent.range} runs on this bb within the newest ${MAX_GIT_CANDIDATE_PROBES} releases`,
+        detail: `no release of ${args.url} matching ${args.intent.range} runs on this ${BRAND.productName} within the newest ${MAX_GIT_CANDIDATE_PROBES} releases`,
       };
     }
     probes += 1;
@@ -958,7 +963,7 @@ export async function resolveGitRange(args: {
     if (probes >= MAX_GIT_CANDIDATE_PROBES) {
       return {
         outcome: "unavailable",
-        detail: `no release of ${args.url} matching ${args.range} runs on this bb within the newest ${MAX_GIT_CANDIDATE_PROBES} releases`,
+        detail: `no release of ${args.url} matching ${args.range} runs on this ${BRAND.productName} within the newest ${MAX_GIT_CANDIDATE_PROBES} releases`,
       };
     }
     probes += 1;
@@ -973,6 +978,6 @@ export async function resolveGitRange(args: {
     outcome: "unavailable",
     detail:
       firstProblem ??
-      `no release of ${args.url} matching ${args.range} runs on this bb`,
+      `no release of ${args.url} matching ${args.range} runs on this ${BRAND.productName}`,
   };
 }

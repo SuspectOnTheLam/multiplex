@@ -1,5 +1,12 @@
 const { execFileSync, spawn } = require("node:child_process");
-const { chmod, cp, readFile, readdir, writeFile } = require("node:fs/promises");
+const {
+  chmod,
+  cp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} = require("node:fs/promises");
 const { createRequire } = require("node:module");
 const path = require("node:path");
 
@@ -335,7 +342,57 @@ async function preparePackagedNativeModules(appOutDir, options = {}) {
     ),
   );
 
+  await Promise.all(
+    betterSqlite3Directories.flatMap((packageDirectory) =>
+      BETTER_SQLITE3_BUILD_ONLY_DIRECTORIES.map((name) =>
+        rm(path.join(packageDirectory, name), { recursive: true, force: true }),
+      ),
+    ),
+  );
+  await pruneUnpackedRuntimeFiles(appOutDir);
+
   return { betterSqlite3Directories, nodePtyDirectories };
+}
+
+const BETTER_SQLITE3_BUILD_ONLY_DIRECTORIES = ["deps", "src"];
+const NPM_DOCUMENTATION_DIRECTORIES = ["docs", "man"];
+const BUILTIN_PLUGINS_DIRECTORY = "builtin-plugins";
+
+async function pruneUnpackedRuntimeFiles(rootPath) {
+  const pending = [rootPath];
+  while (pending.length > 0) {
+    const directory = pending.pop();
+    let entries;
+    try {
+      entries = await readdir(directory, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        if (entry.name === BUILTIN_PLUGINS_DIRECTORY) continue;
+        if (
+          path.basename(directory) === "npm" &&
+          NPM_DOCUMENTATION_DIRECTORIES.includes(entry.name) &&
+          path.basename(path.dirname(directory)) === NODE_MODULES_DIRECTORY
+        ) {
+          await rm(entryPath, { recursive: true, force: true });
+          continue;
+        }
+        pending.push(entryPath);
+      } else if (
+        entry.name.endsWith(".js.map") ||
+        entry.name.endsWith(".mjs.map") ||
+        entry.name.endsWith(".cjs.map")
+      ) {
+        if (directory.includes(`app.asar.unpacked${path.sep}`)) {
+          await rm(entryPath, { force: true });
+        }
+      }
+    }
+  }
 }
 
 function resolveElectronBinary(electronBinary) {
@@ -366,6 +423,41 @@ function resolveArchName(context) {
   return process.arch;
 }
 
+// Multiplex: record which fork commit this package was built from, so benchmarks and
+// bug reports name the packaged code rather than whatever the checkout holds later.
+const BUILD_INFO_FILE_NAME = "multiplex-build-info.json";
+
+function gitOutput(args) {
+  try {
+    return execFileSync("git", args, {
+      cwd: desktopPackageRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
+function collectBuildInfo(now = new Date()) {
+  const commit = gitOutput(["rev-parse", "HEAD"]);
+  const status =
+    commit === null
+      ? null
+      : gitOutput(["status", "--porcelain", "--untracked-files=no"]);
+  return {
+    commit: commit ?? "unknown",
+    dirty: status === null ? null : status.length > 0,
+    builtAt: now.toISOString(),
+  };
+}
+
+async function writeBuildInfo(resourcesDirectory, buildInfo = collectBuildInfo()) {
+  const filePath = path.join(resourcesDirectory, BUILD_INFO_FILE_NAME);
+  await writeFile(filePath, `${JSON.stringify(buildInfo, null, 2)}\n`);
+  return filePath;
+}
+
 async function afterPack(context) {
   const arch = resolveArchName(context);
   const platform = context.electronPlatformName ?? process.platform;
@@ -388,6 +480,16 @@ async function afterPack(context) {
             ? `${productName}.exe`
             : context.packager.executableName,
         );
+  await writeBuildInfo(
+    platform === "darwin"
+      ? path.join(
+          context.appOutDir,
+          `${productName}.app`,
+          "Contents",
+          "Resources",
+        )
+      : path.join(context.appOutDir, "resources"),
+  );
   await preparePackagedNativeModules(context.appOutDir, {
     arch,
     electronBinary: appBinary,
@@ -447,6 +549,10 @@ async function main() {
 
 module.exports = afterPack;
 module.exports.parseStandaloneArguments = parseStandaloneArguments;
+module.exports.pruneUnpackedRuntimeFiles = pruneUnpackedRuntimeFiles;
+module.exports.collectBuildInfo = collectBuildInfo;
+module.exports.writeBuildInfo = writeBuildInfo;
+module.exports.BUILD_INFO_FILE_NAME = BUILD_INFO_FILE_NAME;
 module.exports.resolveBetterSqlite3PrebuildArguments =
   resolveBetterSqlite3PrebuildArguments;
 

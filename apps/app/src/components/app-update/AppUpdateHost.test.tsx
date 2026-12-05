@@ -105,7 +105,9 @@ describe("AppUpdateHost", () => {
     renderHost();
 
     await waitFor(() => {
-      expect(appToast.success).toHaveBeenCalledWith("Updated bb to 1.1.0");
+      expect(appToast.success).toHaveBeenCalledWith(
+        "Updated Multiplex to 1.1.0",
+      );
     });
     await waitFor(() => {
       expect(sdk.system.acknowledgeAppUpdate).toHaveBeenCalledWith({
@@ -156,7 +158,7 @@ describe("AppUpdateHost", () => {
     });
   });
 
-  it("covers the app while bb restarts into the new version", async () => {
+  it("covers the app while Multiplex restarts into the new version", async () => {
     vi.mocked(sdk.system.appUpdate).mockResolvedValue(
       status({
         activity: {
@@ -170,7 +172,9 @@ describe("AppUpdateHost", () => {
 
     renderHost();
 
-    expect(await screen.findByText("Updating bb to 1.2.0")).toBeDefined();
+    expect(
+      await screen.findByText("Updating Multiplex to 1.2.0"),
+    ).toBeDefined();
     expect(
       document.querySelector("[data-app-update-overlay]")?.getAttribute("role"),
     ).toBe("dialog");
@@ -205,8 +209,10 @@ describe("AppUpdateHost", () => {
 
     renderHost();
 
-    expect(await screen.findByText("Updating bb to 9f4ee4d")).toBeDefined();
-    expect(screen.queryByText("Updating bb to 0.45.0")).toBeNull();
+    expect(
+      await screen.findByText("Updating Multiplex to 9f4ee4d"),
+    ).toBeDefined();
+    expect(screen.queryByText("Updating Multiplex to 0.45.0")).toBeNull();
   });
 
   it("reloads the page once the server comes back on a new revision", async () => {

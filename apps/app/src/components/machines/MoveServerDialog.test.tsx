@@ -89,7 +89,7 @@ afterEach(() => {
 });
 
 describe("MoveServerDialog", () => {
-  it("checks the machine, groups the results by severity, and starts a bb connect move", async () => {
+  it("checks the machine, groups the results by severity, and starts a Multiplex connect move", async () => {
     vi.mocked(sdk.experimental_server.checkMove).mockResolvedValue(
       checkResponse({
         items: [
@@ -150,7 +150,7 @@ describe("MoveServerDialog", () => {
     });
   });
 
-  it("asks for the new address when the server has no bb connect handle and re-checks with it", async () => {
+  it("asks for the new address when the server has no Multiplex connect handle and re-checks with it", async () => {
     vi.mocked(sdk.experimental_server.checkMove)
       .mockResolvedValueOnce(
         checkResponse({
@@ -276,7 +276,7 @@ describe("MoveServerDialog", () => {
     ).toHaveBeenLastCalledWith({ targetHostId: TARGET.id, serverUrl: null });
   });
 
-  it("requires confirming that the existing bb data on the machine gets archived", async () => {
+  it("requires confirming that the existing Multiplex data on the machine gets archived", async () => {
     vi.mocked(sdk.experimental_server.checkMove).mockResolvedValue(
       checkResponse({
         existingTargetServerData: {
@@ -299,7 +299,7 @@ describe("MoveServerDialog", () => {
     renderDialog();
 
     const confirmation = await screen.findByRole("checkbox", {
-      name: /Archive the existing bb data at \/Users\/sawyer\/\.bb/u,
+      name: /Archive the existing Multiplex data at \/Users\/sawyer\/\.bb/u,
     });
     expect(screen.getByText(/^5\.0 MB\./u)).toBeDefined();
     expect(startButton().hasAttribute("disabled")).toBe(true);

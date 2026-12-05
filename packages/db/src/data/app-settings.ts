@@ -17,7 +17,8 @@ import {
   type AppSettings,
   type ServerAccessOrigin,
 } from "@bb/domain";
-import { eq, inArray } from "drizzle-orm";
+import Database from "better-sqlite3";
+import { eq, getTableName, inArray } from "drizzle-orm";
 import {
   prepareCachedQuery,
   type DbConnection,
@@ -277,6 +278,26 @@ export function getOrCreateServerId(db: DbConnection): string {
     throw new Error("Stored server id is invalid");
   }
   return stored;
+}
+
+export function forgetServerIdInDatabaseFile(databasePath: string): boolean {
+  const sqlite = new Database(databasePath, { fileMustExist: true });
+  try {
+    const tableName = getTableName(appSettingsValues);
+    const table = sqlite
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(tableName);
+    if (table === undefined) {
+      return false;
+    }
+    const result = sqlite
+      .prepare(`DELETE FROM "${tableName}" WHERE key = ?`)
+      .run(SERVER_ID_KEY);
+    sqlite.pragma("journal_mode = DELETE");
+    return result.changes > 0;
+  } finally {
+    sqlite.close();
+  }
 }
 
 export function getDisabledProviderIds(db: DbConnection): string[] {

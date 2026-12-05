@@ -214,7 +214,7 @@ describe("launcher app update controller", () => {
     expect(readFileSync(formatAppUpdateStatePath(dataDir), "utf8")).toBe("{");
   });
 
-  it("records nothing pending when bb stops before the restart decision", async () => {
+  it("records nothing pending when Multiplex stops before the restart decision", async () => {
     const { controller, dataDir, port, shutdowns } = setUp();
 
     port.request("apply", applyRequest());
@@ -240,14 +240,15 @@ describe("launcher app update controller", () => {
       expect(port.statuses().at(-1)?.activity.phase).toBe("ready"),
     );
     port.request("cancel", {
-      message: "2 threads started while bb was downloading the update.",
+      message: "2 threads started while Multiplex was downloading the update.",
       type: "cancel",
     });
     await port.response("cancel");
 
     await vi.waitFor(async () =>
       expect((await readAppUpdateState(dataDir)).lastResult).toMatchObject({
-        message: "2 threads started while bb was downloading the update.",
+        message:
+          "2 threads started while Multiplex was downloading the update.",
         outcome: "failed",
       }),
     );
@@ -446,7 +447,7 @@ describe("launcher app update controller", () => {
     expect(readdirSync(formatAppUpdateVersionsDir(dataDir))).toEqual(["1.1.0"]);
   });
 
-  it("keeps unknown fields a newer bb added to the state file", async () => {
+  it("keeps unknown fields a newer Multiplex added to the state file", async () => {
     const dataDir = scratchDir();
     const current = stagePackage({
       packageRoot: formatNpmRevisionPackageRoot(dataDir, "1.1.0"),
@@ -475,7 +476,7 @@ describe("launcher app update controller", () => {
     ).toMatchObject({ futureField: { keep: true }, pending: null });
   });
 
-  it("records a failure when bb starts a different version than the pending update", async () => {
+  it("records a failure when Multiplex starts a different version than the pending update", async () => {
     const dataDir = scratchDir();
     const current = stagePackage({
       packageRoot: join(dataDir, "npx", "bb-app"),
@@ -501,7 +502,7 @@ describe("launcher app update controller", () => {
     const state = await readAppUpdateState(dataDir);
     expect(state.pending).toBeNull();
     expect(state.lastResult).toMatchObject({
-      message: "bb started 1.0.0 instead of 1.1.0.",
+      message: "Multiplex started 1.0.0 instead of 1.1.0.",
       outcome: "failed",
       phase: "startup",
     });

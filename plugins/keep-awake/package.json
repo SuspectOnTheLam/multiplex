@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Keeps selected macOS and Windows hosts awake while bb is running.",
+  "description": "Keeps selected macOS and Windows hosts awake while Multiplex is running.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.86"
   },
   "bb": {
     "name": "Keep Awake",
-    "description": "Keeps selected macOS and Windows hosts awake while bb is running.",
+    "description": "Keeps selected macOS and Windows hosts awake while Multiplex is running.",
     "branding": {
       "icon": "Coffee"
     },

@@ -41,7 +41,7 @@ function queuedMessage(
   };
 }
 
-describe("bb thread organization commands", () => {
+describe("multiplex thread organization commands", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
@@ -316,7 +316,7 @@ describe("bb thread organization commands", () => {
       .join("\n")
       .split("\n");
     const resumeRow = lines.find((line) => line.includes("queued-resume"));
-    expect(resumeRow).toContain("Resume after bb restarted");
+    expect(resumeRow).toContain("Resume after Multiplex restarted");
     expect(resumeRow).not.toContain("[bb system]");
     expect(lines.find((line) => line.includes("queued-retry"))).toContain(
       "Please continue.",
@@ -350,7 +350,7 @@ describe("bb thread organization commands", () => {
         .join("\n");
       expect(output).toContain("failed_exhausted");
       expect(output).toContain(`Failed queued-1: ${failureReason}`);
-      expect(output).toContain("bb thread queue send thread-1 queued-1");
+      expect(output).toContain("multiplex thread queue send thread-1 queued-1");
       expect(output).not.toContain("waiting for Michael-M4 to reconnect");
     },
   );
@@ -411,32 +411,29 @@ describe("bb thread organization commands", () => {
       sendAt: Date.parse("2026-10-30T12:00:00Z") + 2 * 3_600_000,
     },
     { flags: ["--clear-send-at"], sendAt: null },
-  ])(
-    "changes only the send time with $flags",
-    async ({ flags, sendAt }) => {
-      vi.useFakeTimers({ now: Date.parse("2026-10-30T12:00:00Z") });
-      try {
-        const list = vi.fn(async () => [{ id: "queued-1", updatedAt: 42 }]);
-        const update = vi.fn(async () => ({ id: "queued-1", sendAt }));
-        stubServerApi({
-          "v1.threads.:id.queued-messages.$get": list,
-          "v1.threads.:id.queued-messages.:queuedMessageId.$patch": update,
-        });
+  ])("changes only the send time with $flags", async ({ flags, sendAt }) => {
+    vi.useFakeTimers({ now: Date.parse("2026-10-30T12:00:00Z") });
+    try {
+      const list = vi.fn(async () => [{ id: "queued-1", updatedAt: 42 }]);
+      const update = vi.fn(async () => ({ id: "queued-1", sendAt }));
+      stubServerApi({
+        "v1.threads.:id.queued-messages.$get": list,
+        "v1.threads.:id.queued-messages.:queuedMessageId.$patch": update,
+      });
 
-        await runCommand(
-          ["thread", "queue", "update", "thread-1", "queued-1", ...flags],
-          register,
-        );
+      await runCommand(
+        ["thread", "queue", "update", "thread-1", "queued-1", ...flags],
+        register,
+      );
 
-        expect(update).toHaveBeenCalledWith({
-          param: { id: "thread-1", queuedMessageId: "queued-1" },
-          json: { expectedUpdatedAt: 42, sendAt },
-        });
-      } finally {
-        vi.useRealTimers();
-      }
-    },
-  );
+      expect(update).toHaveBeenCalledWith({
+        param: { id: "thread-1", queuedMessageId: "queued-1" },
+        json: { expectedUpdatedAt: 42, sendAt },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("changes only the execution options, mapping workspace-write to accept-edits", async () => {
     const list = vi.fn(async () => [{ id: "queued-1", updatedAt: 42 }]);

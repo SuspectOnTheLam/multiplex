@@ -18,6 +18,7 @@ import { resolveMachineId, selectMachines } from "./machine.js";
 import type { ContextSnapshot } from "../context-env.js";
 import { renderBorderlessTable } from "../table.js";
 import { collectOption, confirmDestructiveAction } from "./helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 interface SkillWorkspaceOptions extends JsonOutputOptions {
   environment?: string;
@@ -248,7 +249,7 @@ export function registerSkillCommands(
     .requiredOption("--file <path>", "Local SKILL.md to upload")
     .requiredOption(
       "--revision <sha256>",
-      "Revision returned by bb skill show --json",
+      `Revision returned by ${BRAND.cliName} skill show --json`,
     )
     .action(
       action(async (skillId: string, options: SkillUpdateOptions) => {
@@ -389,7 +390,9 @@ export function registerSkillCommands(
 
   skill
     .command("install <registry-skill-id>")
-    .description("Install a canonical skills.sh entry into bb user skills")
+    .description(
+      `Install a canonical skills.sh entry into ${BRAND.productName} user skills`,
+    )
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (registrySkillId: string, options: JsonOutputOptions) => {
@@ -404,7 +407,7 @@ export function registerSkillCommands(
   skill
     .command("cli-skills-status")
     .description(
-      "Show whether each machine has bb's built-in CLI skills installed",
+      `Show whether each machine has ${BRAND.productName}'s built-in CLI skills installed`,
     )
     .option(
       "--machine <id-or-name>",
@@ -444,7 +447,7 @@ export function registerSkillCommands(
   skill
     .command("install-cli-skills")
     .description(
-      "Install bb's built-in CLI skills into ~/.agents/skills and ~/.claude/skills on a machine",
+      `Install ${BRAND.productName}'s built-in CLI skills into ~/.agents/skills and ~/.claude/skills on a machine`,
     )
     .option(
       "--machine <id-or-name>",

@@ -1055,7 +1055,7 @@ fs.writeFileSync(path.join(process.env.BB_DATA_DIR, "config.json"), JSON.stringi
     expect(result.stdout).toContain(
       "Setting up this machine as host-test for https://machine.getbb.app",
     );
-    expect(result.stdout).toContain("\n  bb machine setup\n\n");
+    expect(result.stdout).toContain("\n  Multiplex machine setup\n\n");
     expect(result.stdout).toContain(
       "  ○  Setting up this machine as host-test for https://machine.getbb.app",
     );
@@ -1281,7 +1281,7 @@ fi
       "Setting up this machine as host-test for https://machine.getbb.app",
     );
     expect(result.stdout).toContain("already joined");
-    expect(result.stdout).toContain("  ●  bb machine is ready");
+    expect(result.stdout).toContain("  ●  Multiplex machine is ready");
     expect(existsSync(join(fixture.dataDir, "enrollment-argv"))).toBe(false);
     expect(
       readFileSync(join(fixture.dataDir, "curl-config.log"), "utf8"),
@@ -1437,7 +1437,9 @@ setInterval(() => {}, 1000);
     expect(result.stdout).toContain(
       "Still waiting for the host daemon (60/60 checks)",
     );
-    expect(result.stderr).toContain("The bb host daemon did not connect");
+    expect(result.stderr).toContain(
+      "The Multiplex host daemon did not connect",
+    );
   });
 
   it("starts a fresh macOS launch agent once and replaces it with one new process", () => {
@@ -1479,15 +1481,15 @@ fi
     expect(firstResult.status, firstResult.stderr).toBe(0);
     expect(firstResult.stdout).toContain("already joined");
     expect(firstResult.stdout).toContain(
-      "Installing the persistent bb host daemon service",
+      "Installing the persistent Multiplex host daemon service",
     );
     expect(firstResult.stdout).toContain(
       "Waiting for the launch agent to connect",
     );
-    expect(firstResult.stdout).toContain("  ●  bb machine is ready");
+    expect(firstResult.stdout).toContain("  ●  Multiplex machine is ready");
     expect(secondResult.status, secondResult.stderr).toBe(0);
     expect(secondResult.stdout).toContain("already joined");
-    expect(secondResult.stdout).toContain("  ●  bb machine is ready");
+    expect(secondResult.stdout).toContain("  ●  Multiplex machine is ready");
     expect(secondResult.stdout).toContain("server  https://machine.getbb.app");
     expect(secondResult.stdout).toContain(
       "service " +
@@ -1624,7 +1626,7 @@ fi
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "Could not stop the existing bb launch agent app.getbb.host-daemon.machine-getbb-app.",
+      "Could not stop the existing Multiplex launch agent app.getbb.host-daemon.machine-getbb-app.",
     );
     expect(existsSync(existingServiceFile)).toBe(true);
     expect(
@@ -1657,7 +1659,7 @@ fi
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "Could not register the bb host-daemon launch agent app.getbb.host-daemon.machine-getbb-app-host-test.",
+      "Could not register the Multiplex host-daemon launch agent app.getbb.host-daemon.machine-getbb-app-host-test.",
     );
     expect(result.stderr).toContain("launchctl: fixture bootstrap failure");
   });
@@ -1679,7 +1681,7 @@ printf '%s\n' "$*" >>"${join(fixture.dataDir, "launchctl.log")}"
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "The bb host-daemon launch agent started but did not connect to https://machine.getbb.app.",
+      "The Multiplex host-daemon launch agent started but did not connect to https://machine.getbb.app.",
     );
     expect(result.stderr).toContain(
       `See ${fixture.dataDir}/logs/host-daemon-stdio.log for the startup error and ${fixture.dataDir}/logs/launchd.log for launch agent output.`,

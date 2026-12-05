@@ -1,14 +1,15 @@
 import { readLocalAccessTokenSync } from "@bb/config/local-access-token";
-import { hostToolchain } from "@bb/process-utils";
+import { hostToolchain, setProcessCwdLister } from "@bb/process-utils";
 import { randomUUID } from "node:crypto";
 import { dirname } from "node:path";
 import { loadHostDaemonStartConfig } from "@bb/config/host-daemon";
 import {
   createHostWatcher,
-  createSubprocessParcelWatcherBackend,
+  createHostWatcherBackend,
   setParcelWatcherBackend,
 } from "@bb/host-watcher";
 import { createLogger } from "@bb/logger";
+import { getNativeState, loadNativeModule } from "@multiplex/native";
 import { createHostDaemonApp } from "./app.js";
 import {
   readHostAuthState,
@@ -22,6 +23,10 @@ import { acquireDaemonLock } from "./lock.js";
 import { resolveHostDaemonLocalApiConfig } from "./local-api-config.js";
 import { PersistedHostAuthRejectedError } from "./persisted-auth-rejection.js";
 import { ServerResponseError } from "./server-client.js";
+import {
+  takeServerLaunchIdFromEnv,
+  waitForServerLaunch,
+} from "./server-launch-wait.js";
 import {
   prepareRuntimeShellEnv,
   resolvePowerShellExecutionPolicyDefault,
@@ -53,6 +58,7 @@ interface StartHostDaemonOptions {
 export async function startHostDaemon(
   options: StartHostDaemonOptions = {},
 ): Promise<HostDaemon> {
+  const serverLaunchId = takeServerLaunchIdFromEnv(process.env);
   const resolvedConfig = loadHostDaemonStartConfig({});
   const dataDir = resolvedConfig.dataDir;
   const hostDaemonConfig = resolvedConfig.connectionConfig;
@@ -140,6 +146,27 @@ export async function startHostDaemon(
       dataDir,
     });
     lockDiagnosticsLogger = logger;
+    const nativeState = getNativeState();
+    logger.info(
+      {
+        native: {
+          path: nativeState.path,
+          version: nativeState.info?.version ?? null,
+          capabilities: nativeState.capabilities,
+          reason: nativeState.reason,
+          error: nativeState.error,
+        },
+      },
+      nativeState.addon === null
+        ? "Native addon not loaded; using the JS code paths"
+        : "Native addon loaded",
+    );
+    const nativeCwd = loadNativeModule("cwd");
+    if (nativeCwd !== null) {
+      setProcessCwdLister((directories) =>
+        nativeCwd.cwdProcessesUnder(directories),
+      );
+    }
     const routes = new ServerRouteResolver({
       anchorUrl: serverUrl,
       anchorHeaders: options.serverHeaders ?? {},
@@ -164,7 +191,7 @@ export async function startHostDaemon(
       });
     }
     setParcelWatcherBackend(
-      createSubprocessParcelWatcherBackend({
+      createHostWatcherBackend({
         log: (level, message, fields) => {
           if (level === "error") {
             logger.error(fields ?? {}, message);
@@ -216,6 +243,21 @@ export async function startHostDaemon(
       hostWatcher,
       closeMachineAuthProxy: machineAuthProxy?.close,
       exitProcess: (code) => process.exit(code),
+      ...(serverLaunchId === null
+        ? {}
+        : {
+            beforeConnect: async () => {
+              const waitStartedAtMs = Date.now();
+              const launch = await waitForServerLaunch({
+                serverUrl,
+                launchId: serverLaunchId,
+              });
+              logger.info(
+                { result: launch, waitedMs: Date.now() - waitStartedAtMs },
+                "Waited for the server launch before connecting",
+              );
+            },
+          }),
     });
     const startedApp = app;
     handleDaemonLockLost = () => {

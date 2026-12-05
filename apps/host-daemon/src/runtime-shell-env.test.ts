@@ -76,7 +76,7 @@ async function createFakeCliPackage(
     await fs.mkdir(path.dirname(cliEntryPath), { recursive: true });
     await fs.writeFile(
       cliEntryPath,
-      "#!/usr/bin/env node\nprocess.stdout.write('bb')\n",
+      "#!/usr/bin/env node\nprocess.stdout.write('Multiplex')\n",
       { mode: options.executable ? 0o755 : 0o644 },
     );
     await fs.chmod(cliEntryPath, options.executable ? 0o755 : 0o644);
@@ -153,7 +153,7 @@ describe("resolveLocalBbExecutablePath", () => {
         cliRuntimePath,
       }),
     ).rejects.toThrow(
-      `Missing built bb CLI runtime at ${cliRuntimePath}. Build @bb/cli before starting the host daemon.`,
+      `Missing built Multiplex CLI runtime at ${cliRuntimePath}. Build @bb/cli before starting the host daemon.`,
     );
   });
 
@@ -167,7 +167,7 @@ describe("resolveLocalBbExecutablePath", () => {
         cliExecutablePath: cliEntryPath,
       }),
     ).rejects.toThrow(
-      `Missing built bb CLI entry at ${cliEntryPath}. Build @bb/cli before starting the host daemon.`,
+      `Missing built Multiplex CLI entry at ${cliEntryPath}. Build @bb/cli before starting the host daemon.`,
     );
   });
 
@@ -183,7 +183,7 @@ describe("resolveLocalBbExecutablePath", () => {
           cliExecutablePath: cliEntryPath,
         }),
       ).rejects.toThrow(
-        `Resolved bb CLI entry is not executable: ${cliEntryPath}. Build @bb/cli before starting the host daemon.`,
+        `Resolved Multiplex CLI entry is not executable: ${cliEntryPath}. Build @bb/cli before starting the host daemon.`,
       );
     },
   );
@@ -218,7 +218,7 @@ describe("prepareRuntimeShellEnv", () => {
     expect(env).not.toHaveProperty("BB_CONNECT_MACHINE_CREDENTIAL");
   });
 
-  it("prepends the configured bb executable directory to PATH and sets BB_CLI", () => {
+  it("prepends the configured Multiplex executable directory to PATH and sets BB_CLI", () => {
     expect(
       prepareRuntimeShellEnv({
         bbExecutableDirectory: "/tmp/bb-bin",

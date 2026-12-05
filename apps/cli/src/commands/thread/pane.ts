@@ -8,6 +8,7 @@ import {
   resolveExplicitIdFlag,
 } from "../../context-env.js";
 import { printThreadContextLabel, type ResolvedId } from "../helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 interface ThreadPaneCommandOptions {
   json?: boolean;
@@ -26,7 +27,7 @@ function resolveThreadPaneTarget(id: string | undefined): ResolvedId {
     return { id: context, source: "env" };
   }
   throw new Error(
-    "Missing thread ID. Pass <threadId> or run inside a BB thread.",
+    `Missing thread ID. Pass <threadId> or run inside a ${BRAND.productName} thread.`,
   );
 }
 
@@ -36,13 +37,15 @@ export function registerPaneCommand(
 ): void {
   parent
     .command("pane")
-    .description("Control an open thread pane in connected BB apps")
+    .description(
+      `Control an open thread pane in connected ${BRAND.productName} apps`,
+    )
     .usage("<maximize|restore|toggle|spotlight|clear-spotlight> [id] [options]")
     .argument(
       "<action>",
       "Pane action: maximize, restore, toggle, spotlight, or clear-spotlight",
     )
-    .argument("[id]", "Thread ID. Omit inside a BB thread.")
+    .argument("[id]", `Thread ID. Omit inside a ${BRAND.productName} thread.`)
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(

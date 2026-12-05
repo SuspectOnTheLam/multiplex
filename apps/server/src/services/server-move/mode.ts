@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { AppDeps } from "../../types.js";
 import type { PluginService } from "../plugins/plugin-service.js";
 import { serverAccessStatus } from "../machines/server-access.js";
+import { BRAND } from "@bb/config/brand";
 
 export const CONNECT_PLUGIN_SOURCE = "builtin:connect";
 export const BB_ACCOUNT_PLUGIN_SOURCE = "builtin:bb-account";
@@ -47,7 +48,7 @@ export async function resolveServerMoveMode(
   if (handler.outcome !== "found") {
     return {
       mode: "unavailable",
-      message: "bb connect isn't running, so its address can't be checked.",
+      message: `${BRAND.productName} connect isn't running, so its address can't be checked.`,
     };
   }
   const result = await plugins.invokeRpcHandler(
@@ -65,7 +66,7 @@ export async function resolveServerMoveMode(
   if (!status.success) {
     return {
       mode: "unavailable",
-      message: "bb connect returned an unexpected status.",
+      message: `${BRAND.productName} connect returned an unexpected status.`,
     };
   }
   if (

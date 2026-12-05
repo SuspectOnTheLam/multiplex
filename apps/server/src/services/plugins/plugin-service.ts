@@ -215,6 +215,7 @@ import type { PluginMachineProviderBridge } from "./plugin-machine-provider-regi
 import { fillPluginPresentation } from "./plugin-presentation.js";
 import { defineItemSweep, type ItemSweep } from "../system/item-sweep.js";
 import { sliceUtf16Head } from "@bb/text-utils";
+import { BRAND } from "@bb/config/brand";
 export type {
   PluginAgentToolContribution,
   PluginMentionResolveResult,
@@ -1422,7 +1423,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       logger.info(
         row.enabled
           ? `plugin ${row.id} retired; its settings moved to ${retired.successorPluginId}, which is now enabled`
-          : `plugin ${row.id} retired because bb no longer bundles ${row.source}`,
+          : `plugin ${row.id} retired because ${BRAND.productName} no longer bundles ${row.source}`,
       );
     }
   }
@@ -1433,7 +1434,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       await deleteRemovedPluginData(row, pluginProviderIds(row));
       deleteInstalledPlugin(deps.db, row.id);
       logger.info(
-        `plugin ${row.id} removed because bb no longer bundles ${row.source}; its settings, secrets, stored files, and schedules were deleted`,
+        `plugin ${row.id} removed because ${BRAND.productName} no longer bundles ${row.source}; its settings, secrets, stored files, and schedules were deleted`,
       );
     }
   }
@@ -2469,7 +2470,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       if (outcome.ok) return outcome.value;
       return fail(
         "command_failed",
-        `bb ${registration.name} failed: ${outcome.error}`,
+        `${BRAND.cliName} ${registration.name} failed: ${outcome.error}`,
       );
     },
 

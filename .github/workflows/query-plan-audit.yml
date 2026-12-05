@@ -22,7 +22,7 @@ jobs:
   audit:
     name: Query plan audit (ubuntu-latest, Node 22.x)
     if: ${{ github.event_name != 'schedule' || github.repository == 'get-bb/bb' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -73,7 +73,7 @@ jobs:
   costs:
     name: Query costs on long threads and long turns (ubuntu-latest, Node 22.x)
     if: ${{ github.event_name != 'schedule' || github.repository == 'get-bb/bb' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:

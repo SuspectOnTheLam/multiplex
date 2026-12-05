@@ -8,6 +8,7 @@ import {
 } from "@/components/showcase-hero/ShowcaseHeroCarousel";
 import { BROWSE_ARCHETYPES } from "./browse-hero-archetypes";
 import { MINI_APP_SCENES } from "./MiniAppScenes";
+import { BRAND } from "@bb/config/brand";
 
 const PLUGIN_RAIL: readonly IconName[] = [
   "MessageSquare",
@@ -16,12 +17,12 @@ const PLUGIN_RAIL: readonly IconName[] = [
 ];
 
 const PLUGIN_HERO_COPY: ShowcaseHeroCopy = {
-  ariaLabel: "What you can build with bb plugins",
-  headlineLead: "Turn bb into",
+  ariaLabel: `What you can build with ${BRAND.productName} plugins`,
+  headlineLead: `Turn ${BRAND.productName} into`,
   composingNoun: "whatever you need",
   description: PLUGINS_BROWSE_DESCRIPTION,
   tablistLabel: "Plugin examples",
-  frameTitlePrefix: "bb — ",
+  frameTitlePrefix: `${BRAND.productName} — `,
   frameBadge: "Plugin",
 };
 

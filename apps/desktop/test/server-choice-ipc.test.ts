@@ -125,11 +125,11 @@ describe("server choice IPC", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     await sync.syncNow();
     expect(() => list({ ...event, senderFrame: {} })).toThrow(
-      "limited to bb windows",
+      "limited to Multiplex windows",
     );
     expect(() =>
       list({ ...event, sender: { id: 99, mainFrame: frame } }),
-    ).toThrow("limited to bb windows");
+    ).toThrow("limited to Multiplex windows");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     await store.setCustomServerName(
       "https://user:password@custom.example/private",
@@ -244,7 +244,7 @@ describe("server choice IPC", () => {
         servers: [],
         setServerUrl: () => undefined,
         signInToConnect: () => undefined,
-      }).some((item) => item.label?.startsWith("Sign in to bb Connect"));
+      }).some((item) => item.label?.startsWith("Sign in to Multiplex Connect"));
     for (const reason of [
       null,
       "no-credential",

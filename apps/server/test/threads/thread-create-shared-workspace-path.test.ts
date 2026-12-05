@@ -191,7 +191,7 @@ describe("thread creation on a path another project already uses", () => {
           providerId: "codex",
           startedOnBehalfOf: null,
         }),
-      ).rejects.toThrow("bb-managed workspace owned by another project");
+      ).rejects.toThrow("Multiplex-managed workspace owned by another project");
 
       expect(
         listEnvironments(harness.deps.db, { projectId: project.id }),
@@ -239,7 +239,7 @@ describe("thread creation on a path another project already uses", () => {
           providerId: "codex",
           startedOnBehalfOf: null,
         }),
-      ).rejects.toThrow("inside bb-managed storage");
+      ).rejects.toThrow("inside Multiplex-managed storage");
 
       expect(
         listEnvironments(harness.deps.db, { projectId: project.id }),

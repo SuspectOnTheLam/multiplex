@@ -236,7 +236,7 @@ describe("AddPluginDialog", () => {
       source: "builtin:linear",
     });
     expect(
-      screen.getByText("Install this plugin, bundled with BB."),
+      screen.getByText("Install this plugin, bundled with Multiplex."),
     ).not.toBeNull();
     unmount();
 
@@ -451,7 +451,9 @@ describe("AddPluginDialog", () => {
       expect(screen.getByText("v1.2.3")).toBeTruthy();
     });
     expect(screen.getByText("a".repeat(40))).toBeTruthy();
-    expect(screen.getByText(/BB does not review its plugins/)).toBeTruthy();
+    expect(
+      screen.getByText(/Multiplex does not review its plugins/),
+    ).toBeTruthy();
     expect(screen.queryByText(/third-party marketplace/)).toBeNull();
 
     fireEvent.click(

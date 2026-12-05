@@ -6,6 +6,12 @@ import type {
   HostPathEntry,
   HostPathEntryKind,
 } from "@bb/host-daemon-contract";
+import {
+  loadNativeModule,
+  walkNativePaths,
+  type MxBbNativeAddon,
+  type NativePathList,
+} from "@multiplex/native";
 import { ExpectedCommandDispatchError } from "../command-dispatch-support.js";
 import { runInSerialLane } from "../serial-lane.js";
 import {
@@ -68,7 +74,7 @@ interface ListPathsRecursivelyArgs extends PathListInclusion {
   results: ListedPath[];
 }
 
-interface ListWorkspacePathsArgs extends PathListInclusion {
+export interface ListWorkspacePathsArgs extends PathListInclusion {
   root: string;
   includeHidden: boolean;
   excludeNames: readonly string[];
@@ -99,14 +105,47 @@ const chunkedRankingLanes = new Map<string, Promise<void>>();
 export function listWorkspacePathCandidates(
   args: ListWorkspacePathCandidatesArgs,
 ): Promise<ListedPath[]> {
+  const native =
+    process.platform === "win32" ? null : loadNativeModule("files");
+  if (native !== null) {
+    return listNativeWorkspacePathCandidates(native, args).catch(
+      (error: unknown) => {
+        if (isNodeFsError(error)) throw error;
+        return listJsWorkspacePathCandidates(args);
+      },
+    );
+  }
+  return listJsWorkspacePathCandidates(args);
+}
+
+function listJsWorkspacePathCandidates(
+  args: ListWorkspacePathCandidatesArgs,
+): Promise<ListedPath[]> {
   if (args.query) return listWorkspacePaths(args);
   return discoverWorkspacePaths(args, args.limit + 1);
 }
 
-export function listWorkspacePaths(
-  args: ListWorkspacePathsArgs,
-): Promise<ListedPath[]> {
-  const key = JSON.stringify([
+function isNodeFsError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    typeof (error as NodeJS.ErrnoException).code === "string"
+  );
+}
+
+interface NativeListing {
+  list: NativePathList;
+  completedAt: number;
+  slow: boolean;
+  evictTimer: ReturnType<typeof setTimeout>;
+}
+
+const NATIVE_CANDIDATE_MARGIN = 64;
+const NATIVE_LISTING_IDLE_MS = 60_000;
+const nativeListings = new Map<string, NativeListing>();
+const pendingNativeListings = new Map<string, Promise<NativePathList>>();
+
+function workspacePathListingKey(args: ListWorkspacePathsArgs): string {
+  return JSON.stringify([
     args.root,
     args.includeHidden,
     [...new Set(args.excludeNames)].sort(),
@@ -114,6 +153,125 @@ export function listWorkspacePaths(
     args.includeFiles,
     args.includeDirectories,
   ]);
+}
+
+async function listNativeWorkspacePathCandidates(
+  native: MxBbNativeAddon,
+  args: ListWorkspacePathCandidatesArgs,
+): Promise<ListedPath[]> {
+  if (!args.query) {
+    const list = await walkWorkspacePathsNative(native, args, {
+      maxPaths: args.limit + 1,
+      watch: false,
+    });
+    return list.slice(0, list.length);
+  }
+  const list = await nativeWorkspacePathList(native, args);
+  const picked = await list.candidates(
+    args.query,
+    args.limit + 1 + NATIVE_CANDIDATE_MARGIN,
+  );
+  return picked === null ? list.slice(0, list.length) : list.pick(picked);
+}
+
+export function nativeWorkspacePathList(
+  native: MxBbNativeAddon,
+  args: ListWorkspacePathsArgs,
+): Promise<NativePathList> {
+  const key = workspacePathListingKey(args);
+  const cached = nativeListings.get(key);
+  if (cached !== undefined) {
+    const ageMs = Date.now() - cached.completedAt;
+    const usable = cached.list.watching
+      ? !cached.list.stale
+      : cached.slow && ageMs < CACHED_LISTING_MAX_AGE_MS;
+    if (usable) {
+      cached.evictTimer.refresh();
+      const refreshAfterMs = cached.list.watching
+        ? CACHED_LISTING_MAX_AGE_MS
+        : CACHED_LISTING_REFRESH_AFTER_MS;
+      if (ageMs >= refreshAfterMs) {
+        void refreshNativeWorkspacePathList(native, key, args).catch(
+          () => undefined,
+        );
+      }
+      return Promise.resolve(cached.list);
+    }
+  }
+  return refreshNativeWorkspacePathList(native, key, args);
+}
+
+function refreshNativeWorkspacePathList(
+  native: MxBbNativeAddon,
+  key: string,
+  args: ListWorkspacePathsArgs,
+): Promise<NativePathList> {
+  const existing = pendingNativeListings.get(key);
+  if (existing) return existing;
+  const startedAt = Date.now();
+  const listing = walkWorkspacePathsNative(native, args, { watch: true })
+    .then(
+      (list) => {
+        const completedAt = Date.now();
+        const slow = completedAt - startedAt >= SLOW_LISTING_MS;
+        if (list.watching || slow) {
+          cacheNativeListing(key, { list, completedAt, slow });
+        } else {
+          dropNativeListing(key);
+        }
+        return list;
+      },
+      (error: unknown) => {
+        dropNativeListing(key);
+        throw error;
+      },
+    )
+    .finally(() => {
+      pendingNativeListings.delete(key);
+    });
+  pendingNativeListings.set(key, listing);
+  return listing;
+}
+
+function cacheNativeListing(
+  key: string,
+  listing: Omit<NativeListing, "evictTimer">,
+): void {
+  dropNativeListing(key);
+  const evictTimer = setTimeout(() => {
+    if (nativeListings.get(key)?.list === listing.list) dropNativeListing(key);
+  }, NATIVE_LISTING_IDLE_MS).unref();
+  nativeListings.set(key, { ...listing, evictTimer });
+}
+
+function dropNativeListing(key: string): void {
+  const existing = nativeListings.get(key);
+  if (existing === undefined) return;
+  nativeListings.delete(key);
+  clearTimeout(existing.evictTimer);
+  existing.list.close();
+}
+
+async function walkWorkspacePathsNative(
+  native: MxBbNativeAddon,
+  args: ListWorkspacePathsArgs,
+  options: { maxPaths?: number; watch: boolean },
+): Promise<NativePathList> {
+  return walkNativePaths(native, args.root, {
+    includeHidden: args.includeHidden,
+    includeFiles: args.includeFiles,
+    includeDirectories: args.includeDirectories,
+    excludeNames: args.excludeNames,
+    ignoredPaths: [...(await listGitIgnoredPaths(args))],
+    watch: options.watch,
+    ...(options.maxPaths === undefined ? {} : { maxPaths: options.maxPaths }),
+  });
+}
+
+export function listWorkspacePaths(
+  args: ListWorkspacePathsArgs,
+): Promise<ListedPath[]> {
+  const key = workspacePathListingKey(args);
   const cached = cachedListings.get(key);
   const cachedAgeMs = cached ? Date.now() - cached.completedAt : null;
   if (
@@ -168,10 +326,9 @@ function cacheListing(key: string, listing: CachedListing): void {
   }, CACHED_LISTING_MAX_AGE_MS).unref();
 }
 
-async function discoverWorkspacePaths(
+async function listGitIgnoredPaths(
   args: ListWorkspacePathsArgs,
-  maxPaths: number,
-): Promise<ListedPath[]> {
+): Promise<Set<string>> {
   const ignoredPaths = new Set<string>();
   if (
     args.respectGitIgnore &&
@@ -192,6 +349,14 @@ async function discoverWorkspacePaths(
       if (entry.length > 0) ignoredPaths.add(entry.replace(/\/$/, ""));
     }
   }
+  return ignoredPaths;
+}
+
+async function discoverWorkspacePaths(
+  args: ListWorkspacePathsArgs,
+  maxPaths: number,
+): Promise<ListedPath[]> {
+  const ignoredPaths = await listGitIgnoredPaths(args);
   const results: ListedPath[] = [];
   await listPathsRecursively({
     dir: args.root,

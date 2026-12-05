@@ -1,4 +1,6 @@
-export const DEFAULT_CONNECT_BASE_URL = "https://getbb.app";
+import { BRAND } from "@bb/config/brand";
+
+export const DEFAULT_CONNECT_BASE_URL: string = BRAND.apiBaseUrl;
 
 const STAGING_BASE_URL = "https://vibecodethis.site";
 

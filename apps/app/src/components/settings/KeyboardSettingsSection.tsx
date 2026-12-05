@@ -53,6 +53,7 @@ import {
 import { ShortcutPill } from "@bb/shared-ui/shortcut-pill";
 import { getBbDesktopInfo } from "@/lib/bb-desktop";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { BRAND } from "@bb/config/brand";
 
 const EMPTY_OVERRIDES: AppKeybindingOverrides = [];
 const SETTINGS_SHORTCUT_PILL_CLASS =
@@ -742,7 +743,7 @@ export function KeyboardSettingsSection() {
           Reset all
         </Button>
       }
-      description="Click a shortcut, then press its new keys. Changes sync to every bb window."
+      description={`Click a shortcut, then press its new keys. Changes sync to every ${BRAND.productName} window.`}
       title="Keyboard shortcuts"
     >
       <div className="space-y-5">

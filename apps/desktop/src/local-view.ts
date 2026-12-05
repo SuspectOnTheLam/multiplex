@@ -1,6 +1,7 @@
 import { stripVTControlCharacters } from "node:util";
 import { escapeHtmlText } from "@bb/text-utils";
 import { z } from "zod";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 export const STARTUP_ACTION_CHANNEL = "bb-desktop:startup-action";
 
@@ -115,7 +116,7 @@ function renderLocalView(viewModel: LocalViewModel): string {
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>bb</title>
+  <title>${DESKTOP_BRAND.productName}</title>
   <style>
     :root {
       color-scheme: light dark;

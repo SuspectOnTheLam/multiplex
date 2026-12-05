@@ -13,6 +13,7 @@ import {
   findUnnamedPluginRoots,
   keyPluginScopeOnAttribute,
 } from "@bb/plugin-build";
+import { BRAND } from "@bb/config/brand";
 
 interface PluginArtifactMeta {
   sdkMajor: number;
@@ -58,9 +59,10 @@ interface PluginAppState {
   bundle: PluginAppBundleInfo | null;
 }
 
-interface PluginCssBytes {
+interface PluginCssSource {
   original: Buffer;
-  withoutHostTailwind: Buffer;
+  ownsEveryRoot: boolean;
+  variants: Map<string, Buffer>;
 }
 
 interface PluginAppChunk {
@@ -71,9 +73,7 @@ interface PluginAppChunk {
 interface PluginAppAssets {
   jsPath: string;
   chunks: ReadonlyMap<string, PluginAppChunk>;
-  css: PluginCssBytes | null;
-  ownedRootCss: PluginCssBytes | null;
-  pluginAttributeCss: PluginCssBytes | null;
+  css: PluginCssSource | null;
   hash: string;
 }
 
@@ -98,18 +98,8 @@ export function pluginAppAsset(
     ? undefined
     : {
         hash: assets.hash,
-        read: async ({ hostTailwind, scope }) => {
-          const ownedRoot = assets.ownedRootCss ?? css;
-          const selected =
-            scope === "plugin-attribute"
-              ? (assets.pluginAttributeCss ?? ownedRoot)
-              : scope === "owned-root"
-                ? ownedRoot
-                : css;
-          return hostTailwind
-            ? selected.withoutHostTailwind
-            : selected.original;
-        },
+        read: async ({ hostTailwind, scope }) =>
+          readPluginCssVariant(css, { hostTailwind, scope }),
       };
 }
 
@@ -427,7 +417,7 @@ export function validatePluginArtifactMeta(args: {
   }
   const meta = parsed.meta;
   if (meta.sdkMajor !== PLUGIN_SDK_MAJOR) {
-    return `${args.artifact} artifact for plugin "${args.pluginId}" was built for SDK major ${meta.sdkMajor}, running SDK major is ${PLUGIN_SDK_MAJOR}; rebuild the ${args.artifact} artifact with this bb version`;
+    return `${args.artifact} artifact for plugin "${args.pluginId}" was built for SDK major ${meta.sdkMajor}, running SDK major is ${PLUGIN_SDK_MAJOR}; rebuild the ${args.artifact} artifact with this ${BRAND.productName} version`;
   }
   if (meta.artifactFormatVersion === undefined) return null;
   if (meta.pluginId !== args.pluginId) {
@@ -451,21 +441,52 @@ export async function readPluginAppBundleMeta(
   return parsePluginAppBundleMeta(raw);
 }
 
-function transformCss(
-  css: PluginCssBytes,
-  transform: (css: string) => string,
-): PluginCssBytes {
-  return {
-    original: Buffer.from(transform(css.original.toString("utf8"))),
-    withoutHostTailwind: Buffer.from(
-      transform(css.withoutHostTailwind.toString("utf8")),
-    ),
-  };
+const CSS_VARIANT_PIPELINE = [
+  "lazy-css-variants-v1",
+  dropHostProvidedTailwind.toString(),
+  dropAnonymousPluginRootScope.toString(),
+  keyPluginScopeOnAttribute.toString(),
+].join("\0");
+
+function applyCssScope(
+  css: string,
+  scope: PluginCssScope,
+  ownsEveryRoot: boolean,
+): string {
+  if (scope === "legacy" || !ownsEveryRoot) return css;
+  return scope === "owned-root"
+    ? dropAnonymousPluginRootScope(css)
+    : keyPluginScopeOnAttribute(css);
+}
+
+export function readPluginCssVariant(
+  css: PluginCssSource,
+  options: { hostTailwind: boolean; scope: PluginCssScope },
+): Buffer {
+  const key = `${options.scope}:${options.hostTailwind ? "host" : "own"}`;
+  const cached = css.variants.get(key);
+  if (cached !== undefined) return cached;
+  const base = options.hostTailwind
+    ? dropHostProvidedTailwind(css.original.toString("utf8"))
+    : null;
+  const variant =
+    base === null && (options.scope === "legacy" || !css.ownsEveryRoot)
+      ? css.original
+      : Buffer.from(
+          applyCssScope(
+            base ?? css.original.toString("utf8"),
+            options.scope,
+            css.ownsEveryRoot,
+          ),
+        );
+  css.variants.set(key, variant);
+  return variant;
 }
 
 export async function loadPluginAppBundle(
   pluginId: string,
   rootDir: string,
+  options: { assetVersion?: string } = {},
 ): Promise<PluginAppBundleSnapshot> {
   const distDir = join(rootDir, "dist");
   const jsPath = join(distDir, "app.js");
@@ -500,38 +521,29 @@ export async function loadPluginAppBundle(
       return { state: { hasApp: true, bundle: null }, assets: null };
     }
   }
-  let css: PluginAppAssets["css"];
+  let cssOriginal: Buffer | null;
   try {
-    const original = await readFile(cssPath);
-    css = {
-      original,
-      withoutHostTailwind: Buffer.from(
-        dropHostProvidedTailwind(original.toString("utf8")),
-      ),
-    };
+    cssOriginal = await readFile(cssPath);
   } catch {
-    css = null;
+    cssOriginal = null;
   }
   const ownsEveryRoot = [js, ...chunkSources.map((chunk) => chunk.bytes)].every(
     (source) => findUnnamedPluginRoots(source.toString("utf8")).length === 0,
   );
-  const ownedRootCss =
-    css !== null && ownsEveryRoot
-      ? transformCss(css, dropAnonymousPluginRootScope)
-      : null;
-  const pluginAttributeCss =
-    css !== null && ownsEveryRoot
-      ? transformCss(css, keyPluginScopeOnAttribute)
-      : null;
+  const css: PluginAppAssets["css"] =
+    cssOriginal === null
+      ? null
+      : { original: cssOriginal, ownsEveryRoot, variants: new Map() };
   const hasher = createHash("sha256").update(js);
   for (const chunk of chunkSources) {
     hasher.update(chunk.file);
     hasher.update(chunk.bytes);
   }
-  for (const variant of [css, ownedRootCss, pluginAttributeCss]) {
-    if (variant === null) continue;
-    hasher.update(variant.original);
-    hasher.update(variant.withoutHostTailwind);
+  if (css !== null) {
+    hasher.update(css.original);
+    hasher.update(css.ownsEveryRoot ? "owns-every-root" : "anonymous-roots");
+    hasher.update(CSS_VARIANT_PIPELINE);
+    hasher.update(options.assetVersion ?? "");
   }
   hasher.update(metaRaw);
   hasher.update(pluginId);
@@ -570,8 +582,6 @@ export async function loadPluginAppBundle(
         ]),
       ),
       css,
-      ownedRootCss,
-      pluginAttributeCss,
       hash,
     },
   };

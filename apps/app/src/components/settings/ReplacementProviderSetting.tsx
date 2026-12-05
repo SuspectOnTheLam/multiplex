@@ -11,6 +11,7 @@ import {
   ChoiceDropdownSetting,
   type ChoiceDropdownOption,
 } from "@bb/shared-ui/settings-choice-dropdown";
+import { BRAND } from "@bb/config/brand";
 
 interface ReplacementProviderSlot {
   pluginId: string;
@@ -64,10 +65,10 @@ export function ReplacementProviderSetting({
           title: "Automatic",
           description:
             automaticProvider === undefined
-              ? `Chooses ${builtIn?.title ?? "bb"}.`
+              ? `Chooses ${builtIn?.title ?? BRAND.productName}.`
               : `Chooses ${automaticProvider.title} (${
                   isBundled(automaticProvider)
-                    ? "from bb"
+                    ? `from ${BRAND.productName}`
                     : automaticProvider.pluginId
                 }).`,
         };
@@ -89,7 +90,7 @@ export function ReplacementProviderSetting({
     isBundled(slot)
       ? {
           key: replacementProviderKey(slot),
-          title: `${titleOf(slot)} (from bb)`,
+          title: `${titleOf(slot)} (from ${BRAND.productName})`,
           description: slot.description ?? `From the ${slot.pluginId} plugin.`,
         }
       : {

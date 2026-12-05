@@ -38,7 +38,7 @@ function appVersion(
         installKind: "npm",
         source: "npm",
         updateAvailable: true,
-        upgradeCommand: "npx bb-app@latest",
+        upgradeCommand: "npx multiplex-app@latest",
         ...response,
       };
     },
@@ -223,7 +223,7 @@ describe("app update service", () => {
     );
     expect(error.body.details).toEqual({ runningThreadCount: 2 });
     expect(error.message).toBe(
-      "2 threads are running. Updating restarts bb and interrupts them.",
+      "2 threads are running. Updating restarts Multiplex and interrupts them.",
     );
     expect(launcher?.requests).toEqual([]);
 
@@ -248,11 +248,11 @@ describe("app update service", () => {
       "threads_running",
     );
     expect(error.message).toBe(
-      "1 thread is running. Updating restarts bb, and it resumes after the update.",
+      "1 thread is running. Updating restarts Multiplex, and it resumes after the update.",
     );
   });
 
-  it("rejects an update when bb is already current", async () => {
+  it("rejects an update when Multiplex is already current", async () => {
     const { service } = createService({
       version: { latestVersion: "1.0.0", updateAvailable: false },
     });
@@ -284,7 +284,7 @@ describe("app update service", () => {
   it("surfaces launcher rejections as conflicts", async () => {
     const launcher = new FakeLauncher();
     launcher.respond = async () => {
-      throw new Error("This bb updates through npm, not source.");
+      throw new Error("This multiplex updates through npm, not source.");
     };
     const { service } = createService({ launcher });
 
@@ -455,7 +455,7 @@ describe("app update service", () => {
     expect(launcher.requests.slice(1)).toEqual([
       {
         message:
-          "1 thread started while bb was downloading the update. Update again to restart.",
+          "1 thread started while Multiplex was downloading the update. Update again to restart.",
         type: "cancel",
       },
     ]);
@@ -473,7 +473,7 @@ describe("app update service", () => {
     expect(launcher.requests.at(-1)).toEqual({ type: "restart" });
   });
 
-  it("holds new sends from the restart decision until bb restarts, and releases them when it does not", async () => {
+  it("holds new sends from the restart decision until Multiplex restarts, and releases them when it does not", async () => {
     let runningThreads = 0;
     const { events, sendHold } = recordingSendHold();
     const launcher = new FakeLauncher();
@@ -737,7 +737,7 @@ function failedResult(version: string): Partial<LauncherAppUpdateStatus> {
   };
 }
 
-describe("checking for bb updates automatically", () => {
+describe("checking for multiplex updates automatically", () => {
   const { first, interval } = AUTO_UPDATE_CHECK_MS;
   beforeEach(() => {
     vi.useFakeTimers({

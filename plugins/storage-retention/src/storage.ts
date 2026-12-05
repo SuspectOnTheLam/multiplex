@@ -1333,7 +1333,7 @@ export function createStorage(
       );
       if (names?.some((name) => isCurrentInstance(developer.path, name)))
         throw new Error(
-          "Cannot remove the development instance this BB is running from",
+          "Cannot remove the development instance this Multiplex server is running from",
         );
       const targets = developer.entries.filter(
         (entry) =>
@@ -1910,7 +1910,7 @@ export function createStorage(
     );
     if (unknown.length > 0)
       throw new Error(
-        `Not a worktree created outside BB in the last scan: ${unknown.join(", ")}`,
+        `Not a worktree created outside Multiplex in the last scan: ${unknown.join(", ")}`,
       );
     const [environments, projects] = await Promise.all([
       readEnvironments(hostId),

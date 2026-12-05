@@ -12,6 +12,7 @@ import {
   NEW_TEXT_STYLE,
   type PluginInstallCountPresentation,
 } from "./plugin-ui";
+import { BRAND } from "@bb/config/brand";
 
 const INSTALL_JOB_LABELS = {
   queued: "Queued",
@@ -119,11 +120,12 @@ export function PluginCatalogInstallControl(
     ? included || props.onUninstall === undefined
     : props.disabled;
   const tooltip = included
-    ? "Included with BB"
+    ? `Included with ${BRAND.productName}`
     : installed
       ? "Installed"
       : disabled
-        ? (props.unavailableReason ?? "Unavailable for this version of BB.")
+        ? (props.unavailableReason ??
+          `Unavailable for this version of ${BRAND.productName}.`)
         : `Install ${displayName}`;
   const stateIcon = installed
     ? "Check"

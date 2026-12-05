@@ -41,7 +41,7 @@ describe("resolveNewPluginTarget", () => {
   });
 });
 
-describe.sequential("bb plugin new dependency install", () => {
+describe.sequential("multiplex plugin new dependency install", () => {
   const originalCwd = process.cwd();
   let workDir: string;
   let logged: string[];
@@ -127,7 +127,7 @@ describe.sequential("bb plugin new dependency install", () => {
     expect(logged).toContain("  npm install --include=dev");
   });
 
-  it("pins the scaffold to this bb's SDK version", async () => {
+  it("pins the scaffold to this Multiplex's SDK version", async () => {
     await runPluginNew(["pinned"]);
 
     const manifest: { devDependencies: Record<string, string> } = JSON.parse(
@@ -142,7 +142,7 @@ describe.sequential("bb plugin new dependency install", () => {
     expect(warned).toEqual([]);
   });
 
-  it("warns, without failing, when this bb's SDK version is not on npm yet", async () => {
+  it("warns, without failing, when this Multiplex's SDK version is not on npm yet", async () => {
     vi.stubEnv("BB_TEST_NPM_VIEW", "missing");
 
     await runPluginNew(["unpublished"]);
@@ -152,7 +152,7 @@ describe.sequential("bb plugin new dependency install", () => {
     );
     const warnings = warned.join("\n");
     expect(warnings).toContain(
-      `@get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this bb's SDK version — was not found on npm`,
+      `@get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this Multiplex's SDK version — was not found on npm`,
     );
     expect(warnings).toContain("npm pack");
   });
@@ -163,7 +163,7 @@ describe.sequential("bb plugin new dependency install", () => {
     await runPluginNew(["missing-package"]);
 
     expect(warned.join("\n")).toContain(
-      `@get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this bb's SDK version — was not found on npm`,
+      `@get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this Multiplex's SDK version — was not found on npm`,
     );
   });
 
@@ -198,7 +198,7 @@ describe.sequential("bb plugin new dependency install", () => {
     expect(warnings).not.toContain("progress line");
   });
 
-  it("records plugin_creation_started with the bb server", async () => {
+  it("records plugin_creation_started with the Multiplex server", async () => {
     const requests: Request[] = [];
     vi.stubGlobal(
       "fetch",
@@ -222,7 +222,7 @@ describe.sequential("bb plugin new dependency install", () => {
     });
   });
 
-  it("stays silent and succeeds when the bb server is unreachable", async () => {
+  it("stays silent and succeeds when the Multiplex server is unreachable", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal(
       "fetch",
@@ -245,11 +245,11 @@ describe.sequential("bb plugin new dependency install", () => {
 
     await runPluginNew(["agentmade"]);
 
-    expect(logged).toContain("  bb plugin install .");
+    expect(logged).toContain("  multiplex plugin install .");
     expect(telemetryFetch).not.toHaveBeenCalled();
   });
 
-  it("gives up on a bb server that never answers", async () => {
+  it("gives up on a Multiplex server that never answers", async () => {
     let aborted = false;
     vi.stubGlobal(
       "fetch",
@@ -267,7 +267,7 @@ describe.sequential("bb plugin new dependency install", () => {
     await runPluginNew(["stalled"]);
 
     expect(aborted).toBe(true);
-    expect(logged).toContain("  bb plugin install .");
+    expect(logged).toContain("  multiplex plugin install .");
     expect(warned).toEqual([]);
   }, 10_000);
 

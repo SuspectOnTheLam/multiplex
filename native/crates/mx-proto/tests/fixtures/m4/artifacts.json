@@ -1,0 +1,44 @@
+{
+  "PublishedArtifact": [
+    {"id":"a1","orgId":"o1","ownerId":"u1","ownerLogin":"me","title":"Q3 report","visibility":"org","version":3,"url":"https://api.multiplex.build/a/a1","workspaceId":"w1","path":".multiplex/artifacts/report.html","comments":2,"createdAt":1764700000000,"updatedAt":1764700000500},
+    {"id":"a2","orgId":"o1","ownerId":"u2","ownerLogin":"ana","title":"Mock","visibility":"public","version":1,"url":"https://api.multiplex.build/a/a2","comments":0,"createdAt":1,"updatedAt":1}
+  ],
+  "ArtifactPublishParams": [
+    {"workspaceId":"w1","path":".multiplex/artifacts/report.html","title":"Q3 report","visibility":"org","orgId":"o1"},
+    {"workspaceId":"w1","path":".multiplex/notes.md","visibility":"private"}
+  ],
+  "ArtifactPublishedParams": [
+    {"scope":"org","orgId":"o1"},
+    {"scope":"mine"}
+  ],
+  "ArtifactPublishedResult": [
+    {"artifacts":[{"id":"a1","orgId":"o1","ownerId":"u1","ownerLogin":"me","title":"Q3 report","visibility":"org","version":3,"url":"https://api.multiplex.build/a/a1","workspaceId":"w1","path":".multiplex/artifacts/report.html","comments":2,"createdAt":1764700000000,"updatedAt":1764700000500},{"id":"a2","orgId":"o1","ownerId":"u2","ownerLogin":"ana","title":"Mock","visibility":"public","version":1,"url":"https://api.multiplex.build/a/a2","comments":0,"createdAt":1,"updatedAt":1}]}
+  ],
+  "ArtifactVersionsResult": [
+    {"versions":[{"version":3,"size":20480,"createdAt":1764700000500,"createdBy":"u1"},{"version":2,"size":19000,"createdAt":1764700000000,"createdBy":"u1"}]}
+  ],
+  "ArtifactVersionParams": [
+    {"id":"a1","version":2},
+    {"id":"a1"}
+  ],
+  "ArtifactContentResult": [
+    {"html":"<!doctype html><h1>Q3</h1>","version":3}
+  ],
+  "ArtifactSetVisibilityParams": [
+    {"id":"a1","visibility":"public"}
+  ],
+  "ArtifactComment": [
+    {"id":"ac1","artifactId":"a1","version":3,"userId":"u2","login":"ana","body":"Typo here","anchor":{"selector":"#summary > p","x":0.25,"y":0.5},"createdAt":1764700000600,"resolvedAt":1764700000700},
+    {"id":"ac2","artifactId":"a1","version":2,"userId":"u1","login":"me","body":"Ship it","createdAt":1}
+  ],
+  "ArtifactCommentsResult": [
+    {"comments":[{"id":"ac1","artifactId":"a1","version":3,"userId":"u2","login":"ana","body":"Typo here","anchor":{"selector":"#summary > p","x":0.25,"y":0.5},"createdAt":1764700000600,"resolvedAt":1764700000700}]}
+  ],
+  "ArtifactCommentParams": [
+    {"id":"a1","version":3,"body":"Typo here","anchor":{"selector":"#summary > p","x":0.25,"y":0.5}},
+    {"id":"a1","version":3,"body":"Nice"}
+  ],
+  "ArtifactResolveCommentParams": [
+    {"id":"a1","commentId":"ac1","resolved":true}
+  ]
+}

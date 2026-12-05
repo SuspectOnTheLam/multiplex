@@ -7,6 +7,7 @@ import {
 } from "@bb/server-contract";
 import { useSyncExternalStore } from "react";
 import { asHttpError } from "./http-error";
+import { BRAND } from "@bb/config/brand";
 
 export const PAIR_ROUTE_PATH = "/pair";
 
@@ -42,7 +43,9 @@ export function readAccessStateFromAppShell(doc: Document): AppShellAccess {
       JSON.parse(element.textContent ?? ""),
     );
   } catch {
-    console.warn("bb: ignoring an unreadable access state in the app shell");
+    console.warn(
+      `${BRAND.productName}: ignoring an unreadable access state in the app shell`,
+    );
     return "unknown";
   }
   if (!parsed.success) return "unknown";

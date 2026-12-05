@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { Command, CommanderError } from "commander";
+import { BRAND } from "@bb/config/brand";
 import { maybeReexecViaBbCli } from "./bb-cli-reexec.js";
 import {
-  CORE_COMMAND_GROUPS,
+  ALL_COMMAND_GROUPS,
   type CommandGroupDeps,
   pluginProxyCandidate,
   selectCommandGroups,
@@ -19,15 +20,15 @@ maybeReexecViaBbCli();
 const program = new Command();
 
 program
-  .name("bb")
-  .description("BB CLI - manage your AI coding agents")
+  .name(BRAND.cliName)
+  .description(`${BRAND.productName} CLI - manage your AI coding agents`)
   .enablePositionalOptions()
   .exitOverride()
   .showSuggestionAfterError(false)
   .version(resolveBbCliVersion());
 
 const KNOWN_COMMAND_NAMES: ReadonlySet<string> = new Set([
-  ...CORE_COMMAND_GROUPS.map((group) => group.name),
+  ...ALL_COMMAND_GROUPS.map((group) => group.name),
   "help",
 ]);
 
@@ -78,8 +79,8 @@ async function tryPluginCommandProxy(
     );
     if (disabledId !== null) {
       console.error(
-        `bb ${candidate} is provided by the "${disabledId}" plugin, which is disabled — ` +
-          `run \`bb plugin enable ${disabledId}\` or enable it in Plugins.`,
+        `${BRAND.cliName} ${candidate} is provided by the "${disabledId}" plugin, which is disabled — ` +
+          `run \`${BRAND.cliName} plugin enable ${disabledId}\` or enable it in Plugins.`,
       );
       process.exit(1);
     }
@@ -242,10 +243,10 @@ Current context:
   BB_SERVER_URL: ${context.serverUrl}
 
 Quick start:
-  bb status
-  bb project list
-  bb thread show <id>
-  bb thread spawn --project <id> --provider codex --prompt "..."
+  ${BRAND.cliName} status
+  ${BRAND.cliName} project list
+  ${BRAND.cliName} thread show <id>
+  ${BRAND.cliName} thread spawn --project <id> --provider codex --prompt "..."
 `;
   });
 

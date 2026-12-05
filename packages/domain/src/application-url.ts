@@ -1,4 +1,5 @@
 import type { ApplicationLinkApprovals } from "./application-link-approvals.js";
+import { BRAND } from "./brand.js";
 
 const BLOCKED_SCHEMES = new Set([
   "http",
@@ -23,6 +24,7 @@ const BLOCKED_SCHEMES = new Set([
   "shell",
   "smb",
   "bb",
+  BRAND.urlScheme,
   "vscode",
   "vscode-insiders",
   "cursor",

@@ -86,7 +86,7 @@ describe("item sweeps", () => {
     );
     expect(error).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ attempts: 8, itemKey: "a" }),
-      "Sweep item needs recovery; retrying hourly until it succeeds or bb server sweeps retry",
+      "Sweep item needs recovery; retrying hourly until it succeeds or multiplex server sweeps retry",
     );
     await sweep.run(deps, now - 1);
     expect(calls).toBe(10);

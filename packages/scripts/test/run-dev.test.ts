@@ -64,6 +64,8 @@ describe("run-dev", () => {
       [1, "/repo/port-3079"],
       [3886, "/repo/port-3186"],
       [3887, "/repo/port-6427"],
+      [3986, "/repo/port-9938"],
+      [3987, "/repo/port-4698"],
       [7998, "/repo/port-57923"],
       [7999, "/repo/port-7517"],
     ]);
@@ -74,8 +76,11 @@ describe("run-dev", () => {
       ]),
     );
 
-    expect(portsByOffset.get(3886)?.cloudPort).toBe(59000);
-    expect(portsByOffset.get(3887)?.cloudPort).toBe(59001);
+    // Multiplex's packaged ports, then a side-by-side stock bb's.
+    expect(portsByOffset.get(3986)?.cloudPort).toBe(59000);
+    expect(portsByOffset.get(3987)?.cloudPort).toBe(59001);
+    expect(portsByOffset.get(3886)?.cloudPort).toBe(59002);
+    expect(portsByOffset.get(3887)?.cloudPort).toBe(59003);
     expect(portsByOffset.get(7998)?.cloudPort).toBe(42998);
     expect(portsByOffset.get(7999)?.cloudPort).toBe(42999);
     expect(portsByOffset.get(0)?.cloudWorkerPort).toBe(43000);
@@ -130,7 +135,7 @@ describe("run-dev", () => {
     const homeDir = path.resolve("/Users/tester");
     const repoRoot = path.join(
       homeDir,
-      ".bb-dev/code-bb-abc123/worktrees/env_feature/bb",
+      ".multiplex-dev/code-bb-abc123/worktrees/env_feature/bb",
     );
     const config = resolveDevInstanceConfig({
       homeDir,
@@ -138,8 +143,8 @@ describe("run-dev", () => {
     });
 
     const inheritedSkillsRootPaths = [
-      path.join(homeDir, ".bb-dev", "code-bb-abc123", "skills"),
-      path.join(homeDir, ".bb", "skills"),
+      path.join(homeDir, ".multiplex-dev", "code-bb-abc123", "skills"),
+      path.join(homeDir, ".multiplex", "skills"),
     ];
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual(
       inheritedSkillsRootPaths,
@@ -151,17 +156,17 @@ describe("run-dev", () => {
 
   it("dedupes inherited bb skills for prod-managed worktree dev apps", () => {
     const homeDir = path.resolve("/Users/tester");
-    const repoRoot = path.join(homeDir, ".bb/worktrees/env_feature/bb");
+    const repoRoot = path.join(homeDir, ".multiplex/worktrees/env_feature/bb");
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot,
     });
 
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual([
-      path.join(homeDir, ".bb", "skills"),
+      path.join(homeDir, ".multiplex", "skills"),
     ]);
     expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      BB_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".bb", "skills"),
+      BB_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".multiplex", "skills"),
     });
   });
 
@@ -174,10 +179,10 @@ describe("run-dev", () => {
     });
 
     expect(resolveInheritedDevSkillsRootPaths({ homeDir, repoRoot })).toEqual([
-      path.join(homeDir, ".bb", "skills"),
+      path.join(homeDir, ".multiplex", "skills"),
     ]);
     expect(toDevProcessEnv({ baseEnv: {}, config })).toMatchObject({
-      BB_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".bb", "skills"),
+      BB_INHERITED_SKILLS_ROOTS: path.join(homeDir, ".multiplex", "skills"),
     });
   });
 
@@ -331,7 +336,7 @@ describe("run-dev", () => {
 
   it("migrates legacy flat dev data into the checkout instance", async () => {
     const homeDir = await makeTempDir("bb-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
+    const legacyDataDir = path.join(homeDir, ".multiplex-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot: path.join(homeDir, "src", "bb"),
@@ -411,7 +416,7 @@ describe("run-dev", () => {
 
   it("skips migration when the target instance already has data", async () => {
     const homeDir = await makeTempDir("bb-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
+    const legacyDataDir = path.join(homeDir, ".multiplex-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot: path.join(homeDir, "src", "bb"),
@@ -449,7 +454,7 @@ describe("run-dev", () => {
 
   it("skips migration when legacy dev data has no migratable entries", async () => {
     const homeDir = await makeTempDir("bb-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
+    const legacyDataDir = path.join(homeDir, ".multiplex-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot: path.join(homeDir, "src", "bb"),
@@ -466,7 +471,7 @@ describe("run-dev", () => {
 
   it("rolls back already moved entries when migration rename fails", async () => {
     const homeDir = await makeTempDir("bb-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
+    const legacyDataDir = path.join(homeDir, ".multiplex-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot: path.join(homeDir, "src", "bb"),
@@ -512,7 +517,7 @@ describe("run-dev", () => {
 
   it("does not migrate legacy data while a legacy dev supervisor is running", async () => {
     const homeDir = await makeTempDir("bb-dev-home-");
-    const legacyDataDir = path.join(homeDir, ".bb-dev");
+    const legacyDataDir = path.join(homeDir, ".multiplex-dev");
     const config = resolveDevInstanceConfig({
       homeDir,
       repoRoot: path.join(homeDir, "src", "bb"),

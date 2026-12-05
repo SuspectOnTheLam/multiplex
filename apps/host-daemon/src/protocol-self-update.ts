@@ -14,6 +14,7 @@ import { HOST_DAEMON_PROTOCOL_VERSION } from "@bb/host-daemon-contract";
 import type { HostDaemonLogger } from "./logger.js";
 import { responseContent, type FetchFn } from "./server-client.js";
 import type { ServerRouteTarget } from "./server-routes.js";
+import { BRAND } from "@bb/config/brand";
 
 const execFileAsync = execHostFile;
 export const SELF_UPDATE_INITIAL_RETRY_DELAY_MS = 5_000;
@@ -356,7 +357,7 @@ export function createProtocolSelfUpdater(
           if (response.status === 304 && installedDigest !== null) {
             options.logger.info(
               { artifactDigest: installedDigest },
-              "The server-matched bb host artifact is already installed; restarting the daemon.",
+              `The server-matched ${BRAND.productName} host artifact is already installed; restarting the daemon.`,
             );
             return "updated";
           }
@@ -388,7 +389,7 @@ export function createProtocolSelfUpdater(
             serverProtocolVersion: server.protocolVersion,
             serverVersion: server.version,
           },
-          "Installed the server-matched bb host package; restarting the daemon.",
+          `Installed the server-matched ${BRAND.productName} host package; restarting the daemon.`,
         );
         return "updated";
       } catch (error) {

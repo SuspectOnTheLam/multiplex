@@ -8,7 +8,7 @@ import {
 import { timelineWindowJsonLength } from "./timeline-window-tag.js";
 
 const MAX_ENTRIES = 512;
-const MAX_BYTES = 64 * 1024 * 1024;
+const MAX_BYTES = 32 * 1024 * 1024;
 const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
 
 export function createThreadTimelineWindowCache(): ThreadDerivedCache<ThreadTimelineResponse> {

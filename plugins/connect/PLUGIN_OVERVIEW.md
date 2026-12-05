@@ -1,4 +1,4 @@
-Open your bb from a phone or another computer. Once this bb is signed in to your bb account, it answers at `https://<handle>.getbb.app` for anyone signed in to your getbb.app account.
+Open your bb from a phone or another computer. Once this bb is signed in to your bb account, it answers at `https://<handle>.api.multiplex.build` for anyone signed in to your multiplex.build account.
 
 ## What you get
 
@@ -10,7 +10,7 @@ Open your bb from a phone or another computer. Once this bb is signed in to your
 
 ## How it works
 
-Remote access uses the bb account plugin. Sign in from the setup guide, Settings → bb connect, Settings → bb account, or `bb account login`. Starting a sign-in in bb opens getbb.app in your browser. A pairing code from the getbb.app dashboard also works: paste it in Settings or run `bb connect --code <code>`. Remote access starts as soon as the account is signed in, and connects with the server credential bb account holds. The plugin reconnects after a drop, and signs out if getbb.app no longer accepts the credential.
+Remote access uses the bb account plugin. Sign in from the setup guide, Settings → bb connect, Settings → bb account, or `bb account login`. Starting a sign-in in bb opens multiplex.build in your browser. A pairing code from the multiplex.build dashboard also works: paste it in Settings or run `bb connect --code <code>`. Remote access starts as soon as the account is signed in, and connects with the server credential bb account holds. The plugin reconnects after a drop, and signs out if multiplex.build no longer accepts the credential.
 
 `bb connect off`, or the Remote access switch in the plugin settings, turns remote access off and keeps this bb signed in; `bb connect on` turns it back on. `bb account logout` forgets the pairing. Disable the plugin to cut all remote access at once.
 
@@ -20,4 +20,4 @@ When you view bb remotely, agents are told to share servers with `bb connect exp
 
 ## Requirements
 
-A getbb.app account and the bb account plugin. Share links open only for viewers with your getbb.app session; they are not public. Mobile pairing is available under Mobile → Add mobile device.
+A multiplex.build account and the bb account plugin. Share links open only for viewers with your multiplex.build session; they are not public. Mobile pairing is available under Mobile → Add mobile device.

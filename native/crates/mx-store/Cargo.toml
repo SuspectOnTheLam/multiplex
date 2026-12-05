@@ -1,0 +1,20 @@
+[package]
+name = "mx-store"
+description = "Multiplex SQLite persistence (protocols.md §2.7): migrations, repositories, session events and chat items"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mx-proto = { path = "../mx-proto" }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1.0.200", features = ["derive"] }
+serde_json = "1.0.120"
+thiserror = "2"
+tokio = { version = "1.54", features = ["sync", "rt"] }
+uuid = { version = "1.29", features = ["v7"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1.54", features = ["sync", "rt", "rt-multi-thread", "macros"] }

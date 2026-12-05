@@ -111,3 +111,22 @@ provider-recordings/raw/
 
 .ci-health/
 .test-durations/
+
+# --- Multiplex additions ---
+node_modules/
+out/
+dist/
+site/.wrangler/
+.DS_Store
+target/
+.build/
+dist/
+.wrangler/
+*.xcodeproj/xcuserdata/
+
+# Local secrets for wrangler dev
+.dev.vars*
+# Vendored agent tooling (REA skill), not part of the product
+.claude/skills/
+__pycache__/
+*.pyc

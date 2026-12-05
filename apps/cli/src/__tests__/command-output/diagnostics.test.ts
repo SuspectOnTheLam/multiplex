@@ -23,7 +23,7 @@ function logLine(overrides: Record<string, unknown>): string {
   });
 }
 
-describe("bb diagnostics cli-errors", () => {
+describe("multiplex diagnostics cli-errors", () => {
   setupCommandOutputTestEnvironment();
   let dataDir: string;
 
@@ -72,7 +72,7 @@ describe("bb diagnostics cli-errors", () => {
     );
 
     expect(collectLogLines(vi.mocked(console.log))).toEqual([
-      `No failed bb invocations recorded in ${join(dataDir, "logs", "cli-errors.jsonl")}`,
+      `No failed Multiplex invocations recorded in ${join(dataDir, "logs", "cli-errors.jsonl")}`,
     ]);
   });
 

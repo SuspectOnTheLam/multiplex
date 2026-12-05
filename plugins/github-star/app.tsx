@@ -79,9 +79,11 @@ function StarToast({ onStar, pluginId, toastId }: StarToastProps) {
           <Icon name="GithubLogo" className="size-4" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium leading-5">Enjoying bb?</div>
+          <div className="text-sm font-medium leading-5">
+            Enjoying Multiplex?
+          </div>
           <div className="mt-0.5 flex min-w-0 flex-col items-start gap-2 text-xs leading-5 text-muted-foreground">
-            <div>A star on GitHub helps bb grow.</div>
+            <div>Multiplex is built on bb. A star on GitHub helps bb grow.</div>
             <Button
               type="button"
               variant="link"

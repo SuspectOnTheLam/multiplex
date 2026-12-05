@@ -40,7 +40,10 @@ function stubServer(): RecordedRequest[] {
         );
       }
       return Response.json(
-        { code: "unauthenticated", message: "Sign in to this bb first." },
+        {
+          code: "unauthenticated",
+          message: "Sign in to this Multiplex first.",
+        },
         { status: 401 },
       );
     }),
@@ -74,7 +77,7 @@ describe("AccessGate", () => {
     );
     expect(screen.getByText("app content")).toBeTruthy();
 
-    await screen.findByRole("heading", { name: "Sign in to this bb" });
+    await screen.findByRole("heading", { name: "Sign in to this Multiplex" });
     expect(screen.queryByText("app content")).toBeNull();
 
     const input = screen.getByPlaceholderText("XXXXX-XXXXX");
@@ -86,7 +89,7 @@ describe("AccessGate", () => {
       "That code is wrong",
     );
     expect(
-      screen.getByRole("heading", { name: "Sign in to this bb" }),
+      screen.getByRole("heading", { name: "Sign in to this Multiplex" }),
     ).toBeTruthy();
   });
 });

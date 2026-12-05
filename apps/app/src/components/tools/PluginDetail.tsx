@@ -88,6 +88,7 @@ import {
   isOfficialPlugin,
   OFFICIAL_PLUGIN_MARKETPLACE,
 } from "@/lib/official-plugins";
+import { BRAND } from "@bb/config/brand";
 
 function pluginMarketplaceUrl({
   marketplace,
@@ -124,12 +125,14 @@ export function pluginIsLocalSource(plugin: PluginListItem): boolean {
 }
 
 export function pluginRemovalLabel(plugin: PluginListItem): string {
-  return pluginIsLocalSource(plugin) ? "Remove from bb" : "Uninstall";
+  return pluginIsLocalSource(plugin)
+    ? `Remove from ${BRAND.productName}`
+    : "Uninstall";
 }
 
 export function pluginRemovalDescription(plugin: PluginListItem): string {
   return pluginIsLocalSource(plugin)
-    ? `Remove "${plugin.id}" from bb and delete its settings, secrets, stored files, and schedules? Its source files stay on disk. To move it to another directory, install the new path instead; that keeps its settings.`
+    ? `Remove "${plugin.id}" from ${BRAND.productName} and delete its settings, secrets, stored files, and schedules? Its source files stay on disk. To move it to another directory, install the new path instead; that keeps its settings.`
     : `Uninstall "${plugin.id}" and delete its managed files, settings, secrets, stored files, and schedules?`;
 }
 
@@ -362,7 +365,7 @@ export function CatalogPluginDetailBanner({
       <PluginBannerBar
         tone="warning"
         icon="AlertTriangle"
-        title="Update bb to install this plugin"
+        title={`Update ${BRAND.productName} to install this plugin`}
         detail={entry.incompatibleReason}
       />
     );
@@ -540,7 +543,7 @@ export function PluginDetail({
   const updatesWithBb = plugin.source.startsWith("builtin:");
   const installedAt = sourceQuery.data?.installedAt ?? null;
   const installedValue = updatesWithBb
-    ? "Updates with bb"
+    ? `Updates with ${BRAND.productName}`
     : installedAt !== null
       ? formatAbsoluteDate(installedAt)
       : sourceQuery.isPending
@@ -587,7 +590,7 @@ export function PluginDetail({
       disabled: pending || plugin.provenance === "builtin",
       disabledReason:
         plugin.provenance === "builtin"
-          ? "Included with BB; disable this plugin instead."
+          ? `Included with ${BRAND.productName}; disable this plugin instead.`
           : undefined,
       onSelect: () => onDelete(plugin),
     },

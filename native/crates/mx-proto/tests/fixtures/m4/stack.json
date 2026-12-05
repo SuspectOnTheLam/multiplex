@@ -1,0 +1,35 @@
+{
+  "StackEntry": [
+    {"workspaceId":"w8","shortId":19,"title":"Step 1","branch":"me/lisbon","parentBranch":"main","pr":{"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000},"needsRestack":false,"ahead":2,"behind":0,"state":"open"},
+    {"workspaceId":"w10","shortId":21,"title":"Step 2","branch":"me/oslo","parentBranch":"me/lisbon","needsRestack":true,"ahead":1,"behind":3,"state":"merged"}
+  ],
+  "StackGetResult": [
+    {"entries":[{"workspaceId":"w8","shortId":19,"title":"Step 1","branch":"me/lisbon","parentBranch":"main","needsRestack":false,"ahead":0,"behind":0,"state":"archived"}]}
+  ],
+  "StackWorkspaceParams": [
+    {"workspaceId":"w10"}
+  ],
+  "StackSubmitParams": [
+    {"workspaceId":"w10","draft":true},
+    {"workspaceId":"w10"}
+  ],
+  "StackRestackResult": [
+    {"restacked":["w10"],"conflict":{"workspaceId":"w11","files":["src/a.ts"]}},
+    {"restacked":[]}
+  ],
+  "StackSubmitResult": [
+    {"prs":[{"workspaceId":"w8","number":12,"url":"https://github.com/me/api/pull/12","created":false},{"workspaceId":"w10","number":13,"url":"https://github.com/me/api/pull/13","created":true}]}
+  ],
+  "WorkspaceSourceInput": [
+    {"kind":"stack","parentWorkspaceId":"w8"}
+  ],
+  "WorkspaceSource": [
+    {"kind":"stack","parentWorkspaceId":"w8"}
+  ],
+  "Job": [
+    {"id":"j9","kind":"restack","title":"Restacking 2 workspaces","state":"failed","error":{"reason":"GIT_FAILED","kind":"conflict","message":"Rebase stopped on a conflict"},"result":{"restacked":[],"conflict":{"workspaceId":"w10","files":["src/a.ts"]}},"startedAt":1,"endedAt":2},
+    {"id":"j10","kind":"stackSubmit","title":"Submitting the stack","state":"running","startedAt":1},
+    {"id":"j11","kind":"artifactPublish","title":"Publishing report.html","state":"succeeded","startedAt":1,"endedAt":2},
+    {"id":"j12","kind":"agentConfigSync","title":"Copying configs to Codex","state":"succeeded","result":{"changes":[]},"startedAt":1,"endedAt":2}
+  ]
+}

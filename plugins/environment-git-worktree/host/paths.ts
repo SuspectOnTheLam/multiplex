@@ -152,7 +152,7 @@ export function resolveFolderWorktreePaths(args: {
   if (environmentRoot === null) {
     throw new WorkspaceError(
       "invalid_source_path",
-      `${args.mainPath} is not a worktree bb manages, so no folder worktrees can be made next to it`,
+      `${args.mainPath} is not a worktree Multiplex manages, so no folder worktrees can be made next to it`,
     );
   }
   const taken = new Set([path.basename(args.mainPath)]);

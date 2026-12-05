@@ -610,14 +610,14 @@ describe("planAcpElicitation", () => {
     ).toHaveLength(10);
     expect(planGeneric(form(ompQuestions(11), "Pick", []))).toEqual({
       kind: "unsupported",
-      reason: "bb shows at most 10 questions and this form has 11",
+      reason: "Multiplex shows at most 10 questions and this form has 11",
     });
   });
 
   it("refuses forms it cannot show, with the reason", () => {
     expect(planGeneric({ mode: "url", url: "https://example.com" })).toEqual({
       kind: "unsupported",
-      reason: 'bb does not offer the "url" elicitation mode',
+      reason: 'Multiplex does not offer the "url" elicitation mode',
     });
     expect(
       planGeneric(
@@ -632,11 +632,11 @@ describe("planAcpElicitation", () => {
       ),
     ).toEqual({
       kind: "unsupported",
-      reason: "bb shows at most 10 questions and this form has 11",
+      reason: "Multiplex shows at most 10 questions and this form has 11",
     });
     expect(planGeneric(form({ nested: { type: "object" } }))).toEqual({
       kind: "unsupported",
-      reason: 'bb cannot show the field "nested"',
+      reason: 'Multiplex cannot show the field "nested"',
     });
   });
 });

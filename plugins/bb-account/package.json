@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Signs this bb in to your getbb.app account and holds its server credential for remote access and hosted services.",
+  "description": "Signs Multiplex in to your multiplex.build account and holds its server credential for remote access and hosted services.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.63"
   },
   "bb": {
-    "name": "bb account",
-    "description": "Signs this bb in to your getbb.app account and holds its server credential for remote access and hosted services.",
+    "name": "Multiplex account",
+    "description": "Signs Multiplex in to your multiplex.build account and holds its server credential for remote access and hosted services.",
     "branding": {
       "icon": "UserRound"
     },

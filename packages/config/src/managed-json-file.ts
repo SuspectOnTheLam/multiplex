@@ -1,6 +1,7 @@
 import { mkdir, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { FileLockTimeoutError, withFileLock } from "./file-lock.js";
+import { BRAND } from "./brand.js";
 
 const LOCK_TIMEOUT_MS = 5_000;
 
@@ -46,7 +47,7 @@ export async function mutateManagedJsonFile<T extends object>(args: {
   } catch (error) {
     if (error instanceof FileLockTimeoutError) {
       throw new Error(
-        `Timed out waiting to update ${args.path}; another bb command is updating it. Retry the command.`,
+        `Timed out waiting to update ${args.path}; another ${BRAND.cliName} command is updating it. Retry the command.`,
       );
     }
     throw error;

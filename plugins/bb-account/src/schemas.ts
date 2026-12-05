@@ -19,8 +19,10 @@ export const accountSchema = z
     serverLabel: z.string(),
     serverUrl: z
       .string()
-      .describe("Gate origin, e.g. https://<label>.getbb.app"),
-    baseUrl: z.string().describe("Apex origin, e.g. https://getbb.app"),
+      .describe("Gate origin, e.g. https://<label>.api.multiplex.build"),
+    baseUrl: z
+      .string()
+      .describe("Apex origin, e.g. https://api.multiplex.build"),
   })
   .strict();
 
@@ -39,7 +41,7 @@ export const accountStatusSchema = z.discriminatedUnion("state", [
       state: z
         .literal("profile-pending")
         .describe(
-          "bb holds a server credential but hasn't loaded its account yet; it keeps retrying",
+          "Multiplex holds a server credential but hasn't loaded its account yet; it keeps retrying",
         ),
       revision: z.number().int().nonnegative(),
       account: z.null(),

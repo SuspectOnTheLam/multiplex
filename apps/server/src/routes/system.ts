@@ -105,6 +105,7 @@ import {
 import { environmentProviderMachineAvailability } from "../services/environments/provider-machine-availability.js";
 import { machineProviderAcceptsEmptyInputs } from "../services/machines/provider-availability.js";
 import { requirePublicProject } from "../services/lib/entity-lookup.js";
+import { BRAND } from "@bb/config/brand";
 
 const LEADING_ENVIRONMENT_PROVIDER_IDS: readonly string[] = [
   "project-checkout",
@@ -802,7 +803,7 @@ function assertCliCommandChangeAllowed(context: RequestAccessReader): void {
     throw new ApiError(
       403,
       "forbidden",
-      "Machine credentials cannot change the bb command on the bb server's computer",
+      `Machine credentials cannot change the ${BRAND.cliName} command on the ${BRAND.productName} server's computer`,
     );
   }
 }
@@ -812,7 +813,7 @@ function assertAppUpdateAllowed(context: RequestAccessReader): void {
     throw new ApiError(
       403,
       "forbidden",
-      "Machine credentials cannot update the bb server",
+      `Machine credentials cannot update the ${BRAND.productName} server`,
     );
   }
 }

@@ -1,0 +1,10 @@
+[
+  {"number":1,"repoKey":"","portBase":57610},
+  {"number":1,"repoKey":"a","portBase":57200},
+  {"number":2,"repoKey":"a","portBase":57210},
+  {"number":1001,"repoKey":"a","portBase":57200},
+  {"number":1,"repoKey":"wilson/multiplex","portBase":59820},
+  {"number":2,"repoKey":"wilson/multiplex","portBase":59830},
+  {"number":7,"repoKey":"anthropics/claude-code","portBase":64130},
+  {"number":1,"repoKey":"multiplex","portBase":61910}
+]

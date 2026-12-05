@@ -22,6 +22,7 @@ import {
   resolveMachineId,
   selectMachines,
 } from "./machine.js";
+import { BRAND } from "@bb/config/brand";
 
 const APP_UPDATE_POLL_INTERVAL_MS = 1_000;
 const APP_UPDATE_WAIT_TIMEOUT_MS = 15 * 60 * 1000;
@@ -199,7 +200,7 @@ function unsupportedAppUpdateMessage(status: SystemAppUpdateStatus): string {
     case "desktop":
       return "The desktop app updates itself; use its update controls.";
     case "unmanaged":
-      return "In-app updates are off. Start bb with `npx bb-app start` or `pnpm start`, without `--no-in-app-updates`, to turn them on.";
+      return `In-app updates are off. Start ${BRAND.productName} with \`npx ${BRAND.npmPackageName} start\` or \`pnpm start\`, without \`--no-in-app-updates\`, to turn them on.`;
   }
 }
 
@@ -218,7 +219,7 @@ function isWaitingForThreads(status: SystemAppUpdateStatus): boolean {
 function printScheduledUpdate(status: SystemAppUpdateStatus): void {
   console.log(describeScheduledUpdate(status));
   console.log(
-    "Run bb updates app apply --yes to update now, or bb updates app cancel to skip this version.",
+    `Run ${BRAND.cliName} updates app apply --yes to update now, or ${BRAND.cliName} updates app cancel to skip this version.`,
   );
 }
 
@@ -236,19 +237,19 @@ function describeScheduledUpdate(status: SystemAppUpdateStatus): string {
     const minutes = Math.round(requiredIdleMs / 60_000);
     const idle = `${String(minutes)} minute${minutes === 1 ? "" : "s"}`;
     return count === 0
-      ? `bb will update to ${target} once no thread has run for ${idle}.`
-      : `bb will update to ${target} once no thread has run for ${idle} (${String(count)} running).`;
+      ? `${BRAND.productName} will update to ${target} once no thread has run for ${idle}.`
+      : `${BRAND.productName} will update to ${target} once no thread has run for ${idle} (${String(count)} running).`;
   }
   return count === 0
-    ? `All threads are idle; bb will update to ${target} shortly.`
-    : `bb will update to ${target} when all threads are idle (${String(count)} running).`;
+    ? `All threads are idle; ${BRAND.productName} will update to ${target} shortly.`
+    : `${BRAND.productName} will update to ${target} when all threads are idle (${String(count)} running).`;
 }
 
 function describeAppUpdateResult(result: SystemAppUpdateResult): string {
   const target = formatRevision(result.to);
   switch (result.outcome) {
     case "updated":
-      return `Updated bb to ${target}.`;
+      return `Updated ${BRAND.productName} to ${target}.`;
     case "failed":
       return `Update to ${target} failed: ${result.message ?? "unknown error"}`;
   }
@@ -294,7 +295,7 @@ function appRowFromStatus(args: {
                   : UPDATE_STATE_PRESENTATION["up-to-date"].label
             : appUpdate.blocked !== null
               ? `${UPDATE_STATE_PRESENTATION["update-available"].label} (blocked: ${appUpdate.blocked.message})`
-              : `${UPDATE_STATE_PRESENTATION["update-available"].label} (run: bb updates app apply)`;
+              : `${UPDATE_STATE_PRESENTATION["update-available"].label} (run: ${BRAND.cliName} updates app apply)`;
     return [
       "bb-app",
       target === null ? current : `${current} -> ${target}`,
@@ -367,7 +368,7 @@ function printAppUpdateStatus(status: SystemAppUpdateStatus): void {
   }
   if (status.autoUpdate && status.availableSkipped) {
     console.log(
-      "Skipped: automatic updates wait for a newer version. bb updates app apply still installs this one.",
+      `Skipped: automatic updates wait for a newer version. ${BRAND.cliName} updates app apply still installs this one.`,
     );
   }
   if (status.blocked !== null) {
@@ -375,7 +376,9 @@ function printAppUpdateStatus(status: SystemAppUpdateStatus): void {
   } else if (isWaitingForThreads(status)) {
     printScheduledUpdate(status);
   } else if (target !== null && status.activity.phase === "idle") {
-    console.log("Run bb updates app apply to update and restart bb.");
+    console.log(
+      `Run ${BRAND.cliName} updates app apply to update and restart ${BRAND.productName}.`,
+    );
   }
   if (status.lastResult !== null && !status.lastResult.acknowledged) {
     console.log(describeAppUpdateResult(status.lastResult));
@@ -402,7 +405,7 @@ async function waitForAppUpdate(args: {
     await delay(APP_UPDATE_POLL_INTERVAL_MS);
     const status = await readAppUpdateStatus(args.sdk, false);
     if (status === null) {
-      report("Restarting bb…");
+      report(`Restarting ${BRAND.productName}…`);
       continue;
     }
     const result = status.lastResult;
@@ -413,11 +416,11 @@ async function waitForAppUpdate(args: {
     if (status.activity.phase === "preparing") {
       report(`${status.activity.step}…`);
     } else if (status.activity.phase === "restarting") {
-      report("Restarting bb…");
+      report(`Restarting ${BRAND.productName}…`);
     }
   }
   throw new CliExitError(
-    "Timed out waiting for the update to finish. Run bb updates app to check on it; if bb did not come back, check the terminal running it.",
+    `Timed out waiting for the update to finish. Run ${BRAND.cliName} updates app to check on it; if ${BRAND.productName} did not come back, check the terminal running it.`,
     1,
   );
 }
@@ -428,11 +431,15 @@ function registerAppUpdateCommands(
 ): void {
   const app = updates
     .command("app")
-    .description("Inspect and apply in-app updates to bb itself");
+    .description(
+      `Inspect and apply in-app updates to ${BRAND.productName} itself`,
+    );
 
   app
     .command("status", { isDefault: true })
-    .description("Show whether bb can update itself and what is available")
+    .description(
+      `Show whether ${BRAND.productName} can update itself and what is available`,
+    )
     .option("--json", "Print machine-readable JSON output")
     .action(
       action(async (opts: AppUpdateStatusOptions) => {
@@ -445,7 +452,9 @@ function registerAppUpdateCommands(
 
   app
     .command("apply")
-    .description("Download the available bb update and restart bb into it")
+    .description(
+      `Download the available ${BRAND.productName} update and restart ${BRAND.productName} into it`,
+    )
     .option("--yes", "Update without asking about running threads")
     .option(
       "--when-idle",
@@ -500,8 +509,8 @@ function registerAppUpdateCommands(
             const threadsResume = generalSettings.resumeThreadsAfterRestart;
             const running = `${String(count)} thread${count === 1 ? " is" : "s are"} running.`;
             const warning = threadsResume
-              ? `${running} Updating restarts bb, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
-              : `${running} Updating restarts bb and interrupts ${count === 1 ? "it" : "them"}.`;
+              ? `${running} Updating restarts ${BRAND.productName}, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
+              : `${running} Updating restarts ${BRAND.productName} and interrupts ${count === 1 ? "it" : "them"}.`;
             if (!process.stdin.isTTY || !process.stdout.isTTY) {
               throw new CliExitError(
                 `${warning} Re-run with --when-idle to update once they finish, or --yes to ${threadsResume ? "update now" : "interrupt them"}.`,
@@ -513,7 +522,7 @@ function registerAppUpdateCommands(
             );
             if (!confirmInterruptingThreads) {
               console.log(
-                "Update cancelled. Run bb updates app apply --when-idle to update once they finish.",
+                `Update cancelled. Run ${BRAND.cliName} updates app apply --when-idle to update once they finish.`,
               );
               return;
             }
@@ -525,12 +534,14 @@ function registerAppUpdateCommands(
         if (!opts.wait) {
           if (outputJson(opts, started)) return;
           console.log(
-            `Updating bb to ${status.available.version}. Run bb updates app to follow it.`,
+            `Updating ${BRAND.productName} to ${status.available.version}. Run ${BRAND.cliName} updates app to follow it.`,
           );
           return;
         }
         if (!opts.json) {
-          console.log(`Updating bb to ${status.available.version}`);
+          console.log(
+            `Updating ${BRAND.productName} to ${status.available.version}`,
+          );
         }
         const finished = await waitForAppUpdate({
           json: opts.json === true,
@@ -545,7 +556,7 @@ function registerAppUpdateCommands(
         const result = finished.lastResult;
         const summary =
           result === null
-            ? "bb did not report an update result. Run bb updates app to check on it."
+            ? `${BRAND.productName} did not report an update result. Run ${BRAND.cliName} updates app to check on it.`
             : describeAppUpdateResult(result);
         reportCommandResult(
           opts,
@@ -581,7 +592,7 @@ function registerAppUpdateCommands(
   app
     .command("auto [state]")
     .description(
-      "Show whether bb updates itself automatically, or turn it on or off. `on` checks every hour and restarts bb into a new version once no thread has run for 15 minutes; `off` stops checking and drops a waiting update",
+      `Show whether ${BRAND.productName} updates itself automatically, or turn it on or off. \`on\` checks every hour and restarts ${BRAND.productName} into a new version once no thread has run for 15 minutes; \`off\` stops checking and drops a waiting update`,
     )
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -590,7 +601,7 @@ function registerAppUpdateCommands(
           if (state !== undefined && state !== "on" && state !== "off") {
             throw new CliUsageError({
               code: "invalid_value",
-              hint: "Use bb updates app auto on or bb updates app auto off.",
+              hint: `Use ${BRAND.cliName} updates app auto on or ${BRAND.cliName} updates app auto off.`,
               message: `Expected "on" or "off", got "${state}".`,
             });
           }
@@ -604,7 +615,7 @@ function registerAppUpdateCommands(
           if (outputJson(opts, status)) return;
           console.log(
             status.autoUpdate
-              ? "Automatic updates are on: bb checks every hour and restarts into a new version once no thread has run for 15 minutes."
+              ? `Automatic updates are on: ${BRAND.productName} checks every hour and restarts into a new version once no thread has run for 15 minutes.`
               : "Automatic updates are off.",
           );
         },
@@ -638,12 +649,16 @@ export function registerUpdatesCommands(
 ): void {
   const updates = program
     .command("updates")
-    .description("Inspect and apply bb and provider CLI updates");
+    .description(
+      `Inspect and apply ${BRAND.productName} and provider CLI updates`,
+    );
   registerAppUpdateCommands(updates, getUrl);
 
   updates
     .command("status", { isDefault: true })
-    .description("Show bb and provider CLI update status across machines")
+    .description(
+      `Show ${BRAND.productName} and provider CLI update status across machines`,
+    )
     .option("--machine <id-or-name>", "Limit to one machine")
     .option("--json", "Print machine-readable JSON output")
     .action(
@@ -719,10 +734,10 @@ export function registerUpdatesCommands(
             {
               text: [
                 hasManualUpdates
-                  ? "No updates bb can apply. Run bb updates status for manual updates."
+                  ? `No updates ${BRAND.productName} can apply. Run ${BRAND.cliName} updates status for manual updates.`
                   : uncheckedFailure === null
                     ? "Everything is up to date."
-                    : "No updates bb can apply on the machines it could check.",
+                    : `No updates ${BRAND.productName} can apply on the machines it could check.`,
               ],
               failure:
                 uncheckedFailure === null

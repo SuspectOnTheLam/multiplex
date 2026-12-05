@@ -157,7 +157,9 @@ async function run() {
   if (scenario === "crashed") {
     const desktopLog = join(process.env.BB_DATA_DIR, "logs", "desktop.log");
     await until(async () =>
-      (await readFile(desktopLog, "utf8")).includes("Could not start bb"),
+      (await readFile(desktopLog, "utf8")).includes(
+        "Could not start Multiplex",
+      ),
     );
     const savedLogs = await readFile(desktopLog, "utf8");
     assert.ok(
@@ -172,8 +174,8 @@ async function run() {
     scenario === "fatal"
       ? "Port conflict"
       : scenario === "connect"
-        ? "Could not authenticate with bb Connect"
-        : "Could not reach this bb server";
+        ? "Could not authenticate with Multiplex Connect"
+        : "Could not reach this Multiplex server";
   const hasError = () =>
     contents?.getURL().startsWith("data:") &&
     contents.executeJavaScript(
@@ -335,7 +337,7 @@ async function run() {
 async function verifyLocalLogs() {
   await until(() => {
     logsWindow = BrowserWindow.getAllWindows().find(
-      (window) => window.getTitle() === "bb - Local Logs",
+      (window) => window.getTitle() === "Multiplex - Local Logs",
     );
     return logsWindow && !logsWindow.webContents.isLoading();
   });

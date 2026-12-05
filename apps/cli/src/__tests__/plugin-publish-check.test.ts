@@ -291,7 +291,7 @@ async function initRepo(root: string, remote: string): Promise<void> {
   await git(root, "commit", "-q", "-m", "init");
 }
 
-describe("bb plugin publish --check", () => {
+describe("multiplex plugin publish --check", () => {
   let root: string;
   let world: FakeWorld;
 
@@ -482,7 +482,7 @@ describe("bb plugin publish --check", () => {
       behind.findings.find((finding) => finding.code === "no-release-tag")
         ?.message,
     ).toBe(
-      '1.1.0 has no "v". bb installs only tags named vX.Y.Z, so the crawler ignores it. Tag v1.1.0 instead. Until then the listing shows v0.9.0.',
+      '1.1.0 has no "v". Multiplex installs only tags named vX.Y.Z, so the crawler ignores it. Tag v1.1.0 instead. Until then the listing shows v0.9.0.',
     );
   });
 

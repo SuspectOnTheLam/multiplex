@@ -5,6 +5,7 @@ import {
   type SettingsSectionId,
   getSettingsTargetPath,
 } from "./settings-sections";
+import { BRAND } from "@bb/config/brand";
 
 export type SettingsSearchCondition =
   | "markdownRendererChoices"
@@ -97,11 +98,14 @@ export const SETTINGS_SEARCH_INDEX: Record<
         keywords: ["git", "worktree", "branch name"],
       },
       {
-        title: "bb CLI",
+        title: `${BRAND.productName} CLI`,
         keywords: ["command line", "terminal", "path", "install"],
         when: "cliCommand",
       },
-      { title: "bb CLI skills", keywords: ["agents", "install"] },
+      {
+        title: `${BRAND.productName} CLI skills`,
+        keywords: ["agents", "install"],
+      },
       {
         title: "Microphone",
         keywords: ["voice input", "audio", "dictation", "speech"],
@@ -134,7 +138,7 @@ export const SETTINGS_SEARCH_INDEX: Record<
     ],
   },
   "ai-services": {
-    keywords: ["bb cloud", "llm"],
+    keywords: ["llm"],
     settings: [
       {
         title: "Thread titles",

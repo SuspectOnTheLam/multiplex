@@ -50,7 +50,9 @@ export const fetchInputSchema = z
   .object({
     target: z
       .enum(["api", "gate"])
-      .describe('"api" is the getbb.app apex; "gate" is this server\'s gate'),
+      .describe(
+        '"api" is the multiplex.build apex; "gate" is this server\'s gate',
+      ),
     method: z.enum(["GET", "POST"]),
     path: z
       .string()
@@ -66,7 +68,7 @@ export const fetchInputSchema = z
       .min(FETCH_TIMEOUT_MIN_MS)
       .max(FETCH_TIMEOUT_MAX_MS)
       .default(FETCH_TIMEOUT_DEFAULT_MS)
-      .describe("Give up on getbb.app after this many milliseconds"),
+      .describe("Give up on multiplex.build after this many milliseconds"),
   })
   .strict();
 
@@ -91,7 +93,7 @@ export const adoptInputSchema = z
       .max(4096)
       .nullable()
       .describe(
-        "The credential connect saw in bb account, or null when it saw bb account signed out. Adoption only proceeds while this still matches.",
+        "The credential connect saw in Multiplex account, or null when it saw Multiplex account signed out. Adoption only proceeds while this still matches.",
       ),
   })
   .strict();
@@ -119,7 +121,7 @@ export const connectCredentialOutputSchema = z
 export const accountRpcContract = defineRpcContract({
   [STATUS_METHOD]: {
     experimental_description:
-      "This bb's getbb.app account. revision increases on every change.",
+      "This Multiplex's multiplex.build account. revision increases on every change.",
     input: emptyInputSchema,
     output: accountStatusSchema,
   },
@@ -131,7 +133,7 @@ export const accountRpcContract = defineRpcContract({
   },
   [FETCH_METHOD]: {
     experimental_description:
-      'Authenticated JSON request to getbb.app as this server, for paths under "/api/ai/". The credential is attached but never returned. A 401 signs the account out once getbb.app confirms it no longer accepts the credential.',
+      'Authenticated JSON request to multiplex.build as this server, for paths under "/api/ai/". The credential is attached but never returned. A 401 signs the account out once multiplex.build confirms it no longer accepts the credential.',
     input: fetchInputSchema,
     output: fetchOutputSchema,
   },
@@ -185,4 +187,5 @@ export type RedeemErrorCode =
   | "invalid_code"
   | "expired_code"
   | "already_used"
-  | "network";
+  | "network"
+  | "not_available";

@@ -9,6 +9,7 @@ import type {
   ServerMovedErrorDetails,
 } from "@bb/host-daemon-contract";
 import type { ServerMovedFile } from "@bb/server-archive";
+import { BRAND } from "@bb/config/brand";
 
 const MOVED_ERROR_CODE: typeof SERVER_MOVED_ERROR_CODE = "server_moved";
 const MOVED_STATUS = 410;
@@ -34,7 +35,7 @@ interface ServerMovedErrorBody {
 }
 
 export function formatServerMovedNotice(movedFile: ServerMovedFile): string {
-  return `This bb server moved to ${movedFile.toHostName} (${movedFile.serverUrl}). This computer now runs as a regular machine.`;
+  return `This ${BRAND.productName} server moved to ${movedFile.toHostName} (${movedFile.serverUrl}). This computer now runs as a regular machine.`;
 }
 
 function createServerMovedErrorBody(
@@ -42,7 +43,7 @@ function createServerMovedErrorBody(
 ): ServerMovedErrorBody {
   return {
     code: MOVED_ERROR_CODE,
-    message: `This bb server moved to ${movedFile.toHostName} (${movedFile.serverUrl}).`,
+    message: `This ${BRAND.productName} server moved to ${movedFile.toHostName} (${movedFile.serverUrl}).`,
     details: {
       serverUrl: movedFile.serverUrl,
       toHostName: movedFile.toHostName,
@@ -111,11 +112,11 @@ function renderMovedPage(movedFile: ServerMovedFile, serverUrl: URL): string {
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    "<title>bb moved</title>",
+    `<title>${BRAND.productName} moved</title>`,
     "</head>",
     "<body>",
-    `<h1>This bb server moved to ${hostName}</h1>`,
-    `<p><a href="${href}">Open bb at ${href}</a></p>`,
+    `<h1>This ${BRAND.productName} server moved to ${hostName}</h1>`,
+    `<p><a href="${href}">Open ${BRAND.productName} at ${href}</a></p>`,
     "</body>",
     "</html>",
     "",

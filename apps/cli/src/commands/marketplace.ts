@@ -9,6 +9,7 @@ import {
   type JsonOutputOptions,
 } from "../command-result.js";
 import { renderBorderlessTable } from "../table.js";
+import { BRAND } from "@bb/config/brand";
 
 function normalizeSource(source: string): string {
   const trimmed = source.trim();
@@ -47,7 +48,9 @@ export function registerMarketplaceCommands(
 ): void {
   const marketplace = program
     .command("marketplace")
-    .description("Manage the plugin marketplaces bb reads catalogs from");
+    .description(
+      `Manage the plugin marketplaces ${BRAND.productName} reads catalogs from`,
+    );
 
   marketplace
     .command("add <source>")
@@ -80,7 +83,7 @@ export function registerMarketplaceCommands(
           console.log(`Added marketplace ${added.name}:`);
           printMarketplace(added);
           console.log(
-            `Adding a marketplace installs nothing. Install an entry with \`bb plugin install <id>@${added.name}\`.`,
+            `Adding a marketplace installs nothing. Install an entry with \`${BRAND.cliName} plugin install <id>@${added.name}\`.`,
           );
         },
       ),
@@ -88,7 +91,9 @@ export function registerMarketplaceCommands(
 
   marketplace
     .command("list")
-    .description("List the marketplaces bb reads catalogs from")
+    .description(
+      `List the marketplaces ${BRAND.productName} reads catalogs from`,
+    )
     .option("--json", "Output JSON")
     .action(
       action(async (opts: JsonOutputOptions) => {
@@ -171,8 +176,8 @@ export function registerMarketplaceCommands(
       .command(`${enabled ? "enable" : "disable"} <name>`)
       .description(
         enabled
-          ? "Turn a disabled marketplace back on: its plugins return to search and installs, and bb refreshes its catalog"
-          : "Turn a marketplace off without forgetting it: bb stops refreshing its catalog and hides its plugins from search and installs. Installed plugins keep running. bb-official cannot be disabled",
+          ? `Turn a disabled marketplace back on: its plugins return to search and installs, and ${BRAND.productName} refreshes its catalog`
+          : `Turn a marketplace off without forgetting it: ${BRAND.productName} stops refreshing its catalog and hides its plugins from search and installs. Installed plugins keep running. bb-official cannot be disabled`,
       )
       .option("--json", "Output JSON")
       .action(

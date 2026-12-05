@@ -16,6 +16,7 @@ import {
   reportCommandResult,
   type ReportableWithoutFailure,
 } from "../command-result.js";
+import { BRAND } from "@bb/config/brand";
 
 interface ScopeOptions {
   json?: boolean;
@@ -142,7 +143,7 @@ export function registerBrowserCommands(
   scoped(
     browser
       .command("create")
-      .description("Create a tab in the BB browser profile"),
+      .description(`Create a tab in the ${BRAND.productName} browser profile`),
   )
     .option("--url <url>", "Initial HTTP(S) URL; defaults to about:blank")
     .option("--reveal", "Show the new native tab")
@@ -303,16 +304,16 @@ export function registerBrowserCommands(
     browser
       .command("import-cookies")
       .description(
-        "Copy signed-in cookies from an installed browser into the BB browser",
+        `Copy signed-in cookies from an installed browser into the ${BRAND.productName} browser`,
       ),
   )
     .requiredOption(
       "--from <source>",
-      "Source browser ID from `bb browser import-sources`",
+      `Source browser ID from \`${BRAND.cliName} browser import-sources\``,
     )
     .requiredOption(
       "--profile <directory>",
-      "Source profile directory as printed by `bb browser import-sources`",
+      `Source profile directory as printed by \`${BRAND.cliName} browser import-sources\``,
     )
     .action(
       action(

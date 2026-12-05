@@ -22,6 +22,7 @@ import { cn } from "@bb/shared-ui/lib/utils";
 import { useLocalOpenTargets } from "@/hooks/useLocalOpenTargets";
 import { SkillDetailView } from "@/components/tools/SkillDetailView";
 import { TOOLS_PAGE_BAND_CLASSES } from "@/components/tools/tools-navigation";
+import { BRAND } from "@bb/config/brand";
 
 function RegistrySkillActions({
   skillName,
@@ -34,7 +35,7 @@ function RegistrySkillActions({
 }) {
   return (
     <ResourceInstallControl
-      accessibleLabel={`Fork ${skillName} into a new bb skill`}
+      accessibleLabel={`Fork ${skillName} into a new ${BRAND.productName} skill`}
       label="Fork"
       icon="Fork"
       presentation={presentation}

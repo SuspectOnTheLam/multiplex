@@ -136,7 +136,9 @@ afterEach(async () => {
 describe("Connect server-owned machine access", () => {
   it("declares picker copy", async () => {
     const host = await setup(fakeCloud().cloud);
-    expect(provider(host).description).toBe("Use a private getbb.app address.");
+    expect(provider(host).description).toBe(
+      "Use a private multiplex.build address.",
+    );
   });
 
   it("asks to sign in or turn remote access on before offering machine access", async () => {
@@ -146,12 +148,12 @@ describe("Connect server-owned machine access", () => {
     });
     expect(provider(signedOut).availability()).toEqual({
       status: "setup-required",
-      message: "Sign in to your bb account to use bb connect",
+      message: "Sign in to your Multiplex account to use Multiplex connect",
     });
     const off = await setup(cloud, { status: signedIn({ enabled: false }) });
     expect(provider(off).availability()).toEqual({
       status: "setup-required",
-      message: "Turn on remote access with bb connect on",
+      message: "Turn on remote access with multiplex connect on",
     });
     const on = await setup(cloud);
     expect(provider(on).availability()).toEqual({
@@ -252,7 +254,7 @@ describe("Connect server-owned machine access", () => {
     expect(await restarted.bb.storage.kv.get(key)).toBeUndefined();
   });
 
-  it("retains the device ID while this bb is signed out", async () => {
+  it("retains the device ID while this Multiplex is signed out", async () => {
     const api = fakeCloud();
     const host = await setup(api.cloud);
     await provider(host).acquire(request);
@@ -267,7 +269,7 @@ describe("Connect server-owned machine access", () => {
         hostId: request.hostId,
         grantId: request.hostId,
       }),
-    ).rejects.toThrow("Sign in to your bb account");
+    ).rejects.toThrow("Sign in to your Multiplex account");
     expect(await restarted.bb.storage.kv.get(key)).toMatchObject({
       result: { connectMachineId: "cloud-id" },
     });

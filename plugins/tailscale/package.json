@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Reach this bb privately at https://<machine>.<tailnet>.ts.net through Tailscale Serve, set up in one click.",
+  "description": "Reach this Multiplex server privately at https://<machine>.<tailnet>.ts.net through Tailscale Serve, set up in one click.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.131"
   },
   "bb": {
     "name": "Tailscale",
-    "description": "Reach this bb privately at https://<machine>.<tailnet>.ts.net through Tailscale Serve, set up in one click.",
+    "description": "Reach this Multiplex server privately at https://<machine>.<tailnet>.ts.net through Tailscale Serve, set up in one click.",
     "branding": {
       "icon": "./icons/tailscale.svg"
     },

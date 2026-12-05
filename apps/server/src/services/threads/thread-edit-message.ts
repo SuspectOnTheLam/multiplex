@@ -69,6 +69,7 @@ import {
   resolveThreadMessageEditRefusal,
   type ThreadMessageEditPolicyDeps,
 } from "./thread-message-edit-policy.js";
+import { BRAND } from "@bb/config/brand";
 
 type ThreadRewindPrepareCommand = Extract<
   HostDaemonCommand,
@@ -284,7 +285,7 @@ function resolveEditableTurnCandidate(
     })
   ) {
     conflict(
-      "Editing this message would erase provider session ownership shared with another thread. Clear context (/clear or bb thread clear) for a new session; history is kept.",
+      `Editing this message would erase provider session ownership shared with another thread. Clear context (/clear or ${BRAND.cliName} thread clear) for a new session; history is kept.`,
     );
   }
   return {

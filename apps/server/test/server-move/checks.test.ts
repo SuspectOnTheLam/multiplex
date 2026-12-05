@@ -250,7 +250,7 @@ describe("server move checks", () => {
         severity: "info",
         title: "Laptop will keep running as a machine in the background",
         detail:
-          "This server runs in the bb desktop app. After the move, the app installs a background service that keeps this computer connected to the new server and updates it with the server, even while the app is closed. The service needs Node.js 22.19 or newer on this computer; without it, the computer stays connected only while the app is open.",
+          "This server runs in the Multiplex desktop app. After the move, the app installs a background service that keeps this computer connected to the new server and updates it with the server, even while the app is closed. The service needs Node.js 22.19 or newer on this computer; without it, the computer stays connected only while the app is open.",
       });
       expect(desktop.response.canMove).toBe(web.response.canMove);
       expect(itemIds(web.response.items)).not.toContain(
@@ -311,7 +311,7 @@ describe("server move checks", () => {
         afterDelete.response.items.find(
           (item) => item.id === "target-has-server-data",
         )?.title,
-      ).toBe("Desktop already has bb server data");
+      ).toBe("Desktop already has Multiplex server data");
     }));
 
   it("requires an address other machines can reach in direct mode", () => {
@@ -473,14 +473,14 @@ describe("server move checks", () => {
       expect(byId.get("target-update")).toEqual({
         id: "target-update",
         severity: "info",
-        title: "bb 0.0.0-test will be installed on Desktop",
+        title: "Multiplex 0.0.0-test will be installed on Desktop",
         detail: "The update stays on Desktop even if the move is cancelled.",
       });
       expect(byId.get("managed-config-replaced")).toEqual({
         id: "managed-config-replaced",
         severity: "info",
         title:
-          "This server's bb skill settings and other configuration will replace matching settings on Desktop",
+          "This server's Multiplex skill settings and other configuration will replace matching settings on Desktop",
         detail: null,
       });
 
@@ -494,7 +494,7 @@ describe("server move checks", () => {
       ]);
     }));
 
-  it("blocks a target that runs a newer bb than this server", () =>
+  it("blocks a target that runs a newer Multiplex than this server", () =>
     withTestHarness(async (harness) => {
       seedHost(harness.deps, { id: OLD, name: "Laptop" });
       seedPrimaryHost(harness.deps, OLD);
@@ -522,9 +522,9 @@ describe("server move checks", () => {
       ).toEqual({
         id: "target-newer-version",
         severity: "blocker",
-        title: "Desktop runs a newer bb than this server",
+        title: "Desktop runs a newer Multiplex than this server",
         detail:
-          "Desktop runs bb 0.0.1 and this server runs bb 0.0.0-test. Update the server to bb 0.0.1 first, then check again.",
+          "Desktop runs Multiplex 0.0.1 and this server runs Multiplex 0.0.0-test. Update the server to Multiplex 0.0.1 first, then check again.",
       });
     }));
 
@@ -815,7 +815,7 @@ describe("server move checks", () => {
       }
     }));
 
-  it("keeps the bb connect address and blocks when connect status is unavailable", () =>
+  it("keeps the Multiplex connect address and blocks when connect status is unavailable", () =>
     withTestHarness(async (harness) => {
       seedHost(harness.deps, { id: OLD, name: "Laptop" });
       seedPrimaryHost(harness.deps, OLD);
@@ -847,13 +847,13 @@ describe("server move checks", () => {
       expect(
         connect.response.items.find((item) => item.id === "offline-machines")
           ?.detail,
-      ).toContain("bb connect");
+      ).toContain("Multiplex connect");
 
       const unavailable = await runServerMoveCheck(
         checkEnvironment(harness, {
           resolveMode: async () => ({
             mode: "unavailable",
-            message: "bb connect isn't running",
+            message: "Multiplex connect isn't running",
           }),
         }),
         { moveInProgress: false, request: request({ serverUrl: null }) },

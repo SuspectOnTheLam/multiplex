@@ -4,6 +4,7 @@ import type {
   WebContentsWillNavigateEventParams,
 } from "electron";
 import { createLocalViewUrl } from "./local-view.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 export const RENDERER_RELOAD_DELAYS_MS = [500, 2_000, 8_000] as const;
 export const RENDERER_CRASH_WINDOW_MS = 5 * 60_000;
@@ -80,7 +81,7 @@ function crashPageUrl(
   const details =
     automaticReloads === 0
       ? `${cause}.`
-      : `${cause} again after bb reloaded it ${automaticReloads === 1 ? "once" : `${automaticReloads} times`}.`;
+      : `${cause} again after ${DESKTOP_BRAND.productName} reloaded it ${automaticReloads === 1 ? "once" : `${automaticReloads} times`}.`;
   return createLocalViewUrl({
     viewModel: {
       details,

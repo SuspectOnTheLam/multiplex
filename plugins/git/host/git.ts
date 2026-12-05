@@ -8,8 +8,11 @@ import {
   type RunGitOptions,
   resolveBranchRef,
   trimOutput,
+  withNativeGitReads,
   WorkspaceError,
 } from "bb-environment-provider-host/workspace-git";
+
+const runGitNativeFirst = withNativeGitReads(runGit);
 
 const priorityStore = new AsyncLocalStorage<ExperimentalVcsProcessPriority>();
 
@@ -304,7 +307,7 @@ export async function resolveMergeBaseBranch(
     priority: options.priority ?? gitPriority(),
   };
   const resolved = await resolveBranchRef(cwd, ref, gitOptions);
-  const result = await runGit(
+  const result = await runGitNativeFirst(
     ["rev-parse", "--verify", "--end-of-options", `${resolved.ref}^{commit}`],
     { cwd, ...gitOptions, allowFailure: true },
   );
@@ -335,7 +338,7 @@ export async function readMergeBaseOfRevision(
   options: GitTimeoutOptions = {},
 ): Promise<string> {
   if (revision) {
-    const result = await runGit(["merge-base", revision, head], {
+    const result = await runGitNativeFirst(["merge-base", revision, head], {
       cwd,
       ...options,
       priority: options.priority ?? gitPriority(),

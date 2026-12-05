@@ -16,6 +16,7 @@ import {
   normalizeCustomServerUrl,
   normalizeServerName,
 } from "./server-target.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 type ServerUrlDialogResult =
   | { kind: "cancelled" }
@@ -39,10 +40,9 @@ const SERVER_URL_DIALOG_TITLES: Record<ServerUrlDialogMode, string> = {
 };
 
 const SERVER_URL_DIALOG_DESCRIPTIONS: Record<ServerUrlDialogMode, string> = {
-  add: "Save another bb server to the Server menu.",
+  add: `Save another ${DESKTOP_BRAND.productName} server to the Server menu.`,
   edit: "Edit this saved server. Leave the URL empty to remove it.",
-  rename:
-    "Name this bb Connect server. Its address comes from your bb account.",
+  rename: `Name this ${DESKTOP_BRAND.productName} Connect server. Its address comes from your ${DESKTOP_BRAND.productName} account.`,
 };
 
 function renderServerUrlDialogHtml(

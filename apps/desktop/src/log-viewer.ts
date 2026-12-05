@@ -14,6 +14,7 @@ import {
   type LogViewerComponent,
   type LogViewerLine,
 } from "./log-viewer-contract.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 export const LOG_VIEWER_IPC_BATCH_INTERVAL_MS = 50;
 export const LOG_VIEWER_IPC_BATCH_LINE_LIMIT = 250;
@@ -270,7 +271,7 @@ export function createLogViewerViewUrl(
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>bb - Local Logs</title>
+  <title>${DESKTOP_BRAND.productName} - Local Logs</title>
   <style>
     :root {
       color-scheme: light dark;

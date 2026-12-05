@@ -4,6 +4,7 @@ import type { PromptHistoryListEntry } from "@bb/domain";
 import { action } from "../action.js";
 import { createCliBbSdk } from "../client.js";
 import { columnWidths, printBorderlessTable, truncateCell } from "../table.js";
+import { BRAND } from "@bb/config/brand";
 
 interface PromptHistoryListOptions {
   cursor?: string;
@@ -76,7 +77,7 @@ export function registerPromptHistoryCommands(
           const limit =
             opts.limit === undefined ? "" : ` --limit ${opts.limit}`;
           console.log(
-            `Next page: bb prompt-history list --cursor ${result.nextCursor}${limit}`,
+            `Next page: ${BRAND.cliName} prompt-history list --cursor ${result.nextCursor}${limit}`,
           );
         }
       }),

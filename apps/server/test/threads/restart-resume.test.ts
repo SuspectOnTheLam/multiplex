@@ -454,8 +454,8 @@ describe("resuming threads after a restart", () => {
       expect(threadStatus(harness, thread.id)).toBe("error");
       expect(interruptionErrors(harness, thread.id)).toEqual([
         {
-          message: "Thread interrupted because bb restarted",
-          detail: "bb will resume the thread shortly.",
+          message: "Thread interrupted because Multiplex restarted",
+          detail: "Multiplex will resume the thread shortly.",
         },
       ]);
       const [resume, ...rest] = queue(harness, thread.id);

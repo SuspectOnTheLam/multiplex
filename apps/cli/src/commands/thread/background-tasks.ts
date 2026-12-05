@@ -4,6 +4,7 @@ import { createCliBbSdk } from "../../client.js";
 import { outputJson, reportOperation } from "../../command-result.js";
 import { printBorderlessTable } from "../../table.js";
 import { requireThreadIdOrSelf } from "../helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 interface ThreadBackgroundTaskOptions {
   self?: boolean;
@@ -82,7 +83,7 @@ export function registerBackgroundTaskCommands(
             { ...result, threadId, taskId },
             {
               complete: `Background task ${taskId} stopped`,
-              inProgress: `Background task ${taskId} is stopping; check it with bb thread background-tasks list ${threadId}`,
+              inProgress: `Background task ${taskId} is stopping; check it with ${BRAND.cliName} thread background-tasks list ${threadId}`,
             },
           );
         },

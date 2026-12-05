@@ -30,19 +30,25 @@ export function resolveDesktopBuildPlatform(nodePlatform) {
   );
 }
 
+const DESKTOP_APP_ID = "build.multiplex.desktop";
+const DESKTOP_PRODUCT_NAME = "Multiplex";
+const DESKTOP_EXECUTABLE_NAME = "multiplex";
+const DESKTOP_UPDATE_FEED_BASE_URL =
+  "https://api.multiplex.build/api/desktop/v1/releases/download/";
+
 export function createDesktopReleaseConfig(channel) {
   if (channel === "nightly") {
     return {
-      appId: "dev.bb.desktop.nightly",
-      applicationName: "bb Nightly",
-      artifactName: "bb-nightly-${version}-${arch}.${ext}",
+      appId: `${DESKTOP_APP_ID}.nightly`,
+      applicationName: `${DESKTOP_PRODUCT_NAME} Nightly`,
+      artifactName: `${DESKTOP_EXECUTABLE_NAME}-nightly-\${version}-\${arch}.\${ext}`,
       iconFileName: "icon-nightly.png",
       // The Linux binary name must differ from stable so both channels can be
       // installed at once without one shadowing the other on PATH.
-      linuxExecutableName: "bb-nightly",
+      linuxExecutableName: `${DESKTOP_EXECUTABLE_NAME}-nightly`,
       macIconPath: "assets/icon-nightly.icns",
       releaseTag: "desktop-nightly",
-      windowsInstallName: "bb-nightly",
+      windowsInstallName: `${DESKTOP_EXECUTABLE_NAME}-nightly`,
       updateMetadataFileNames: {
         linux: "nightly-linux.yml",
         macos: "nightly-mac.yml",
@@ -52,14 +58,14 @@ export function createDesktopReleaseConfig(channel) {
   }
 
   return {
-    appId: "dev.bb.desktop",
-    applicationName: "bb",
+    appId: DESKTOP_APP_ID,
+    applicationName: DESKTOP_PRODUCT_NAME,
     artifactName: "${productName}-${version}-${arch}.${ext}",
     iconFileName: "icon.png",
-    linuxExecutableName: "bb",
+    linuxExecutableName: DESKTOP_EXECUTABLE_NAME,
     macIconPath: "assets/icon.icns",
     releaseTag: "desktop-latest",
-    windowsInstallName: "bb",
+    windowsInstallName: DESKTOP_EXECUTABLE_NAME,
     updateMetadataFileNames: {
       linux: "latest-linux.yml",
       macos: "latest-mac.yml",
@@ -69,5 +75,5 @@ export function createDesktopReleaseConfig(channel) {
 }
 
 export function createDesktopUpdateReleaseBaseUrl(releaseTag) {
-  return `https://github.com/get-bb/bb/releases/download/${releaseTag}/`;
+  return `${DESKTOP_UPDATE_FEED_BASE_URL}${releaseTag}/`;
 }

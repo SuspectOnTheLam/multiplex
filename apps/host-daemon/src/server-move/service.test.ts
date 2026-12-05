@@ -190,18 +190,25 @@ describe("ServerMoveService.prepare", () => {
       JSON.stringify(originalConfig),
     );
     await writeFileWithDirs(
-      join(fixture.homeDir, ".bb", "bb.db"),
+      join(fixture.homeDir, ".multiplex", "bb.db"),
       "standalone server",
+    );
+    await writeFileWithDirs(
+      join(fixture.homeDir, ".bb", "bb.db"),
+      "stock bb server",
     );
     const command = await prepareCommand(fixture, {
       archiveExistingServerData: true,
     });
 
     const result = await fixture.service.prepare(command);
-    expect(await exists(join(fixture.homeDir, ".bb"))).toBe(false);
+    expect(await exists(join(fixture.homeDir, ".multiplex"))).toBe(false);
+    expect(await readFile(join(fixture.homeDir, ".bb", "bb.db"), "utf8")).toBe(
+      "stock bb server",
+    );
     expect(
       (await readdir(fixture.homeDir)).some((name) =>
-        name.startsWith(".bb.before-move-"),
+        name.startsWith(".multiplex.before-move-"),
       ),
     ).toBe(true);
 
@@ -224,9 +231,9 @@ describe("ServerMoveService.prepare", () => {
     expect(await exists(join(fixture.dataDir, "server-move-incoming"))).toBe(
       false,
     );
-    expect(await readFile(join(fixture.homeDir, ".bb", "bb.db"), "utf8")).toBe(
-      "standalone server",
-    );
+    expect(
+      await readFile(join(fixture.homeDir, ".multiplex", "bb.db"), "utf8"),
+    ).toBe("standalone server");
     await expect(
       fixture.service.abort({ type: "server_move.abort", moveId: MOVE_ID }),
     ).resolves.toEqual({ ok: true });
@@ -249,14 +256,14 @@ describe("ServerMoveService.prepare", () => {
     expect(await readServerConnectHoldFile(fixture.dataDir)).toBeNull();
   });
 
-  it("refuses to archive ~/.bb while bb is running from it", async () => {
+  it("refuses to archive ~/.multiplex while Multiplex is running from it", async () => {
     const fixture = await createFixture();
     await writeFileWithDirs(
-      join(fixture.homeDir, ".bb", "bb.db"),
+      join(fixture.homeDir, ".multiplex", "bb.db"),
       "standalone server",
     );
     await writeBbAppRuntime({
-      dataDir: join(fixture.homeDir, ".bb"),
+      dataDir: join(fixture.homeDir, ".multiplex"),
       serverPort: 38_886,
     });
     const command = await prepareCommand(fixture, {
@@ -265,12 +272,12 @@ describe("ServerMoveService.prepare", () => {
 
     await expect(fixture.service.prepare(command)).rejects.toMatchObject({
       code: "server_move_rejected",
-      message: `bb is running from ${join(fixture.homeDir, ".bb")} on this machine (pid ${process.pid}). Quit bb there first, then start the move again.`,
+      message: `Multiplex is running from ${join(fixture.homeDir, ".multiplex")} on this machine (pid ${process.pid}). Quit Multiplex there first, then start the move again.`,
     });
     expect(fixture.source.archiveRequests).toEqual([]);
-    expect(await readFile(join(fixture.homeDir, ".bb", "bb.db"), "utf8")).toBe(
-      "standalone server",
-    );
+    expect(
+      await readFile(join(fixture.homeDir, ".multiplex", "bb.db"), "utf8"),
+    ).toBe("standalone server");
 
     const stopped = await createFixture({
       processOps: {
@@ -282,11 +289,11 @@ describe("ServerMoveService.prepare", () => {
       },
     });
     await writeFileWithDirs(
-      join(stopped.homeDir, ".bb", "bb.db"),
+      join(stopped.homeDir, ".multiplex", "bb.db"),
       "standalone server",
     );
     await writeBbAppRuntime({
-      dataDir: join(stopped.homeDir, ".bb"),
+      dataDir: join(stopped.homeDir, ".multiplex"),
       serverPort: 38_886,
     });
     await expect(
@@ -294,7 +301,7 @@ describe("ServerMoveService.prepare", () => {
         await prepareCommand(stopped, { archiveExistingServerData: true }),
       ),
     ).resolves.toMatchObject({ pid: expect.any(Number) });
-    expect(await exists(join(stopped.homeDir, ".bb"))).toBe(false);
+    expect(await exists(join(stopped.homeDir, ".multiplex"))).toBe(false);
   });
 });
 
@@ -691,10 +698,10 @@ describe("ServerMoveService own data dir guards", () => {
     expect(fixture.launches).toEqual([]);
   });
 
-  it("hides ~/.bb when it is this daemon's data dir and refuses to archive it", async () => {
+  it("hides ~/.multiplex when it is this daemon's data dir and refuses to archive it", async () => {
     const fixture = await createFixture();
     await writeFile(join(fixture.dataDir, "bb.db"), "old server");
-    await symlink(fixture.dataDir, join(fixture.homeDir, ".bb"));
+    await symlink(fixture.dataDir, join(fixture.homeDir, ".multiplex"));
 
     const result = await fixture.service.inspect({
       type: "server_move.inspect",
@@ -717,7 +724,7 @@ describe("ServerMoveService own data dir guards", () => {
     );
     expect(
       (await readdir(fixture.homeDir)).filter((name) =>
-        name.startsWith(".bb.before-move-"),
+        name.startsWith(".multiplex.before-move-"),
       ),
     ).toEqual([]);
     expect(await readFile(join(fixture.dataDir, "bb.db"), "utf8")).toBe(
@@ -808,7 +815,10 @@ describe("ServerMoveService.inspect and probe", () => {
     const fixture = await createFixture({
       env: { BB_SERVER_MOVE_SERVICE_MANAGER: "none", BB_APP_VERSION: "1.2.3" },
     });
-    await writeFileWithDirs(join(fixture.homeDir, ".bb", "bb.db"), "12345");
+    await writeFileWithDirs(
+      join(fixture.homeDir, ".multiplex", "bb.db"),
+      "12345",
+    );
     await writeFileWithDirs(join(fixture.homeDir, ".codex", "auth.json"), "{}");
     await writeFileWithDirs(join(fixture.homeDir, "tools", "bin", "gh"), "");
 
@@ -831,7 +841,10 @@ describe("ServerMoveService.inspect and probe", () => {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       bbAppVersion: "1.2.3",
       serverEntryAvailable: true,
-      existingServerData: { path: join(fixture.homeDir, ".bb"), sizeBytes: 5 },
+      existingServerData: {
+        path: join(fixture.homeDir, ".multiplex"),
+        sizeBytes: 5,
+      },
       dataDirHasServerData: false,
       portAvailable: true,
       ghAuthenticated: null,

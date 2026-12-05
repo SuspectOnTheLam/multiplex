@@ -95,9 +95,15 @@ import {
   parseMarketplaceSource,
 } from "./marketplace-source.js";
 import { BUNDLED_CURATED_MARKETPLACE } from "./curated-marketplace.js";
+import {
+  BUNDLED_MULTIPLEX_MARKETPLACE,
+  MULTIPLEX_MARKETPLACE_NAME,
+  MULTIPLEX_MARKETPLACE_URL,
+} from "./multiplex-marketplace.js";
 import { loadBundledMarketplace } from "./bundled-marketplace.js";
 import { marketplacePublisherLabel } from "./marketplace-publishers.js";
 import { createKeyedLock } from "../lib/async-deduper.js";
+import { BRAND } from "@bb/config/brand";
 
 const MARKETPLACE_REFRESH_INTERVAL_MS = 2 * 60 * 60 * 1_000;
 
@@ -173,6 +179,7 @@ export function createPluginCatalogService(deps: {
   db: DbConnection;
   appVersion: string;
   marketplaceUrl: string;
+  multiplexMarketplaceUrl?: string;
   dataDir: string;
   plugins: Pick<
     PluginService,
@@ -205,6 +212,7 @@ export function createPluginCatalogService(deps: {
 
   seedBundledMarketplace(Date.now());
   seedCuratedMarketplace();
+  seedMultiplexMarketplace();
   let reservedCollections = buildReservedCollectionIndex();
 
   const withLock = createKeyedLock<string>();
@@ -291,6 +299,44 @@ export function createPluginCatalogService(deps: {
     });
   }
 
+  function seedMultiplexMarketplace(): void {
+    const manifestUrl =
+      deps.multiplexMarketplaceUrl ?? MULTIPLEX_MARKETPLACE_URL;
+    const existing = getPluginMarketplace(deps.db, MULTIPLEX_MARKETPLACE_NAME);
+    if (
+      existing?.sourceKind === "https" &&
+      existing.manifestUrl === manifestUrl
+    ) {
+      try {
+        parseMarketplaceManifestJson(
+          existing.manifestJson,
+          "stored marketplace catalog",
+          deps.warn,
+        );
+        return;
+      } catch (error) {
+        deps.warn?.(
+          `stored ${MULTIPLEX_MARKETPLACE_NAME} catalog was rejected; using the bundled snapshot: ${marketplaceErrorMessage(error)}`,
+        );
+      }
+    }
+    upsertPluginMarketplace(deps.db, {
+      name: MULTIPLEX_MARKETPLACE_NAME,
+      sourceKind: "https",
+      manifestUrl,
+      sourceGitRef: null,
+      sourceGitSubdirectory: null,
+      sourceGitCommit: null,
+      manifestJson: JSON.stringify(BUNDLED_MULTIPLEX_MARKETPLACE),
+      statsJson: null,
+      etag: null,
+      lastModified: null,
+      lastSuccessfulRefreshAt: null,
+      lastAttemptedRefreshAt: existing?.lastAttemptedRefreshAt ?? null,
+      lastError: null,
+    });
+  }
+
   function requireRow(name: string): PluginMarketplaceRow {
     const row = getPluginMarketplace(deps.db, name);
     if (row === undefined) throw new Error(`unknown marketplace "${name}"`);
@@ -322,7 +368,7 @@ export function createPluginCatalogService(deps: {
     const row = requireRow(name);
     if (!row.enabled) {
       throw new Error(
-        `marketplace "${name}" is disabled; enable it with \`bb marketplace enable ${name}\``,
+        `marketplace "${name}" is disabled; enable it with \`${BRAND.cliName} marketplace enable ${name}\``,
       );
     }
     return row;
@@ -334,7 +380,7 @@ export function createPluginCatalogService(deps: {
       name: row.name,
       displayName: catalog?.displayName ?? row.name,
       description: catalog?.description ?? null,
-      official: isReservedMarketplace(row.name),
+      official: isShippedMarketplace(row.name),
       enabled: row.enabled,
       canDisable: row.name !== BUNDLED_MARKETPLACE_NAME,
       sourceKind: row.sourceKind,
@@ -483,7 +529,7 @@ export function createPluginCatalogService(deps: {
     collections: readonly PluginCatalogCollectionMembership[];
   }): Promise<PluginCatalogSearchResult | null> {
     const { entry, row, catalog, installedPlugin, marketplaceIcon } = args;
-    const official = isReservedMarketplace(row.name);
+    const official = isShippedMarketplace(row.name);
     const bundled = bundledRegistration(entry);
     const manifest =
       bundled === undefined ? null : await entryManifest(bundled);
@@ -1084,9 +1130,9 @@ export function createPluginCatalogService(deps: {
         });
         try {
           const name = materialized.catalog.name;
-          if (isReservedMarketplace(name)) {
+          if (isShippedMarketplace(name)) {
             throw new Error(
-              `marketplace name "${name}" is reserved for a marketplace that ships with bb`,
+              `marketplace name "${name}" is reserved for a marketplace that ships with ${BRAND.productName}`,
             );
           }
           if (getPluginMarketplace(deps.db, name) !== undefined) {
@@ -1127,7 +1173,7 @@ export function createPluginCatalogService(deps: {
 
     async removeMarketplace(name) {
       return withLock(name, async () => {
-        if (isReservedMarketplace(name)) {
+        if (isShippedMarketplace(name)) {
           throw new Error(`marketplace "${name}" cannot be removed`);
         }
         requireRow(name);
@@ -1154,7 +1200,7 @@ export function createPluginCatalogService(deps: {
         const row = requireRow(name);
         if (!enabled && name === BUNDLED_MARKETPLACE_NAME) {
           throw new Error(
-            `marketplace "${name}" ships with bb and cannot be disabled`,
+            `marketplace "${name}" ships with ${BRAND.productName} and cannot be disabled`,
           );
         }
         if (row.enabled === enabled) return false;
@@ -1321,7 +1367,7 @@ export function createPluginCatalogService(deps: {
         displayName: entry.displayName,
         marketplace: row.name,
         marketplaceDisplayName: catalogOf(row)?.displayName ?? row.name,
-        official: isReservedMarketplace(row.name),
+        official: isShippedMarketplace(row.name),
         author: entryAuthor(entry),
         source: resolvedEntrySource(entry).source,
         resolvedSource: await resolvedEntrySourceView(entry),
@@ -1350,7 +1396,7 @@ export function createPluginCatalogService(deps: {
         if (bundled !== undefined) {
           if (input.confirmedSource !== undefined) {
             throw new Error(
-              "install refused: confirmedSource does not apply to plugins bundled with bb",
+              `install refused: confirmedSource does not apply to plugins bundled with ${BRAND.productName}`,
             );
           }
           const { problem } = await requireBundledManifest(bundled);
@@ -1535,10 +1581,15 @@ function isReservedMarketplace(name: string): boolean {
   );
 }
 
+function isShippedMarketplace(name: string): boolean {
+  return isReservedMarketplace(name) || name === MULTIPLEX_MARKETPLACE_NAME;
+}
+
 function marketplaceRank(name: string): number {
   if (name === BUNDLED_MARKETPLACE_NAME) return 0;
   if (name === CURATED_PLUGIN_MARKETPLACE_NAME) return 1;
-  return 2;
+  if (name === MULTIPLEX_MARKETPLACE_NAME) return 2;
+  return 3;
 }
 
 function entryAuthor(entry: MarketplaceEntry): PluginCatalogAuthor {

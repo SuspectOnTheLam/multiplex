@@ -29,8 +29,11 @@ function expectedPortOffset(repoRoot: string): number {
 }
 
 function reservePackagedAppPorts(port: number): number {
-  if (port === 38_886) return 59_000;
-  if (port === 38_887) return 59_001;
+  if (port === 38_986) return 59_000;
+  if (port === 38_987) return 59_001;
+  // A stock bb installed side by side keeps its ports too.
+  if (port === 38_886) return 59_002;
+  if (port === 38_887) return 59_003;
   return port;
 }
 
@@ -75,7 +78,7 @@ export function expectedDevInstanceId(args: ExpectedDevInstanceArgs): string {
 }
 
 export function expectedDevDataDir(args: ExpectedDevInstanceArgs): string {
-  return join(args.homeDir, ".bb-dev", expectedDevInstanceId(args));
+  return join(args.homeDir, ".multiplex-dev", expectedDevInstanceId(args));
 }
 
 export function expectedDevServerUrl(repoRoot: string): string {

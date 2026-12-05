@@ -15,8 +15,9 @@ import { InstallCliSkillsDialog } from "@/components/settings/InstallCliSkillsDi
 import { useInstallCliSkills } from "@/hooks/mutations/settings-mutations";
 import { selectHosts, useHosts } from "@/hooks/queries/host-queries";
 import { useCliSkillsStatus } from "@/hooks/queries/system-queries";
+import { BRAND } from "@bb/config/brand";
 
-const CLI_SKILLS_SETTING_LABEL = "bb CLI skills";
+const CLI_SKILLS_SETTING_LABEL = `${BRAND.productName} CLI skills`;
 
 interface CliSkillsSettingsSectionContentProps {
   hasConnectedMachine: boolean;
@@ -27,7 +28,7 @@ interface CliSkillsSettingsSectionContentProps {
 
 function installDescription(hasConnectedMachine: boolean): string {
   return hasConnectedMachine
-    ? "Install them into ~/.agents/skills and ~/.claude/skills so agents outside bb can use the bb CLI."
+    ? `Install them into ~/.agents/skills and ~/.claude/skills so agents outside ${BRAND.productName} can use the ${BRAND.productName} CLI.`
     : "Connect a machine to install them into ~/.agents/skills and ~/.claude/skills.";
 }
 
@@ -84,7 +85,7 @@ function reportInstallResults(result: SystemInstallCliSkillsResponse): void {
   const failed = result.results.filter((entry) => !entry.ok);
   if (installed.length > 0) {
     appToast.success(
-      `Installed the bb CLI skills on ${installed
+      `Installed the ${BRAND.productName} CLI skills on ${installed
         .map((entry) => entry.hostName)
         .join(", ")}`,
     );

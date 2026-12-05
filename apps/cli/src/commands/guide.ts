@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { createGuideArea } from "@bb/sdk/node";
 import { action, CliUsageError } from "../action.js";
 import { CORE_COMMAND_GROUPS } from "../command-groups.js";
+import { BRAND } from "@bb/config/brand";
 
 interface GuideCommandOptions {
   json?: boolean;
@@ -94,7 +95,7 @@ export function registerGuideCommand(program: Command): void {
   program
     .command("guide [chapter] [group]")
     .description(
-      "Show the BB system overview and CLI guide; `bb guide commands [group]` lists every core command on one page",
+      `Show the ${BRAND.productName} system overview and CLI guide; \`${BRAND.cliName} guide commands [group]\` lists every core command on one page`,
     )
     .option("--json", "Print machine-readable JSON output")
     .action(

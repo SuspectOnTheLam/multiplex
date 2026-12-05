@@ -242,7 +242,7 @@ describe("PluginToolCallRegistry", () => {
     expect(toolSignal?.reason).toBe("plugin-disposed");
     expect(onDetachedResult).toHaveBeenCalledExactlyOnceWith({
       response: textResponse(
-        'Tool "ask" failed: the "fixture" plugin stopped before the call finished (it was reloaded, updated or disabled, or bb restarted), so its result will not arrive. Call the tool again if you still need it.',
+        'Tool "ask" failed: the "fixture" plugin stopped before the call finished (it was reloaded, updated or disabled, or Multiplex restarted), so its result will not arrive. Call the tool again if you still need it.',
         false,
       ),
       wakeIdleThread: true,

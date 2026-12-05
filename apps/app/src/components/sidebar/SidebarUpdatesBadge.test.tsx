@@ -234,7 +234,7 @@ function missingInstallIssue(
     },
     action: null,
     title: `${displayName} CLI not installed`,
-    description: `Install ${displayName} so bb can start ${displayName} sessions.`,
+    description: `Install ${displayName} so Multiplex can start ${displayName} sessions.`,
     fingerprint: `${provider}:missing:1.1.0`,
   };
 }
@@ -388,7 +388,7 @@ describe("SidebarUpdatesBadge", () => {
     expect(button.querySelector('[data-icon="Download"]')).toBeTruthy();
   });
 
-  it("lists bb, then provider CLIs and plugins, leaving out blocked plugins", async () => {
+  it("lists Multiplex, then provider CLIs and plugins, leaving out blocked plugins", async () => {
     appUpdateState.status = appUpdateStatus();
     renderBadge({
       appUpdateAvailable: true,
@@ -408,8 +408,8 @@ describe("SidebarUpdatesBadge", () => {
     });
 
     const card = await openCard();
-    const bb = within(card).getByRole("region", { name: "bb update" });
-    expect(bb.textContent).toContain("bb 0.49.0");
+    const bb = within(card).getByRole("region", { name: "Multiplex update" });
+    expect(bb.textContent).toContain("Multiplex 0.49.0");
     expect(bb.textContent).toContain("from 0.48.2");
     expect(bb.textContent).toContain("Installs itself when you're idle");
     expect(rowStates(card)).toEqual([
@@ -475,31 +475,33 @@ describe("SidebarUpdatesBadge", () => {
       machines: [machine({ issues: [providerIssue("codex", "Codex")] })],
     });
     const card = await openCard();
-    const bb = within(card).getByRole("region", { name: "bb update" });
-    expect(bb.textContent).toContain("bb 5c1cf4e");
+    const bb = within(card).getByRole("region", { name: "Multiplex update" });
+    expect(bb.textContent).toContain("Multiplex 5c1cf4e");
     expect(bb.textContent).toContain("from 1320c88");
     expect(rowStates(card)).toEqual([["Codex1.0.0 → 1.1.0", "available"]]);
   });
 
-  it("says bb waits for a restart when it does not update itself", async () => {
+  it("says Multiplex waits for a restart when it does not update itself", async () => {
     appUpdateState.status = appUpdateStatus({ autoUpdate: false });
     renderBadge({ appUpdateAvailable: true });
 
     const card = await openCard();
-    expect(card.textContent).toContain("Installs when bb restarts");
+    expect(card.textContent).toContain("Installs when Multiplex restarts");
     expect(within(card).queryByRole("button", { name: /^Update / })).toBe(null);
     expect(updateButton().getAttribute("aria-label")).toBe(
       "1 update available",
     );
   });
 
-  it("restarts bb into the update from the card, asking first when threads run", async () => {
+  it("restarts Multiplex into the update from the card, asking first when threads run", async () => {
     appUpdateState.status = appUpdateStatus({ runningThreadCount: 2 });
     renderBadge({ appUpdateAvailable: true });
 
     const card = await openCard();
     fireEvent.click(
-      within(card).getByRole("button", { name: "Restart into bb 0.49.0 now" }),
+      within(card).getByRole("button", {
+        name: "Restart into Multiplex 0.49.0 now",
+      }),
     );
     expect(applyAppUpdateMock).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("dialog");
@@ -525,7 +527,7 @@ describe("SidebarUpdatesBadge", () => {
     expect(applyAppUpdateMock).not.toHaveBeenCalled();
   });
 
-  it("updates every provider CLI and plugin that can start, without touching bb", async () => {
+  it("updates every provider CLI and plugin that can start, without touching Multiplex", async () => {
     appUpdateState.status = appUpdateStatus();
     const codex = providerIssue("codex", "Codex");
     const manual = providerIssue("claude-code", "Claude Code", null);
@@ -682,7 +684,7 @@ describe("SidebarUpdatesBadge", () => {
     const card = await screen.findByTestId("sidebar-update-card");
     expect(screen.getByTestId("location").textContent).toBe("/");
     expect(onNavigate).not.toHaveBeenCalled();
-    expect(within(card).getByText("bb 0.49.0")).toBeTruthy();
+    expect(within(card).getByText("Multiplex 0.49.0")).toBeTruthy();
 
     fireEvent.click(
       within(card).getByRole("button", { name: "Update 1 agent CLI" }),
@@ -830,7 +832,7 @@ describe("SidebarUpdatesBadge", () => {
     });
   });
 
-  it("shows bb restarting and spins the button until it comes back", async () => {
+  it("shows Multiplex restarting and spins the button until it comes back", async () => {
     appUpdateState.status = appUpdateStatus({
       activity: {
         phase: "restarting",

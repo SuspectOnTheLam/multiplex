@@ -116,7 +116,7 @@ const connected = (overrides: Partial<ConnectStatus> = {}) =>
   });
 
 describe("connect settings section", () => {
-  it("asks to sign in to the bb account and names the local Cloud host", async () => {
+  it("asks to sign in to the Multiplex account and names the local Cloud host", async () => {
     const dashboardUrl = "http://bb.localhost:42745/dashboard";
     const slot = renderSlot(
       app.settingsSections[0]!,
@@ -127,12 +127,16 @@ describe("connect settings section", () => {
       },
     );
 
-    await slot.findByRole("button", { name: "Sign in to your bb account" });
+    await slot.findByRole("button", {
+      name: "Sign in to your Multiplex account",
+    });
     slot.getByText("you.bb.localhost:42745");
-    slot.getByText(/Only your bb\.localhost:42745 account can open this bb/);
+    slot.getByText(
+      /Only your bb\.localhost:42745 account can open this Multiplex/,
+    );
   });
 
-  it("signs in through bb account, shows the code, and waits for approval", async () => {
+  it("signs in through Multiplex account, shows the code, and waits for approval", async () => {
     let polls = 0;
     const account = fakeAccountSdk({
       "login.start": () => pendingLogin(),
@@ -156,7 +160,7 @@ describe("connect settings section", () => {
     );
 
     const signIn = await slot.findByRole("button", {
-      name: "Sign in to your bb account",
+      name: "Sign in to your Multiplex account",
     });
     vi.useFakeTimers();
     await act(async () => fireEvent.click(signIn));
@@ -172,7 +176,7 @@ describe("connect settings section", () => {
     slot.getByText("Confirm this code on getbb.app:");
     expect(slot.getByLabelText("Sign-in code").textContent).toBe("K7QP-2M4X");
     const link = slot.getByRole("link", {
-      name: /Open getbb\.app/,
+      name: /Open multiplex\.build/,
     }) as HTMLAnchorElement;
     expect(link.href).toBe("https://getbb.app/link?code=K7QP-2M4X");
     expect(link.target).toBe("_blank");
@@ -193,7 +197,7 @@ describe("connect settings section", () => {
     expect(slot.getByText("Connected")).toBeTruthy();
   });
 
-  it("backs off the sign-in poll while bb account can't be reached", async () => {
+  it("backs off the sign-in poll while Multiplex account can't be reached", async () => {
     const account = fakeAccountSdk({
       "login.start": () => pendingLogin(),
       "login.poll": () => {
@@ -217,7 +221,7 @@ describe("connect settings section", () => {
       },
     );
     const signIn = await slot.findByRole("button", {
-      name: "Sign in to your bb account",
+      name: "Sign in to your Multiplex account",
     });
     vi.useFakeTimers();
     await act(async () => fireEvent.click(signIn));
@@ -232,7 +236,7 @@ describe("connect settings section", () => {
     expect(polls()).toBe(2);
   });
 
-  it("explains when the bb account plugin is off", async () => {
+  it("explains when the Multiplex account plugin is off", async () => {
     const account = fakeAccountSdk({
       "login.start": () => {
         throw new experimental_BbHttpError({
@@ -249,12 +253,14 @@ describe("connect settings section", () => {
       { sdk: account.sdk, rpc: { status: () => status() } },
     );
     fireEvent.click(
-      await slot.findByRole("button", { name: "Sign in to your bb account" }),
+      await slot.findByRole("button", {
+        name: "Sign in to your Multiplex account",
+      }),
     );
-    await slot.findByText(/The bb account plugin is off/);
+    await slot.findByText(/The Multiplex account plugin is off/);
   });
 
-  it("auto-submits a normalized 4-4 pairing code through bb account and applies live paired status", async () => {
+  it("auto-submits a normalized 4-4 pairing code through Multiplex account and applies live paired status", async () => {
     const account = fakeAccountSdk({ redeemCode: () => signedInAccount });
     let currentStatus = status();
     const slot = renderSlot(
@@ -562,7 +568,7 @@ describe("connect settings section", () => {
         rpc: {
           status: () => connected({ shares: [] }),
           expose: () => {
-            throw new Error("this bb is not connected to getbb.app");
+            throw new Error("this Multiplex is not connected to getbb.app");
           },
         },
       },
@@ -583,10 +589,10 @@ describe("connect settings section", () => {
         input: { port: 8080 },
       }),
     );
-    await slot.findByText(/this bb is not connected to getbb.app/);
+    await slot.findByText(/this Multiplex is not connected to getbb.app/);
   });
 
-  it("only offers phone pairing while bb connect is connected", async () => {
+  it("only offers phone pairing while Multiplex connect is connected", async () => {
     const slot = renderSlot(
       app.settingsSections[1]!,
       {},
@@ -651,7 +657,7 @@ describe("connect settings section", () => {
     slot.getByRole("button", { name: "Copy pairing code" });
     slot.getByText(/Code expires in 9:5\d/);
     const qr = (await slot.findByRole("img", {
-      name: "QR code to pair the bb mobile app",
+      name: "QR code to pair the mobile app",
     })) as HTMLImageElement;
     expect(qr.src.startsWith("data:image/png")).toBe(true);
   });
@@ -751,7 +757,7 @@ describe("connect settings section", () => {
     fireEvent.click(slot.getByRole("button", { name: "Turn off" }));
 
     await slot.findByText("Turn off remote access?");
-    await slot.findByText(/stays signed in to your bb account/);
+    await slot.findByText(/stays signed in to your Multiplex account/);
     fireEvent.click(slot.getAllByRole("button", { name: "Turn off" }).at(-1)!);
 
     await waitFor(() =>
@@ -794,7 +800,9 @@ describe("connect settings section", () => {
       account.calls.filter((call) => call.method === "login.start").length;
 
     fireEvent.click(
-      await slot.findByRole("button", { name: "Sign in to your bb account" }),
+      await slot.findByRole("button", {
+        name: "Sign in to your Multiplex account",
+      }),
     );
     const retry = await slot.findByRole(
       "button",
@@ -930,11 +938,13 @@ describe("connect setup guide section", () => {
     expect(slot.rpcCalls.map((call) => call.method)).toEqual(["status"]);
     await act(async () => resolveStatus(status()));
     expect(setUp).toHaveProperty("disabled", false);
-    slot.getByText(/A private web address for your bb server/);
+    slot.getByText(/A private web address for your Multiplex server/);
     expect(
       slot.queryByRole("button", { name: "Have a pairing code?" }),
     ).toBeNull();
-    expect(slot.queryByText("Install the bb app on your phone:")).toBeNull();
+    expect(
+      slot.queryByText("Install the mobile app on your phone:"),
+    ).toBeNull();
     expect(slot.queryByRole("button", { name: "iPhone" })).toBeNull();
     expect(slot.rpcCalls.map((call) => call.method)).not.toContain(
       "createMachineCode",
@@ -952,13 +962,15 @@ describe("connect setup guide section", () => {
       { rpc: { status: loadStatus } },
     );
 
-    await slot.findByText(/Couldn't load bb connect: connection unavailable/);
+    await slot.findByText(
+      /Couldn't load Multiplex connect: connection unavailable/,
+    );
     const retry = slot.getByRole("button", { name: "Set up" });
     expect(retry).toHaveProperty("disabled", false);
     fireEvent.click(retry);
     await waitFor(() => {
       expect(loadStatus).toHaveBeenCalledTimes(2);
-      expect(slot.queryByText(/Couldn't load bb connect/)).toBeNull();
+      expect(slot.queryByText(/Couldn't load Multiplex connect/)).toBeNull();
     });
     expect(retry).toHaveProperty("disabled", false);
   });
@@ -987,7 +999,9 @@ describe("connect setup guide section", () => {
       url: "https://getbb.app/link?code=K7QP-2M4X",
     });
     expect(
-      slot.queryByText("bb connect turns on automatically after you sign in."),
+      slot.queryByText(
+        "Multiplex connect turns on automatically after you sign in.",
+      ),
     ).toBeNull();
     expect(
       slot.getByText(/Finish signing in on/u).closest("[role=status]"),
@@ -1035,9 +1049,9 @@ describe("connect setup guide section", () => {
 
     fireEvent.click(showCode);
     expect(showCode.getAttribute("aria-expanded")).toBe("true");
-    expect(slot.getByLabelText("bb connect sign-in code").textContent).toBe(
-      "K7QP-2M4X",
-    );
+    expect(
+      slot.getByLabelText("Multiplex connect sign-in code").textContent,
+    ).toBe("K7QP-2M4X");
     slot.getByRole("button", { name: "Copy code" });
     expect(slot.queryByLabelText("Pairing code")).toBeNull();
 
@@ -1050,13 +1064,13 @@ describe("connect setup guide section", () => {
     fireEvent.click(showCode);
     expect(havePairingCode.getAttribute("aria-expanded")).toBe("false");
     expect(slot.queryByLabelText("Pairing code")).toBeNull();
-    slot.getByLabelText("bb connect sign-in code");
+    slot.getByLabelText("Multiplex connect sign-in code");
 
     fireEvent.click(showCode);
     expect(slot.queryByText("K7QP-2M4X")).toBeNull();
   });
 
-  it("pairs with a code while sign-in is pending, cancels that sign-in, and shows bb connect is on", async () => {
+  it("pairs with a code while sign-in is pending, cancels that sign-in, and shows Multiplex connect is on", async () => {
     const onSetupStarted = vi.fn();
     const account = fakeAccountSdk({
       "login.start": () => pendingLogin(),
@@ -1096,7 +1110,7 @@ describe("connect setup guide section", () => {
       }),
     );
     expect(onSetupStarted).toHaveBeenCalledTimes(2);
-    await slot.findByText("bb connect is on");
+    await slot.findByText("Multiplex connect is on");
     expect(account.calls).toContainEqual({
       pluginId: "bb-account",
       method: "login.cancel",
@@ -1107,7 +1121,7 @@ describe("connect setup guide section", () => {
     ).toBeNull();
   });
 
-  it("turns bb connect on after pairing with a code when it was off, without showing Set up in between", async () => {
+  it("turns multiplex connect on after pairing with a code when it was off, without showing Set up in between", async () => {
     const account = fakeAccountSdk({
       "login.start": () => pendingLogin(),
       "login.poll": () => ({ login: pendingLogin(), status: signedInAccount }),
@@ -1148,7 +1162,7 @@ describe("connect setup guide section", () => {
       target: { value: "k7qp-2m4x" },
     });
 
-    await slot.findByText("Signed in. Turning on bb connect…");
+    await slot.findByText("Signed in. Turning on Multiplex connect…");
     expect(slot.queryByRole("button", { name: "Set up" })).toBeNull();
     expect(slot.queryByText(/Finish signing in on/u)).toBeNull();
     expect(slot.queryByText(/cancelled/u)).toBeNull();
@@ -1160,7 +1174,7 @@ describe("connect setup guide section", () => {
     await act(async () => {
       statusAfterPairing?.(status({ paired: true, enabled: false }));
     });
-    await slot.findByText("bb connect is on");
+    await slot.findByText("Multiplex connect is on");
     expect(
       slot.rpcCalls.filter((call) => call.method === "setRemoteAccess"),
     ).toHaveLength(1);
@@ -1212,7 +1226,7 @@ describe("connect setup guide section", () => {
     );
   });
 
-  it("turns bb connect on after signing in when it was turned off before", async () => {
+  it("turns multiplex connect on after signing in when it was turned off before", async () => {
     let signedIn = false;
     let currentStatus = status({ paired: false, enabled: false });
     const account = fakeAccountSdk({
@@ -1250,13 +1264,13 @@ describe("connect setup guide section", () => {
     await act(async () => fireEvent.click(setUp));
     await act(async () => vi.advanceTimersByTimeAsync(2_000));
     await act(async () => vi.advanceTimersByTimeAsync(100));
-    expect(slot.getByText("bb connect is on")).toBeTruthy();
+    expect(slot.getByText("Multiplex connect is on")).toBeTruthy();
     expect(
       slot.rpcCalls.filter((call) => call.method === "setRemoteAccess"),
     ).toHaveLength(1);
   });
 
-  it("shows why bb connect couldn't turn on after signing in", async () => {
+  it("shows why Multiplex connect couldn't turn on after signing in", async () => {
     const onSetupFailed = vi.fn();
     let currentStatus = status({ paired: false, enabled: false });
     const account = fakeAccountSdk({
@@ -1340,7 +1354,7 @@ describe("connect setup guide section", () => {
     expect(onSetupFailed).toHaveBeenLastCalledWith("sign_in", "denied");
   });
 
-  it("turns remote access back on when this bb is already signed in", async () => {
+  it("turns remote access back on when this Multiplex is already signed in", async () => {
     let currentStatus = status({ paired: true, enabled: false });
     const slot = renderSlot(
       section(),
@@ -1363,19 +1377,19 @@ describe("connect setup guide section", () => {
     );
     await act(async () => {});
     fireEvent.click(setUp);
-    await slot.findByText("bb connect is on");
+    await slot.findByText("Multiplex connect is on");
     slot.getByText("https://workstation.getbb.app");
   });
 
-  it("keeps the bb connect row once it is on, with the check under its icon and no bb cloud line", async () => {
+  it("keeps the Multiplex connect row once it is on, with the check under its icon and no Multiplex cloud line", async () => {
     const slot = renderSlot(
       section(),
       { onPhone: false, onSetupStarted: () => {}, onSetupFailed: () => {} },
       { rpc: { status: () => connected() } },
     );
 
-    const on = await slot.findByText("bb connect is on");
-    slot.getByText("bb connect");
+    const on = await slot.findByText("Multiplex connect is on");
+    slot.getByText("Multiplex connect");
     slot.getByText("https://workstation.getbb.app");
     const check = on
       .closest("div")
@@ -1383,7 +1397,7 @@ describe("connect setup guide section", () => {
     expect(check?.className).toContain(SETUP_OPTION_ICON_OUTDENT_CLASS);
     expect(slot.queryByText(/bb cloud/iu)).toBeNull();
     expect(slot.queryByText(/remote access/iu)).toBeNull();
-    slot.getByText("Install the bb app on your phone:");
+    slot.getByText("Install the mobile app on your phone:");
     for (const name of ["iPhone", "Android", "I have the app"]) {
       slot.getByRole("button", { name });
     }
@@ -1412,8 +1426,10 @@ describe("connect setup guide section", () => {
       },
     );
 
-    await slot.findByText("Install the bb app on your phone:");
-    expect(slot.queryByText("Open the bb app and scan this code:")).toBeNull();
+    await slot.findByText("Install the mobile app on your phone:");
+    expect(
+      slot.queryByText("Open the mobile app and scan this code:"),
+    ).toBeNull();
     expect(slot.queryByRole("img")).toBeNull();
     expect(slot.queryByRole("button", { name: "Set up" })).toBeNull();
     expect(slot.rpcCalls.map((call) => call.method)).not.toContain(
@@ -1421,9 +1437,11 @@ describe("connect setup guide section", () => {
     );
     await openPairingStep(slot);
     await slot.findByText("PAIR-CODE");
-    slot.getByText("Open the bb app and scan this code:");
-    expect(slot.queryByText("Install the bb app on your phone:")).toBeNull();
-    await slot.findByRole("img", { name: "QR code to pair the bb mobile app" });
+    slot.getByText("Open the mobile app and scan this code:");
+    expect(
+      slot.queryByText("Install the mobile app on your phone:"),
+    ).toBeNull();
+    await slot.findByRole("img", { name: "QR code to pair the mobile app" });
 
     await act(async () => vi.advanceTimersByTimeAsync(3_000));
     expect(slot.rpcCalls).toContainEqual({
@@ -1436,8 +1454,12 @@ describe("connect setup guide section", () => {
     await act(async () => vi.advanceTimersByTimeAsync(3_000));
     expect(slot.getByText("Phone paired")).toBeTruthy();
     expect(slot.queryByText("PAIR-CODE")).toBeNull();
-    expect(slot.queryByText("Install the bb app on your phone:")).toBeNull();
-    expect(slot.queryByText("Open the bb app and scan this code:")).toBeNull();
+    expect(
+      slot.queryByText("Install the mobile app on your phone:"),
+    ).toBeNull();
+    expect(
+      slot.queryByText("Open the mobile app and scan this code:"),
+    ).toBeNull();
   });
 
   it("re-mints the pairing code before it expires", async () => {
@@ -1515,10 +1537,14 @@ describe("connect setup guide section", () => {
     );
 
     fireEvent.click(await slot.findByRole("button", { name: "Android" }));
-    await slot.findByRole("img", { name: "QR code to install bb on Android" });
+    await slot.findByRole("img", {
+      name: "QR code to install the mobile app on Android",
+    });
     slot.getByText("Scan with your phone's camera.");
     fireEvent.click(slot.getByRole("button", { name: "iPhone" }));
-    await slot.findByRole("img", { name: "QR code to install bb on iPhone" });
+    await slot.findByRole("img", {
+      name: "QR code to install the mobile app on iPhone",
+    });
     expect(slot.getAllByRole("img")).toHaveLength(1);
     fireEvent.click(slot.getByRole("button", { name: "Copy install link" }));
     await waitFor(() =>
@@ -1528,14 +1554,14 @@ describe("connect setup guide section", () => {
     );
 
     await openPairingStep(slot);
-    await slot.findByRole("img", { name: "QR code to pair the bb mobile app" });
+    await slot.findByRole("img", { name: "QR code to pair the mobile app" });
     expect(slot.getAllByRole("img")).toHaveLength(1);
     slot.getByText("PAIR-CODE");
 
     fireEvent.click(
       slot.getByRole("button", { name: "Don't have the app yet?" }),
     );
-    slot.getByText("Install the bb app on your phone:");
+    slot.getByText("Install the mobile app on your phone:");
     expect(slot.queryByText("PAIR-CODE")).toBeNull();
     expect(slot.queryByRole("img")).toBeNull();
   });
@@ -1566,8 +1592,10 @@ describe("connect setup guide section", () => {
       { rpc: { status: () => connected() } },
     );
 
-    await slot.findByText("bb connect is on");
-    expect(slot.queryByText("Install the bb app on your phone:")).toBeNull();
+    await slot.findByText("Multiplex connect is on");
+    expect(
+      slot.queryByText("Install the mobile app on your phone:"),
+    ).toBeNull();
     expect(slot.rpcCalls.map((call) => call.method)).not.toContain(
       "createMachineCode",
     );

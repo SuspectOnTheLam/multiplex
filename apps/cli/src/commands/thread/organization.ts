@@ -36,6 +36,7 @@ import {
   SERVICE_TIER_HELP,
   uploadClientAttachmentInputs,
 } from "./helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 interface JsonOptions {
   json?: boolean;
@@ -131,7 +132,7 @@ function printQueueTable(rows: ThreadQueuedMessagesResult): void {
     truncateCell(
       row.payload.kind === "retry" &&
         row.payload.reason === RESTART_RESUME_RETRY_REASON
-        ? `Resume after ${RESTART_RESUME_RETRY_REASON}`
+        ? `Resume after ${BRAND.productName} restarted`
         : queuedMessagePreview(row.content),
       MAX_QUEUE_TEXT_WIDTH,
     ),
@@ -162,7 +163,9 @@ function printQueueTable(rows: ThreadQueuedMessagesResult): void {
   for (const row of rows) {
     if (row.failureReason === null) continue;
     console.log(`Failed ${row.id}: ${row.failureReason}`);
-    console.log(`Retry: bb thread queue send ${row.threadId} ${row.id}`);
+    console.log(
+      `Retry: ${BRAND.cliName} thread queue send ${row.threadId} ${row.id}`,
+    );
   }
 }
 

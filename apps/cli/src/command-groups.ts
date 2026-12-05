@@ -137,12 +137,27 @@ export const CORE_COMMAND_GROUPS: readonly CommandGroup[] = [
   ),
 ];
 
+// Multiplex-only commands, kept apart from bb's core list so upstream merges
+// of CORE_COMMAND_GROUPS (and bb's command docs) stay conflict-free.
+export const MULTIPLEX_COMMAND_GROUPS: readonly CommandGroup[] = [
+  group(
+    "import-bb",
+    () => import("./commands/import-bb.js"),
+    (m) => (program, deps) => m.registerImportBbCommand(program, deps.getUrl),
+  ),
+];
+
+export const ALL_COMMAND_GROUPS: readonly CommandGroup[] = [
+  ...CORE_COMMAND_GROUPS,
+  ...MULTIPLEX_COMMAND_GROUPS,
+];
+
 export function selectCommandGroups(
   firstArg: string | undefined,
 ): readonly CommandGroup[] {
   if (firstArg === "--version" || firstArg === "-V") return [];
-  const match = CORE_COMMAND_GROUPS.find((entry) => entry.name === firstArg);
-  return match === undefined ? CORE_COMMAND_GROUPS : [match];
+  const match = ALL_COMMAND_GROUPS.find((entry) => entry.name === firstArg);
+  return match === undefined ? ALL_COMMAND_GROUPS : [match];
 }
 
 export function pluginProxyCandidate(

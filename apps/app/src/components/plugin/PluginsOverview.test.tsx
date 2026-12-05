@@ -235,7 +235,7 @@ describe("PluginsOverview", () => {
       name: "1 plugin isn’t running",
     });
     expect(
-      within(banner).getByText("This version is incompatible with bb."),
+      within(banner).getByText("This version is incompatible with Multiplex."),
     ).toBeTruthy();
 
     expect(banner.textContent).not.toContain(
@@ -558,7 +558,7 @@ describe("PluginsOverview", () => {
     expect(toolbar.contains(sort)).toBe(true);
     const heroHeading = screen.getByRole("heading", {
       level: 2,
-      name: /^Turn bb into/,
+      name: /^Turn Multiplex into/,
     });
     expect(
       heroHeading.compareDocumentPosition(toolbar) &

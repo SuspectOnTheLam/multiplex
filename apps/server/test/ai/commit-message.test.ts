@@ -11,9 +11,7 @@ import {
 import { makeWorkspaceStatus } from "bb-plugin-bb--git/testing";
 import { installGitPluginWithHost } from "../helpers/git-plugin.js";
 import { installMachineProvider } from "../helpers/machine-provider.js";
-import {
-  setPluginMachineProviderBridge,
-} from "../../src/services/plugins/plugin-machine-provider-registry.js";
+import { setPluginMachineProviderBridge } from "../../src/services/plugins/plugin-machine-provider-registry.js";
 import {
   startTestServer,
   withTestHarness,
@@ -126,7 +124,9 @@ async function commitThroughRoute(
   });
   expect(
     responder.requests.map((request) =>
-      request.command.type === "plugin.host.call" ? request.command.method : null,
+      request.command.type === "plugin.host.call"
+        ? request.command.method
+        : null,
     ),
   ).toEqual(expect.arrayContaining(["status", "diff"]));
   responder.unregister();
@@ -217,7 +217,7 @@ describe("commit message generation", () => {
         throw new Error("Codex request failed");
       });
       await expect(commitThroughRoute(server)).resolves.toBe(
-        "bb: automated commit",
+        "Multiplex: automated commit",
       );
     });
   });

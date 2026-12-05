@@ -781,7 +781,7 @@ describe("Codex ChatGPT client", () => {
     expect(thrown).toMatchObject({
       detailCode: "codex_service_unavailable",
       message:
-        "Codex transcription request failed with HTTP 403: chatgpt.com answered with a Cloudflare challenge that bb cannot solve. Retry, or choose another service in Settings → AI services.",
+        "Codex transcription request failed with HTTP 403: chatgpt.com answered with a Cloudflare challenge that Multiplex cannot solve. Retry, or choose another service in Settings → AI services.",
     });
   });
 

@@ -6,6 +6,7 @@ import {
   redeemMachineCredential,
   type ConnectCredential,
 } from "@bb/connect-client";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 const CREATE_MACHINE_CODE_RPC = "createMachineCode";
 
@@ -98,7 +99,10 @@ export async function enrollDesktopMachine(
     const rejected = rpcFailureSchema.safeParse(body);
     const wireError = rejected.success ? rejected.data.error.message : "";
     if (wireError === "not_paired") {
-      return failure("not_paired", "this bb is not paired with bb Connect");
+      return failure(
+        "not_paired",
+        `this ${DESKTOP_BRAND.productName} is not paired with ${DESKTOP_BRAND.productName} Connect`,
+      );
     }
     if (wireError === "machine_limit") {
       return failure("machine_limit", "the account is at its machine limit");

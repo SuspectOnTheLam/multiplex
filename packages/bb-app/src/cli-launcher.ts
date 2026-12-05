@@ -1,10 +1,9 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
-import { CLI_LAUNCHER_MARKER } from "@bb/config/cli-command";
+import { BRAND } from "@bb/config/brand";
+import { CLI_COMMAND_NAME, CLI_LAUNCHER_MARKER } from "@bb/config/cli-command";
 
-const CLI_LAUNCHER_MOVED_MESSAGE =
-  "bb has moved or been removed. Start bb once to update this command.";
-const CLI_COMMAND_NAME = "bb";
+const CLI_LAUNCHER_MOVED_MESSAGE = `${BRAND.productName} has moved or been removed. Start ${BRAND.productName} once to update this command.`;
 const APPIMAGE_ENTRY_ENV_NAME = "BB_CLI_APPIMAGE_ENTRY";
 const APPIMAGE_ARGUMENT_COUNT_ENV_NAME = "BB_CLI_APPIMAGE_ARGUMENT_COUNT";
 const APPIMAGE_NO_SANDBOX_ARGUMENT = "--no-sandbox";
@@ -146,7 +145,9 @@ export function renderCliLauncher(args: {
   const { target } = args;
   if (args.platform === "win32") {
     if (target.kind !== "direct") {
-      throw new Error("An AppImage bb command launcher is Linux only.");
+      throw new Error(
+        `An AppImage ${CLI_COMMAND_NAME} command launcher is Linux only.`,
+      );
     }
     return renderWindowsCliLauncher({ dataDir: args.dataDir, target });
   }

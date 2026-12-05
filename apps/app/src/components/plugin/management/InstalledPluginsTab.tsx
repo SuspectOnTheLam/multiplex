@@ -24,6 +24,7 @@ import {
 } from "@/hooks/queries/plugin-catalog-queries";
 import { UpdatePluginDialog } from "./UpdatePluginDialog";
 import { PluginLogo } from "./plugin-ui";
+import { BRAND } from "@bb/config/brand";
 
 export function InstalledPluginsTab({
   plugins,
@@ -41,7 +42,9 @@ export function InstalledPluginsTab({
 
   if (plugins.length === 0) {
     return (
-      <EmptyState message="No plugins installed. Browse the catalog, create a plugin, or run bb plugin install <source>." />
+      <EmptyState
+        message={`No plugins installed. Browse the catalog, create a plugin, or run ${BRAND.cliName} plugin install <source>.`}
+      />
     );
   }
 

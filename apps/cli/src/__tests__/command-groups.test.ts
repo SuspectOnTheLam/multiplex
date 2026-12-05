@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { Command } from "commander";
 import {
+  ALL_COMMAND_GROUPS,
   CORE_COMMAND_GROUPS,
+  MULTIPLEX_COMMAND_GROUPS,
   selectCommandGroups,
   type CommandGroupDeps,
 } from "../command-groups.js";
 
-const ALL_GROUP_NAMES = CORE_COMMAND_GROUPS.map((group) => group.name);
+const ALL_GROUP_NAMES = ALL_COMMAND_GROUPS.map((group) => group.name);
+const CORE_GROUP_NAMES = CORE_COMMAND_GROUPS.map((group) => group.name);
 
 describe("selectCommandGroups", () => {
   it("needs no command group to answer --version", () => {
@@ -45,10 +48,36 @@ describe("CORE_COMMAND_GROUPS", () => {
       register(program, deps);
     }
     expect(program.commands.map((command) => command.name())).toEqual(
-      ALL_GROUP_NAMES,
+      CORE_GROUP_NAMES,
     );
     expect(program.commands.flatMap((command) => command.aliases())).toEqual(
       [],
     );
   }, 30_000);
+});
+
+describe("MULTIPLEX_COMMAND_GROUPS", () => {
+  it("adds import-bb after bb's core commands, selectable on its own", async () => {
+    expect(MULTIPLEX_COMMAND_GROUPS.map((group) => group.name)).toEqual([
+      "import-bb",
+    ]);
+    expect(selectCommandGroups("import-bb").map((group) => group.name)).toEqual(
+      ["import-bb"],
+    );
+    const program = new Command();
+    for (const group of MULTIPLEX_COMMAND_GROUPS) {
+      (await group.load())(program, {
+        getUrl: () => "http://localhost",
+        getContext: () => ({ serverUrl: "http://localhost" }),
+      });
+    }
+    const importBb = program.commands.find(
+      (command) => command.name() === "import-bb",
+    );
+    expect(importBb?.options.map((option) => option.long)).toEqual([
+      "--overwrite",
+      "--status",
+      "--json",
+    ]);
+  });
 });

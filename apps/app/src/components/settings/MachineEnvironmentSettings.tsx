@@ -1,3 +1,4 @@
+import { BRAND } from "@bb/config/brand";
 import { nanoid } from "nanoid";
 import { Link } from "react-router-dom";
 import { OptionPicker } from "@bb/shared-ui/option-picker";
@@ -269,7 +270,7 @@ export function MachineEnvironmentSettingsContent({
   return (
     <SettingsSection
       title="Environment variables"
-      description="Global variables are available to BB-managed processes on every connected machine. Project variables override them for work in that project."
+      description={`Global variables are available to ${BRAND.productName}-managed processes on every connected machine. Project variables override them for work in that project.`}
       bodyClassName="space-y-8"
     >
       <div className="space-y-5">

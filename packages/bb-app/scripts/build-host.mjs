@@ -84,6 +84,15 @@ await copyFile(
   resolve(hostDaemonSource, "bb.cmd"),
   resolve(hostDaemonTarget, "bb.cmd"),
 );
+await copyFile(
+  resolve(hostDaemonSource, "multiplex"),
+  resolve(hostDaemonTarget, "multiplex"),
+);
+await chmod(resolve(hostDaemonTarget, "multiplex"), 0o755);
+await copyFile(
+  resolve(hostDaemonSource, "multiplex.cmd"),
+  resolve(hostDaemonTarget, "multiplex.cmd"),
+);
 await copyDirectory({
   from: resolve(hostDaemonSource, "bb-chunks"),
   to: resolve(hostDaemonTarget, "bb-chunks"),

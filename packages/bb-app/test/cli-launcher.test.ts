@@ -45,6 +45,23 @@ function writeExecutable(path: string, content: string): void {
   chmodSync(path, 0o755);
 }
 
+describe("multiplex command launcher path", () => {
+  it("names the launcher after the multiplex command", () => {
+    expect(
+      formatCliLauncherPath({
+        dataDir: "/home/me/.multiplex",
+        platform: "linux",
+      }),
+    ).toBe(join("/home/me/.multiplex", "bin", "multiplex"));
+    expect(
+      formatCliLauncherPath({
+        dataDir: "/home/me/.multiplex",
+        platform: "win32",
+      }),
+    ).toBe(join("/home/me/.multiplex", "bin", "multiplex.cmd"));
+  });
+});
+
 describe("bb command launcher", () => {
   posixIt(
     "runs the bb entry with the install's runtime and passes arguments through unchanged",
@@ -116,7 +133,7 @@ describe("bb command launcher", () => {
       ).rejects.toMatchObject({
         code: 127,
         stderr:
-          "bb has moved or been removed. Start bb once to update this command.\n",
+          "Multiplex has moved or been removed. Start Multiplex once to update this command.\n",
       });
     },
   );
@@ -222,7 +239,7 @@ describe("bb command launcher", () => {
       'if not exist "C:\\Program Files (x86)\\bb\\bb.exe" goto moved',
       'if exist "C:\\Program Files (x86)\\bb\\100%%\\dist\\bb.js" goto run',
       ":moved",
-      "echo bb has moved or been removed. Start bb once to update this command. 1>&2",
+      "echo Multiplex has moved or been removed. Start Multiplex once to update this command. 1>&2",
       "exit /b 127",
       ":run",
       '"C:\\Program Files (x86)\\bb\\bb.exe" "C:\\Program Files (x86)\\bb\\100%%\\dist\\bb.js" %*',

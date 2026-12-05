@@ -42,6 +42,7 @@ import {
   uploadClientAttachmentInputs,
 } from "./helpers.js";
 import { SEND_AT_HELP, parseSendAt } from "./send-time.js";
+import { BRAND } from "@bb/config/brand";
 
 interface ThreadUpdateCommandOptions {
   self?: boolean;
@@ -673,7 +674,7 @@ export function registerActionsCommands(
           { ...result, threadId },
           {
             complete: `Thread ${threadId} stopped`,
-            inProgress: `Thread ${threadId} is still stopping; check it with bb thread show ${threadId}`,
+            inProgress: `Thread ${threadId} is still stopping; check it with ${BRAND.cliName} thread show ${threadId}`,
           },
         );
       }),
@@ -788,7 +789,7 @@ async function withRestoreEnvironmentHint(
   return new CliExitError(error.message, 1, {
     code: parsed.data.code,
     hint: thread.canRestoreEnvironment
-      ? `Its workspace was removed. Restore it with \`bb thread restore-environment ${threadId}\`, then send again.`
+      ? `Its workspace was removed. Restore it with \`${BRAND.cliName} thread restore-environment ${threadId}\`, then send again.`
       : "Its workspace was removed and its environment provider cannot restore it. Start a new thread to continue.",
   });
 }
@@ -847,7 +848,7 @@ export function describeQueueWait(row: {
     case "interaction":
       return "waiting for a pending interaction";
     case "app-update":
-      return "sending after bb restarts to update";
+      return `sending after ${BRAND.productName} restarts to update`;
     case "plugin":
       return `${waitingOn.pluginId}: ${waitingOn.reason}`;
     case "superseded":

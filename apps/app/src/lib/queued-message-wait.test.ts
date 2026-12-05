@@ -218,7 +218,7 @@ describe("queuedMessageFallbackTitle", () => {
     };
     expect(
       queuedMessageFallbackTitle({ createdAt: NOW, now: NOW, payload }),
-    ).toBe("Resume after bb restarted");
+    ).toBe("Resume after Multiplex restarted");
     expect(
       describeQueuedMessageWait({
         failureReason: null,

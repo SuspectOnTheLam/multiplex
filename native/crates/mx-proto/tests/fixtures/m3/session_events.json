@@ -1,0 +1,5 @@
+[
+  {"type":"user_message","messageId":"m1","text":"Review this","delivery":"sent","attachments":[],"origin":"review"},
+  {"type":"turn_ended","turnId":"t1","outcome":"success","endCheckpoint":"e","stats":{"files":1,"additions":2,"deletions":0},"durationMs":5,"files":[{"path":"a.ts","status":"M","additions":2,"deletions":0}]},
+  {"type":"turn_ended","turnId":"t2","outcome":"success","endCheckpoint":"e","stats":{"files":51,"additions":51,"deletions":0},"durationMs":5,"files":[],"filesTruncated":true}
+]

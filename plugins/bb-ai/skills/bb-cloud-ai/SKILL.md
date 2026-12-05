@@ -1,49 +1,33 @@
 ---
 name: bb-cloud-ai
-description: "Check, turn off, or troubleshoot bb cloud, the hosted service that writes thread titles and commit messages and transcribes voice input for signed-in bb accounts."
+description: "Check, configure, turn off, or troubleshoot the AI helpers that write thread titles and commit messages and transcribe voice input with the user's own provider API key."
 ---
 
-# bb cloud AI
+# AI helpers (your API key)
 
-bb cloud is the `bb` AI service from the `bb-ai` plugin. It writes thread
-titles (branch names follow the title) and commit messages and transcribes
-voice input for a signed-in bb account, within a daily spend limit per account.
+The AI helpers are the `bb` AI service from the `bb-ai` plugin. They write thread
+titles (branch names follow the title) and commit messages and transcribe voice
+input by calling the user's own AI provider with the user's own key. There are no
+hosted credits and no daily limit; spend is billed by the provider.
 
-bb cloud is on by default for a signed-in account. A user who turned it off
-stays off across restarts and upgrades. While off, it reports not ready,
-Automatic skips it, and nothing is sent to getbb.app. It has no settings page.
-
-- `bb ai off [--json]` turns bb cloud off and keeps the bb account signed in;
-  `bb ai on [--json]` turns it back on. Only turn it on when the user asks: it
-  sends prompt text, diffs, and voice recordings off the machine. Disabling the
-  `bb-ai` plugin in Settings → Plugins also stops it.
-- `bb ai status [--json]` shows the account, whether bb cloud is on and ready,
-  and today's usage.
-- `bb ai usage [--json]` shows today's spend against the limit and when it
-  resets (00:00 UTC). Titles, commit messages, and voice input share one
-  budget.
-- Sign in with `bb account login`. Signed out, bb cloud is not ready and
-  Automatic skips it.
+- Configure in Settings → Plugins → AI helpers: provider (`openai`, `anthropic`,
+  `openrouter`, `openai-compatible`), API key, optional model, and a base URL for
+  OpenAI-compatible endpoints (Ollama, LM Studio, vLLM). With no key in settings,
+  the server's `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` is
+  used. Never ask the user to paste a key into chat; point them to the settings.
+- Without a key the service reports not ready with a setup hint, and Automatic
+  skips it (for example to Codex, which uses the user's Codex login).
+- `bb ai status [--json]` shows the provider, model, where the key came from, and
+  readiness. `bb ai off [--json]` turns the helpers off; `bb ai on [--json]` turns
+  them back on. Only turn them on when the user asks: they send prompt text,
+  diffs, and voice recordings to the configured provider.
 - Which service handles each task is a core setting:
-  `bb settings ai-services set <thread-title|commit-message|voice> bb` picks bb
-  cloud, `automatic` tries bb cloud first, then other compatible
-  registered services by plugin id and service id in lexicographic order, and `off` turns the
-  task off. `bb settings ai-services test thread-title` runs a sample.
-- Voice input: without a Codex login, the microphone appears once bb cloud is
-  ready. `bb voice transcribe <file> [--type <mime>]` transcribes a recording.
-  bb cloud takes WebM, Ogg, MP4/M4A, MP3, WAV, FLAC, and AAC up to 10 MB; it
-  reads the format from the MIME type, then the file extension, and refuses
-  anything else before contacting getbb.app. Each transcription model gets 30
-  seconds, and a model that times out or fails falls back to the next one.
-- When an account's daily limit is used up, bb cloud reports not ready for
-  that account until the reset and Automatic moves on; a task set to `bb`
-  falls back to the prompt text for titles and `bb: automated commit` for
-  commits, and the microphone hides unless another voice service is ready.
-  Signing in to a different account clears the limit message.
-
-While bb cloud is on, bb sends the text of a thread's first prompt (titles), the
-changed files with a diff excerpt (commit messages), and voice recordings with
-a vocabulary hint (voice input) to getbb.app, which forwards them to OpenRouter
-model providers with zero data retention. bb stores daily usage totals and, for
-30 days, metadata about each request such as its time, model, token counts, and
-cost; it never stores prompts, recordings, or replies.
+  `bb settings ai-services set <thread-title|commit-message|voice> bb` picks the
+  helpers, `automatic` tries them first and then other compatible services, and
+  `off` turns the task off. `bb settings ai-services test thread-title` runs a
+  sample.
+- Voice input needs an OpenAI key (`gpt-4o-mini-transcribe`). Recordings must be
+  WebM, Ogg, MP4/M4A, MP3, WAV, FLAC, or AAC and at most 25 MB; anything else is
+  refused before contacting the provider. `bb voice transcribe <file>` tests it.
+- A rejected key (HTTP 401/403) or rate limit (429) shows up as the service's
+  error; fix the key in settings.

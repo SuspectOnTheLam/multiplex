@@ -1,0 +1,53 @@
+{
+  "ManagedSettings": [
+    {"defaultPermissionMode":"default","maxPermissionMode":"acceptEdits","enterprisePrivacy":true,"allowAgentsEditWorkspaces":false,"allowAgentsUsePreviews":false,"defaultModel":"claude-sonnet-4-5"},
+    {}
+  ],
+  "OrgSettingsResult": [
+    {"managed":{"maxPermissionMode":"default"},"prompts":{"general":"Follow the style guide."},"updatedAt":1764700000000,"updatedBy":"u1"},
+    {"managed":{},"prompts":{},"updatedAt":0,"stale":true}
+  ],
+  "OrgUpdateSettingsParams": [
+    {"orgId":"o1","managed":{"enterprisePrivacy":true},"prompts":{"codeReview":"Be strict."}},
+    {"orgId":"o1"}
+  ],
+  "OrgIdParams": [
+    {"orgId":"o1"}
+  ],
+  "OrgItemParams": [
+    {"orgId":"o1","id":"m1"}
+  ],
+  "OrgMcpServer": [
+    {"id":"m1","orgId":"o1","name":"linear","url":"https://mcp.linear.app/mcp","transport":"http","auth":"oauth","updatedAt":1764700000000}
+  ],
+  "OrgMcpServersResult": [
+    {"servers":[{"id":"m1","orgId":"o1","name":"linear","url":"https://mcp.linear.app/mcp","transport":"http","auth":"oauth","updatedAt":1764700000000}]}
+  ],
+  "OrgSaveMcpServerParams": [
+    {"orgId":"o1","name":"sentry","url":"https://mcp.sentry.dev/sse","transport":"sse","auth":"none"},
+    {"orgId":"o1","id":"m1","name":"linear","url":"https://mcp.linear.app/mcp","transport":"http","auth":"oauth"}
+  ],
+  "McpServer": [
+    {"id":"org:m1","name":"linear","url":"https://mcp.linear.app/mcp","transport":"http","auth":"oauth","headerNames":[],"scope":"org","enabled":true,"source":"org","status":"needsAuth","updatedAt":1,"orgId":"o1","shadowed":true}
+  ],
+  "Snippet": [
+    {"id":"sn1","name":"Review checklist","keyword":"review","body":"Check tests.","createdAt":1,"updatedAt":2,"source":"org","orgId":"o1"},
+    {"id":"sn2","name":"Mine","body":"x","createdAt":1,"updatedAt":1,"source":"user"}
+  ],
+  "OrgSnippetsResult": [
+    {"snippets":[{"id":"sn1","name":"Review checklist","keyword":"review","body":"Check tests.","createdAt":1,"updatedAt":2,"source":"org","orgId":"o1"}]}
+  ],
+  "OrgSaveSnippetParams": [
+    {"orgId":"o1","name":"Review checklist","keyword":"review","body":"Check tests."}
+  ],
+  "ArtifactTemplate": [
+    {"id":"t1","orgId":"o1","name":"Status report","description":"Weekly status page","updatedAt":1764700000000},
+    {"id":"t2","orgId":"o1","name":"Plain","updatedAt":1}
+  ],
+  "OrgTemplatesResult": [
+    {"templates":[{"id":"t1","orgId":"o1","name":"Status report","description":"Weekly status page","updatedAt":1764700000000}]}
+  ],
+  "OrgSaveTemplateParams": [
+    {"orgId":"o1","name":"Status report","description":"Weekly status page","html":"<!doctype html><title>x</title>"}
+  ]
+}

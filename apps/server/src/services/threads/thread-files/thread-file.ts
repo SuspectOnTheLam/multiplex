@@ -12,6 +12,7 @@ import {
   type ThreadHistoryEventRow,
   type ThreadHistoryRetainedOutputRow,
 } from "@bb/db";
+import { BRAND } from "@bb/config/brand";
 
 const zstdCompress = promisify(zlib.zstdCompress);
 const zstdDecompress = promisify(zlib.zstdDecompress);
@@ -119,7 +120,7 @@ export class ThreadFileError extends Error {}
 function assertSupportedVersion(formatVersion: number): void {
   if (formatVersion < 1 || formatVersion > THREAD_FILE_FORMAT_VERSION) {
     throw new ThreadFileError(
-      `Thread file uses format version ${formatVersion}; this version of bb reads versions 1 to ${THREAD_FILE_FORMAT_VERSION}. Update bb to import it.`,
+      `Thread file uses format version ${formatVersion}; this version of ${BRAND.productName} reads versions 1 to ${THREAD_FILE_FORMAT_VERSION}. Update ${BRAND.productName} to import it.`,
     );
   }
 }
@@ -482,7 +483,7 @@ async function readSeekTable(handle: FileHandle): Promise<ThreadFileSeekTable> {
   await handle.read(trailer, 0, SEEK_TRAILER_BYTES, size - SEEK_TRAILER_BYTES);
   if (trailer.toString("ascii", 4) !== SEEK_TRAILER_MAGIC) {
     throw new ThreadFileError(
-      `Thread file is not a bb thread file or is incomplete`,
+      `Thread file is not a ${BRAND.productName} thread file or is incomplete`,
     );
   }
   const tableLength = trailer.readUInt32LE(0);

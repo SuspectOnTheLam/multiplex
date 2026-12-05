@@ -5,6 +5,7 @@ import { delimiter, resolve, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgentRuntimeOptions } from "@bb/agent-runtime";
 import { assignIfDefined } from "@bb/config/objects";
+import { BRAND } from "@bb/config/brand";
 
 interface ResolveLocalBbExecutablePathOptions {
   cliExecutablePath?: string;
@@ -88,7 +89,9 @@ async function resolveCliEntryPath(cliExecutablePath: string): Promise<string> {
   try {
     const stats = await fs.stat(cliEntryPath);
     if (!stats.isFile()) {
-      throw new Error(`Resolved bb CLI entry is not a file: ${cliEntryPath}`);
+      throw new Error(
+        `Resolved ${BRAND.productName} CLI entry is not a file: ${cliEntryPath}`,
+      );
     }
     if (process.platform !== "win32") {
       try {
@@ -96,7 +99,7 @@ async function resolveCliEntryPath(cliExecutablePath: string): Promise<string> {
       } catch (error) {
         if (getErrorCode(error) === "EACCES") {
           throw new Error(
-            `Resolved bb CLI entry is not executable: ${cliEntryPath}. Build @bb/cli before starting the host daemon.`,
+            `Resolved ${BRAND.productName} CLI entry is not executable: ${cliEntryPath}. Build @bb/cli before starting the host daemon.`,
           );
         }
         throw error;
@@ -105,7 +108,7 @@ async function resolveCliEntryPath(cliExecutablePath: string): Promise<string> {
   } catch (error) {
     if (getErrorCode(error) === "ENOENT") {
       throw new Error(
-        `Missing built bb CLI entry at ${cliEntryPath}. Build @bb/cli before starting the host daemon.`,
+        `Missing built ${BRAND.productName} CLI entry at ${cliEntryPath}. Build @bb/cli before starting the host daemon.`,
       );
     }
     throw error;
@@ -121,13 +124,13 @@ async function requireCliRuntimePath(cliRuntimePath: string): Promise<void> {
     const stats = await fs.stat(resolvedCliRuntimePath);
     if (!stats.isFile()) {
       throw new Error(
-        `Resolved bb CLI runtime is not a file: ${resolvedCliRuntimePath}`,
+        `Resolved ${BRAND.productName} CLI runtime is not a file: ${resolvedCliRuntimePath}`,
       );
     }
   } catch (error) {
     if (getErrorCode(error) === "ENOENT") {
       throw new Error(
-        `Missing built bb CLI runtime at ${resolvedCliRuntimePath}. Build @bb/cli before starting the host daemon.`,
+        `Missing built ${BRAND.productName} CLI runtime at ${resolvedCliRuntimePath}. Build @bb/cli before starting the host daemon.`,
       );
     }
     throw error;

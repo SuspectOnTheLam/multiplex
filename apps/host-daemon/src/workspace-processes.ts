@@ -1,4 +1,5 @@
 import { execHostFileCallback } from "@bb/process-utils";
+import { loadNativeModule, type MxBbNativeAddon } from "@multiplex/native";
 import { readdir, readFile, readlink, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -343,6 +344,15 @@ async function inspectDarwin(
   workspacePath: string,
   uid: number,
 ): Promise<WorkspaceProcessInspection> {
+  const native = loadNativeModule("cwd");
+  if (native?.cwdInspectSupported()) {
+    const inspection = await inspectDarwinNative(
+      native,
+      workspacePath,
+      uid,
+    ).catch(() => null);
+    if (inspection !== null) return inspection;
+  }
   const workspace = lsofName(await canonicalPath(path.resolve(workspacePath)));
   const candidates = await listDarwinProcesses(uid);
   if (candidates === null) return unsupported();
@@ -375,20 +385,61 @@ async function inspectDarwin(
         pids.add(pid);
     }
   }
-  const uninspected = candidates
+  return finishDarwinInspection({ candidates, inspected, pids, uid });
+}
+
+async function finishDarwinInspection(args: {
+  candidates: readonly DarwinProcess[];
+  inspected: ReadonlySet<number>;
+  pids: ReadonlySet<number>;
+  uid: number;
+}): Promise<WorkspaceProcessInspection> {
+  const uninspected = args.candidates
     .map((candidate) => candidate.pid)
-    .filter((candidate) => !inspected.has(candidate));
+    .filter((candidate) => !args.inspected.has(candidate));
   const remaining =
-    uninspected.length === 0 ? [] : await listDarwinProcesses(uid, uninspected);
+    uninspected.length === 0
+      ? []
+      : await listDarwinProcesses(args.uid, uninspected);
   const unreadablePids =
     remaining === null
       ? uninspected
       : remaining
-          .filter((candidate) => candidate.effectiveUid === uid)
+          .filter((candidate) => candidate.effectiveUid === args.uid)
           .map((candidate) => candidate.pid);
   return {
     supported: true,
-    pids: [...pids].sort((a, b) => a - b),
+    pids: [...args.pids].sort((a, b) => a - b),
     unreadablePids: unreadablePids.sort((a, b) => a - b),
   };
+}
+
+async function inspectDarwinNative(
+  native: MxBbNativeAddon,
+  workspacePath: string,
+  uid: number,
+): Promise<WorkspaceProcessInspection> {
+  const workspace = await canonicalPath(path.resolve(workspacePath));
+  const candidates = await listDarwinProcesses(uid);
+  if (candidates === null) return unsupported();
+  if (candidates.length === 0)
+    return { supported: true, pids: [], unreadablePids: [] };
+  const inspections = await native.cwdInspectProcesses(
+    candidates.map((candidate) => candidate.pid),
+    workspace,
+  );
+  return finishDarwinInspection({
+    candidates,
+    inspected: new Set(
+      inspections
+        .filter((inspection) => inspection.inspected)
+        .map((inspection) => inspection.pid),
+    ),
+    pids: new Set(
+      inspections
+        .filter((inspection) => inspection.matched)
+        .map((inspection) => inspection.pid),
+    ),
+    uid,
+  });
 }

@@ -47,7 +47,7 @@ type StopWatching = () => void | Promise<void>;
 
 const STOP_WATCHING: StopWatching = () => undefined;
 const PROVIDER_MAINTENANCE_WORKSPACE_DIR = "provider-maintenance-workspace";
-const PROVIDER_MAINTENANCE_IDLE_TIMEOUT_MS = 60_000;
+const PROVIDER_MAINTENANCE_IDLE_TIMEOUT_MS = 15_000;
 const PROVIDER_PROCESS_EXIT_DETAIL_MAX_LENGTH = 4000;
 
 interface RuntimeSkillConfig {

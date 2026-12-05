@@ -503,7 +503,7 @@ describe("sidebar navigation providers", () => {
     expect(screen.getByTestId("sidebar-navigation-list")).toBeDefined();
   });
 
-  it("opens bb's customize editor beside a plugin's navigation", async () => {
+  it("opens Multiplex's customize editor beside a plugin's navigation", async () => {
     registerPlugin((app) =>
       app.slots.experimental_sidebarNavigation({
         id: "nav",
@@ -539,7 +539,7 @@ describe("sidebar navigation providers", () => {
       "Sidebar navigation plugin crashed",
       {
         description:
-          "Broken rail (compact) stopped working, so bb drew Rail instead.",
+          "Broken rail (compact) stopped working, so Multiplex drew Rail instead.",
       },
     );
   });

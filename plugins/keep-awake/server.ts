@@ -154,7 +154,7 @@ export default async function keepAwakePlugin(bb: BbPluginApi): Promise<void> {
       name: "keep-awake",
       summary: "Configure idle-sleep prevention",
       description:
-        "Keep Awake keeps every selected macOS or Windows host from idle-sleeping while bb runs.",
+        "Keep Awake keeps every selected macOS or Windows host from idle-sleeping while Multiplex runs.",
       commands: {
         status: cliCommand({
           summary: "Show whether Keep Awake is enabled and which hosts it uses",

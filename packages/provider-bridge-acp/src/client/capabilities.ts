@@ -1,5 +1,6 @@
 import { isJsonObject, readMeta, readString } from "../session/decode.js";
 import type { AcpJsonObject } from "../session/session-types.js";
+import { BRAND } from "@bb/domain/brand";
 
 export const ACP_CLIENT_PROTOCOL_VERSION = 1;
 
@@ -45,7 +46,7 @@ export class AcpUnsupportedProtocolVersionError extends Error {
     super(
       agentProtocolVersion === null
         ? "The ACP agent did not report a protocol version."
-        : `The ACP agent speaks protocol version ${agentProtocolVersion}; bb speaks version ${ACP_CLIENT_PROTOCOL_VERSION}.`,
+        : `The ACP agent speaks protocol version ${agentProtocolVersion}; ${BRAND.productName} speaks version ${ACP_CLIENT_PROTOCOL_VERSION}.`,
     );
     this.name = "AcpUnsupportedProtocolVersionError";
     this.agentProtocolVersion = agentProtocolVersion;

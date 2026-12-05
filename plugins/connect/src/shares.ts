@@ -245,12 +245,12 @@ export class ShareRegistry {
       validated === serverOwnPort(this.options.getLoopbackBaseUrl())
     ) {
       throw new SharePortError(
-        `Cannot share port ${validated}: that is the bb server's own port — the bare handle URL already serves bb`,
+        `Cannot share port ${validated}: that is the Multiplex server's own port — the bare handle URL already serves Multiplex`,
       );
     }
     if (this.options.getIdentity() === null) {
       throw new SharePortError(
-        "this bb isn't signed in to a bb account — run `bb account login`, then share again",
+        "this Multiplex isn't signed in to a Multiplex account — run `multiplex account login`, then share again",
       );
     }
     if (host.isServer) this.serverHostId = host.id;
@@ -508,7 +508,7 @@ export class ShareRegistry {
 
   private unavailableReason(share: RestoredShare, error: unknown): string {
     if (error instanceof ShareHostNotFoundError) {
-      return `Host ${error.hostId} was removed. Run \`bb connect unexpose ${share.port} --host ${error.hostId}\` to prune this share.`;
+      return `Host ${error.hostId} was removed. Run \`multiplex connect unexpose ${share.port} --host ${error.hostId}\` to prune this share.`;
     }
     return error instanceof SharePortError
       ? error.message
@@ -525,7 +525,7 @@ export class ShareRegistry {
       const code = sharedPortErrorCode(error);
       if (code === "connect_host_unenrolled") {
         throw new SharePortError(
-          `${prefix}: this host has no bb connect machine credential. Enroll it via Connect in Settings > Machines.`,
+          `${prefix}: this host has no Multiplex connect machine credential. Enroll it via Connect in Settings > Machines.`,
         );
       }
       if (code === "connect_host_offline" || code === "host_unavailable") {

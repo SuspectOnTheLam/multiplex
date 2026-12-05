@@ -89,6 +89,7 @@ import {
   refreshServerAccessOrigins,
 } from "./services/machines/server-access.js";
 import { createConnectHold } from "./services/server-move/connect-hold.js";
+import { applyStagedBbImportAtBoot } from "./services/multiplex/import-bb.js";
 import { isServerMoveFrozen } from "./services/server-move/freeze-state.js";
 import { reconcileServerMoveRunAtBoot } from "./services/server-move/reconcile.js";
 import {
@@ -104,8 +105,10 @@ import {
   PluginToolCallRegistry,
   setPluginToolCallRegistry,
 } from "./services/plugins/plugin-tool-calls.js";
+import { BRAND } from "@bb/config/brand";
 
 const ADVERTISED_ROUTES_REFRESH_INTERVAL_MS = 60_000;
+const SERVER_CLOSE_CONNECTIONS_GRACE_MS = 250;
 
 interface StartHttpListenerArgs {
   fetch: Parameters<typeof serve>[0]["fetch"];
@@ -147,6 +150,12 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const logger = createLogger({
     component: "server",
     dataDir: serverConfig.BB_DATA_DIR,
+  });
+  // Multiplex: install a staged "Import from bb" before the database opens.
+  await applyStagedBbImportAtBoot({
+    dataDir: serverConfig.BB_DATA_DIR,
+    logger,
+    now: Date.now(),
   });
   await refuseInterruptedServerImport({
     dataDir: serverConfig.BB_DATA_DIR,
@@ -526,7 +535,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   ) {
     logger.warn(
       { bindHost: serverConfig.BB_SERVER_BIND_HOST },
-      "SECURITY WARNING: Require sign-in is off, so anyone who can reach this address gets full access, including command execution and file reads. Turn it on with `bb access require-sign-in on`, or bind only behind a trusted network boundary.",
+      `SECURITY WARNING: Require sign-in is off, so anyone who can reach this address gets full access, including command execution and file reads. Turn it on with \`${BRAND.cliName} access require-sign-in on\`, or bind only behind a trusted network boundary.`,
     );
   }
 
@@ -535,7 +544,9 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     serverConfig,
   });
   if (!(server instanceof HttpServer)) {
-    throw new Error("The bb server listener must be an HTTP/1.1 server");
+    throw new Error(
+      `The ${BRAND.productName} server listener must be an HTTP/1.1 server`,
+    );
   }
   injectWebSocket(server);
   const localNetwork = new LocalNetworkAccess({
@@ -650,7 +661,10 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
         });
       });
       await closeWebSockets();
-      await closeServer;
+      const forceCloseConnections = setTimeout(() => {
+        if ("closeAllConnections" in server) server.closeAllConnections();
+      }, SERVER_CLOSE_CONNECTIONS_GRACE_MS);
+      await closeServer.finally(() => clearTimeout(forceCloseConnections));
       await telemetry.stop();
       await walCheckpointer.stop();
     })();

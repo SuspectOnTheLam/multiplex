@@ -118,13 +118,13 @@ function providerStatus(args: {
   };
 }
 
-describe("bb updates command output", () => {
+describe("multiplex updates command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
     registerUpdatesCommands(program, () => "http://server");
 
-  it("bb updates renders bb-app and per-machine provider rows", async () => {
+  it("multiplex updates renders bb-app and per-machine provider rows", async () => {
     stubServerApi({
       "v1.system.version.$get": vi.fn(async () => version),
       "v1.hosts.$get": vi.fn(async () => hosts),
@@ -172,7 +172,7 @@ describe("bb updates command output", () => {
     },
   );
 
-  it("bb updates --json prints the aggregate", async () => {
+  it("multiplex updates --json prints the aggregate", async () => {
     const status = providerStatus({ codexNeedsUpdate: false });
     stubServerApi({
       "v1.system.version.$get": vi.fn(async () => version),
@@ -191,7 +191,7 @@ describe("bb updates command output", () => {
     expect(payload.machines[1].providerStatus).toBeNull();
   });
 
-  it("bb updates apply runs each available provider update", async () => {
+  it("multiplex updates apply runs each available provider update", async () => {
     const job = {
       id: "job_1",
       hostId: hosts[0].id,
@@ -235,7 +235,7 @@ describe("bb updates command output", () => {
     ]);
   });
 
-  it("bb updates apply --json exits non-zero when an update fails", async () => {
+  it("multiplex updates apply --json exits non-zero when an update fails", async () => {
     const job = {
       id: "job_1",
       hostId: hosts[0].id,
@@ -290,7 +290,7 @@ describe("bb updates command output", () => {
     });
   });
 
-  it("bb updates apply does not call machines it could not check up to date", async () => {
+  it("multiplex updates apply does not call machines it could not check up to date", async () => {
     stubServerApi({
       "v1.hosts.$get": vi.fn(async () => hosts),
       "v1.hosts.:id.provider-clis.status.$get": vi.fn(async () => {
@@ -303,14 +303,14 @@ describe("bb updates command output", () => {
     );
 
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "No updates bb can apply on the machines it could check.",
+      "No updates Multiplex can apply on the machines it could check.",
     ]);
     expect(console.error).toHaveBeenCalledWith(
       expect.stringContaining("Couldn't check 1 machine for updates."),
     );
   });
 
-  it("bb updates apply reports when everything is current", async () => {
+  it("multiplex updates apply reports when everything is current", async () => {
     stubServerApi({
       "v1.hosts.$get": vi.fn(async () => hosts),
       "v1.hosts.:id.provider-clis.status.$get": vi.fn(async () =>
@@ -325,7 +325,7 @@ describe("bb updates command output", () => {
     ]);
   });
 
-  it("bb updates reports but does not apply manual provider updates", async () => {
+  it("multiplex updates reports but does not apply manual provider updates", async () => {
     const status = providerStatus({ codexNeedsUpdate: true });
     status.codex.installAction = null;
     stubServerApi({
@@ -342,11 +342,11 @@ describe("bb updates command output", () => {
     vi.mocked(console.log).mockClear();
     await runCommand(["updates", "apply"], register);
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "No updates bb can apply. Run bb updates status for manual updates.",
+      "No updates Multiplex can apply. Run multiplex updates status for manual updates.",
     ]);
   });
 
-  it("bb updates points at the in-app update when the launcher supports it", async () => {
+  it("multiplex updates points at the in-app update when the launcher supports it", async () => {
     stubServerApi({
       "v1.system.version.$get": vi.fn(async () => version),
       "v1.system.app-update.$get": vi.fn(async () => appUpdateStatus()),
@@ -357,7 +357,9 @@ describe("bb updates command output", () => {
 
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
     expect(output).toContain("0.0.32 -> 0.0.33");
-    expect(output).toContain("Update available (run: bb updates app apply)");
+    expect(output).toContain(
+      "Update available (run: multiplex updates app apply)",
+    );
   });
 });
 
@@ -394,14 +396,14 @@ function appUpdateStatus(
   };
 }
 
-describe("bb updates app command output", () => {
+describe("multiplex updates app command output", () => {
   setupCommandOutputTestEnvironment();
 
   const register: CommandRegistrar = (program) =>
     registerUpdatesCommands(program, () => "http://server");
 
   it.each([false, true])(
-    "bb updates app shows the available version and how to apply it (desktop: %s)",
+    "multiplex updates app shows the available version and how to apply it (desktop: %s)",
     async (desktop) => {
       const getStatus = vi.fn(async () =>
         appUpdateStatus(
@@ -419,20 +421,20 @@ describe("bb updates app command output", () => {
 
       expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
         "bb-app 0.0.32 -> 0.0.33",
-        "Run bb updates app apply to update and restart bb.",
+        "Run multiplex updates app apply to update and restart Multiplex.",
       ]);
       expect(getStatus).toHaveBeenCalledWith({ query: { force: "true" } });
     },
   );
 
-  it("bb updates app does not call a failed check up to date", async () => {
+  it("multiplex updates app does not call a failed check up to date", async () => {
     stubServerApi({
       "v1.system.app-update.$get": vi.fn(async () => ({
         activity: { phase: "idle" },
         available: null,
         blocked: {
           reason: "fetch-failed",
-          message: "Couldn't check for a newer bb release.",
+          message: "Couldn't check for a newer Multiplex release.",
         },
         current: { version: "0.0.32", commit: null },
         lastResult: null,
@@ -443,11 +445,11 @@ describe("bb updates app command output", () => {
     });
     await runCommand(["updates", "app"], register);
     const output = collectLogPayloads(vi.mocked(console.log)).join("\n");
-    expect(output).toContain("Couldn't check for a newer bb release.");
+    expect(output).toContain("Couldn't check for a newer Multiplex release.");
     expect(output).not.toContain("up to date");
   });
 
-  it("bb updates app lists incoming commits and blockers for a source checkout", async () => {
+  it("multiplex updates app lists incoming commits and blockers for a source checkout", async () => {
     stubServerApi({
       "v1.system.app-update.$get": vi.fn(async () =>
         appUpdateStatus({
@@ -481,7 +483,7 @@ describe("bb updates app command output", () => {
     ]);
   });
 
-  it("bb updates app apply confirms before interrupting threads, then follows the restart", async () => {
+  it("multiplex updates app apply confirms before interrupting threads, then follows the restart", async () => {
     vi.useFakeTimers();
     onTestFinished(() => {
       vi.useRealTimers();
@@ -532,13 +534,13 @@ describe("bb updates app command output", () => {
       json: { confirmInterruptingThreads: true },
     });
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Updating bb to 0.0.33",
+      "Updating Multiplex to 0.0.33",
       "Downloading bb-app 0.0.33…",
-      "Updated bb to 0.0.33.",
+      "Updated Multiplex to 0.0.33.",
     ]);
   });
 
-  it("bb updates app apply exits non-zero when the update fails", async () => {
+  it("multiplex updates app apply exits non-zero when the update fails", async () => {
     vi.useFakeTimers();
     onTestFinished(() => {
       vi.useRealTimers();
@@ -574,7 +576,7 @@ describe("bb updates app command output", () => {
     );
   });
 
-  it("bb updates app apply refuses to interrupt threads without a terminal or --yes", async () => {
+  it("multiplex updates app apply refuses to interrupt threads without a terminal or --yes", async () => {
     Object.defineProperty(process.stdin, "isTTY", {
       value: false,
       configurable: true,
@@ -593,11 +595,11 @@ describe("bb updates app command output", () => {
     ).rejects.toThrow("process.exit:1");
     expect(apply).not.toHaveBeenCalled();
     expect(vi.mocked(console.error)).toHaveBeenCalledWith(
-      "Error: 1 thread is running. Updating restarts bb and interrupts it. Re-run with --when-idle to update once they finish, or --yes to interrupt them.",
+      "Error: 1 thread is running. Updating restarts Multiplex and interrupts it. Re-run with --when-idle to update once they finish, or --yes to interrupt them.",
     );
   });
 
-  it("bb updates app apply says running threads resume after the update when restarts resume them", async () => {
+  it("multiplex updates app apply says running threads resume after the update when restarts resume them", async () => {
     Object.defineProperty(process.stdin, "isTTY", {
       value: false,
       configurable: true,
@@ -618,11 +620,11 @@ describe("bb updates app command output", () => {
     ).rejects.toThrow("process.exit:1");
     expect(apply).not.toHaveBeenCalled();
     expect(vi.mocked(console.error)).toHaveBeenCalledWith(
-      "Error: 2 threads are running. Updating restarts bb, and they resume after the update. Re-run with --when-idle to update once they finish, or --yes to update now.",
+      "Error: 2 threads are running. Updating restarts Multiplex, and they resume after the update. Re-run with --when-idle to update once they finish, or --yes to update now.",
     );
   });
 
-  it("bb updates app apply --when-idle schedules the update and returns while threads run", async () => {
+  it("multiplex updates app apply --when-idle schedules the update and returns while threads run", async () => {
     const apply = vi.fn(async () => appUpdateStatus());
     const schedule = vi.fn(async () =>
       appUpdateStatus({
@@ -646,12 +648,12 @@ describe("bb updates app command output", () => {
     expect(schedule).toHaveBeenCalledOnce();
     expect(apply).not.toHaveBeenCalled();
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "bb will update to 0.0.33 when all threads are idle (2 running).",
-      "Run bb updates app apply --yes to update now, or bb updates app cancel to skip this version.",
+      "Multiplex will update to 0.0.33 when all threads are idle (2 running).",
+      "Run multiplex updates app apply --yes to update now, or multiplex updates app cancel to skip this version.",
     ]);
   });
 
-  it("bb updates app shows how long an automatic update waits for idle", async () => {
+  it("multiplex updates app shows how long an automatic update waits for idle", async () => {
     stubServerApi({
       "v1.system.app-update.$get": vi.fn(async () =>
         appUpdateStatus({
@@ -668,12 +670,12 @@ describe("bb updates app command output", () => {
 
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
       "bb-app 0.0.32 -> 0.0.33",
-      "bb will update to 0.0.33 once no thread has run for 15 minutes (1 running).",
-      "Run bb updates app apply --yes to update now, or bb updates app cancel to skip this version.",
+      "Multiplex will update to 0.0.33 once no thread has run for 15 minutes (1 running).",
+      "Run multiplex updates app apply --yes to update now, or multiplex updates app cancel to skip this version.",
     ]);
   });
 
-  it("bb updates app cancel stops a scheduled update, even mid-download", async () => {
+  it("multiplex updates app cancel stops a scheduled update, even mid-download", async () => {
     const cancel = vi.fn(async () => appUpdateStatus());
     const statuses = [
       appUpdateStatus({
@@ -706,7 +708,7 @@ describe("bb updates app command output", () => {
     ]);
   });
 
-  it("bb updates app auto turns automatic updates on and off and reports the setting", async () => {
+  it("multiplex updates app auto turns automatic updates on and off and reports the setting", async () => {
     const setAuto = vi.fn(async (request: { json: { enabled: boolean } }) =>
       appUpdateStatus({ autoUpdate: request.json.enabled }),
     );
@@ -726,13 +728,13 @@ describe("bb updates app command output", () => {
       [{ json: { enabled: false } }],
     ]);
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Automatic updates are on: bb checks every hour and restarts into a new version once no thread has run for 15 minutes.",
+      "Automatic updates are on: Multiplex checks every hour and restarts into a new version once no thread has run for 15 minutes.",
       "Automatic updates are off.",
-      "Automatic updates are on: bb checks every hour and restarts into a new version once no thread has run for 15 minutes.",
+      "Automatic updates are on: Multiplex checks every hour and restarts into a new version once no thread has run for 15 minutes.",
     ]);
   });
 
-  it("bb updates app apply --when-idle stops following once a starting thread puts the update back to waiting", async () => {
+  it("multiplex updates app apply --when-idle stops following once a starting thread puts the update back to waiting", async () => {
     vi.useFakeTimers();
     onTestFinished(() => {
       vi.useRealTimers();
@@ -776,14 +778,14 @@ describe("bb updates app command output", () => {
     await command;
 
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Updating bb to 0.0.33",
+      "Updating Multiplex to 0.0.33",
       "Downloading bb-app 0.0.33…",
-      "bb will update to 0.0.33 when all threads are idle (1 running).",
-      "Run bb updates app apply --yes to update now, or bb updates app cancel to skip this version.",
+      "Multiplex will update to 0.0.33 when all threads are idle (1 running).",
+      "Run multiplex updates app apply --yes to update now, or multiplex updates app cancel to skip this version.",
     ]);
   });
 
-  it("bb updates app apply --yes --no-wait starts the update and returns", async () => {
+  it("multiplex updates app apply --yes --no-wait starts the update and returns", async () => {
     const apply = vi.fn(async () => appUpdateStatus());
     stubServerApi({
       "v1.system.app-update.$get": vi.fn(async () =>
@@ -801,11 +803,11 @@ describe("bb updates app command output", () => {
       json: { confirmInterruptingThreads: true },
     });
     expect(collectLogPayloads(vi.mocked(console.log))).toEqual([
-      "Updating bb to 0.0.33. Run bb updates app to follow it.",
+      "Updating Multiplex to 0.0.33. Run multiplex updates app to follow it.",
     ]);
   });
 
-  it("bb updates app apply explains when bb cannot update itself", async () => {
+  it("multiplex updates app apply explains when Multiplex cannot update itself", async () => {
     stubServerApi({
       "v1.system.app-update.$get": vi.fn(async () =>
         appUpdateStatus({
@@ -818,11 +820,11 @@ describe("bb updates app command output", () => {
       runCommand(["updates", "app", "apply"], register),
     ).rejects.toThrow("process.exit:1");
     expect(vi.mocked(console.error)).toHaveBeenCalledWith(
-      "Error: In-app updates are off. Start bb with `npx bb-app start` or `pnpm start`, without `--no-in-app-updates`, to turn them on.",
+      "Error: In-app updates are off. Start Multiplex with `npx multiplex-app start` or `pnpm start`, without `--no-in-app-updates`, to turn them on.",
     );
   });
 
-  it("bb updates app dismiss acknowledges an unseen result", async () => {
+  it("multiplex updates app dismiss acknowledges an unseen result", async () => {
     const acknowledge = vi.fn(async () => appUpdateStatus());
     stubServerApi({
       "v1.system.app-update.$get": vi.fn(async () =>

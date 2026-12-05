@@ -3,14 +3,14 @@
   "version": "0.1.1",
   "private": true,
   "type": "module",
-  "description": "Run bb threads with Codex.",
+  "description": "Run Multiplex threads with Codex.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.214"
   },
   "bb": {
     "name": "Codex provider",
-    "description": "Run bb threads with Codex.",
+    "description": "Run Multiplex threads with Codex.",
     "branding": {
       "icon": "./icons/codex.svg",
       "experimental_icons": {

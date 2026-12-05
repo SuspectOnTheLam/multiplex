@@ -86,7 +86,7 @@ export class LinkLogins {
     try {
       return await this.options.account.redeemCode(code, baseUrl);
     } finally {
-      this.cancelSuperseded("A pairing code signed this bb in instead.");
+      this.cancelSuperseded("A pairing code signed this Multiplex in instead.");
     }
   }
 
@@ -106,7 +106,7 @@ export class LinkLogins {
       return existing.view;
     }
     const started = await startLink(baseUrl, this.options.clientName);
-    if (this.disposed) throw new Error("bb account stopped");
+    if (this.disposed) throw new Error("Multiplex account stopped");
     this.cancelPending("A newer sign-in replaced this one.");
     const attempt = this.options.account.supersedeSignIns();
     let settle!: (view: LoginView) => void;
@@ -171,7 +171,7 @@ export class LinkLogins {
 
   dispose(): void {
     this.disposed = true;
-    this.cancelPending("bb account stopped.");
+    this.cancelPending("Multiplex account stopped.");
   }
 
   private cancelPending(message: string): void {
@@ -238,7 +238,11 @@ export class LinkLogins {
           );
           continue;
         case "denied":
-          this.finish(login, "denied", "Sign-in was denied on getbb.app.");
+          this.finish(
+            login,
+            "denied",
+            "Sign-in was denied on multiplex.build.",
+          );
           return;
         case "expired":
           this.finish(login, "expired", "The sign-in code expired.");
@@ -247,7 +251,7 @@ export class LinkLogins {
           this.finish(
             login,
             "failed",
-            "getbb.app no longer knows this sign-in.",
+            "multiplex.build no longer knows this sign-in.",
           );
           return;
         case "already-used":

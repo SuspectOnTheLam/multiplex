@@ -15,6 +15,7 @@ import {
   getExperimentalFileLocationStart,
 } from "@/lib/live-file-navigation";
 import { usePluginSlotKind } from "@/lib/plugin-slots";
+import { BRAND } from "@bb/config/brand";
 
 function getFileExtension(path: string): string | null {
   const name = getFileBasename(path);
@@ -59,7 +60,7 @@ export function ExperimentalFileLinkMenu({
                 navigation.openFilePreview({ ...intent, viewer: "builtin" })
               }
             >
-              BB preview
+              {BRAND.productName} preview
             </ContextMenuItem>
             {matchingOpeners.map((opener) => (
               <ContextMenuItem

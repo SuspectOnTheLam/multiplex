@@ -1,0 +1,15 @@
+[
+  {"type":"user_message","messageId":"m1","text":"<system_instruction>…</system_instruction>\nFix it","delivery":"sent","attachments":[]},
+  {"type":"user_message","messageId":"m2","text":"more","delivery":"steer","attachments":["a.png"]},
+  {"type":"sdk","message":{"type":"assistant","uuid":"u1","session_id":"x","parent_tool_use_id":null,"message":{"role":"assistant","content":[{"type":"text","text":"hi"}]}}},
+  {"type":"sdk","message":{"type":"result","subtype":"success","total_cost_usd":0.01,"is_error":false,"num_turns":1}},
+  {"type":"turn_started","turnId":"t1","startCheckpoint":"session-s1-turn-t1-start"},
+  {"type":"turn_started","turnId":"t2","startCheckpoint":"session-s1-turn-t2-start","messageIds":["m7","m8"]},
+  {"type":"turn_ended","turnId":"t1","outcome":"success","endCheckpoint":"session-s1-turn-t1-end","stats":{"files":1,"additions":2,"deletions":0},"durationMs":3000,"costUsd":0.01},
+  {"type":"turn_ended","turnId":"t2","outcome":"error","endCheckpoint":"e","stats":{"files":0,"additions":0,"deletions":0},"durationMs":5,"error":"boom"},
+  {"type":"interaction","interactionId":"i1","interaction":{"type":"plan","plan":"# Refactor auth","planPath":".multiplex/plans/refactor-auth.md"}},
+  {"type":"interaction_resolved","interactionId":"i1","resolution":{"decision":"approvePlan","by":{"clientKind":"app","name":"Mac"},"at":10}},
+  {"type":"notice","level":"warning","title":"Setup script warning","text":"npm WARN"},
+  {"type":"notice","level":"info","title":"Just a title"},
+  {"type":"rollback","toTurnId":"t1","restoredFiles":true}
+]

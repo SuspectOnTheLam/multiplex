@@ -4,6 +4,7 @@ import type {
   ProviderFork,
   ThreadEvent,
 } from "@bb/domain";
+import { BRAND } from "@bb/domain/brand";
 import { PROVIDER_FORK_VALUES } from "@bb/domain";
 import {
   BRIDGE_INBOUND_REQUEST_METHODS,
@@ -512,7 +513,7 @@ export function createBridgeProtocolAdapter(
                 parsed.data.capabilities.grammarVersions;
               const [runtimeMin, runtimeMax] = ASSEMBLER_GRAMMAR_VERSIONS;
               throw new Error(
-                `Provider bridge "${options.id}" speaks thread/delta grammar versions ${bridgeMin}-${bridgeMax}, but this runtime assembles versions ${runtimeMin}-${runtimeMax}. Update the "${options.id}" provider plugin or bb so the two ranges overlap.`,
+                `Provider bridge "${options.id}" speaks thread/delta grammar versions ${bridgeMin}-${bridgeMax}, but this runtime assembles versions ${runtimeMin}-${runtimeMax}. Update the "${options.id}" provider plugin or ${BRAND.productName} so the two ranges overlap.`,
               );
             }
             handshake = parsed.data.capabilities;

@@ -39,9 +39,9 @@ import {
   useSortableSettingsRow,
 } from "./sortable-settings-rows";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
+import { BRAND } from "@bb/config/brand";
 
-const PROJECTS_SECTION_DESCRIPTION =
-  "Repositories bb can work in. Drag to change the order projects appear in the sidebar.";
+const PROJECTS_SECTION_DESCRIPTION = `Repositories ${BRAND.productName} can work in. Drag to change the order projects appear in the sidebar.`;
 
 export function formatGitRemote(url: string): string {
   const sshMatch = /^[^@]+@([^:]+):(.+?)(?:\.git)?$/.exec(url);

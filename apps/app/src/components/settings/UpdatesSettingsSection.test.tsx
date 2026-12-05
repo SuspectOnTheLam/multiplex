@@ -421,7 +421,7 @@ describe("UpdatesSettingsSection", () => {
 
     expect(
       await screen.findByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       }),
     ).toBeDefined();
     expect(screen.queryByText(/updating shortly/i)).toBeNull();
@@ -530,13 +530,13 @@ describe("UpdatesSettingsSection", () => {
 
     function releaseNotesButton(version: string): HTMLElement {
       return screen.getByRole("button", {
-        name: `Changelog for bb ${version}`,
+        name: `Changelog for Multiplex ${version}`,
       });
     }
 
     function releaseNotesPanel(version: string): HTMLElement | null {
       return screen.queryByRole("region", {
-        name: `bb ${version} changelog`,
+        name: `Multiplex ${version} changelog`,
       });
     }
 
@@ -577,7 +577,7 @@ describe("UpdatesSettingsSection", () => {
 
       const panel = releaseNotesPanel(nightly)!;
       expect(
-        within(panel).getByText("bb 0.48.0 · October 28, 2026"),
+        within(panel).getByText("Multiplex 0.48.0 · October 28, 2026"),
       ).toBeDefined();
       expect(
         within(panel).getByText("This build includes changes since 0.48.0"),
@@ -588,7 +588,7 @@ describe("UpdatesSettingsSection", () => {
       });
     });
 
-    it("opens the release's notes under the bb row and closes them again", () => {
+    it("opens the release's notes under the Multiplex row and closes them again", () => {
       renderSection();
 
       fireEvent.click(releaseNotesButton("0.47.0"));
@@ -603,7 +603,7 @@ describe("UpdatesSettingsSection", () => {
         }),
       ).toBeDefined();
       expect(
-        within(panel!).getByText("bb 0.47.0 · October 23, 2026"),
+        within(panel!).getByText("Multiplex 0.47.0 · October 23, 2026"),
       ).toBeDefined();
       expect(
         within(panel!).getByRole("heading", { name: "Highlights" }),
@@ -612,9 +612,9 @@ describe("UpdatesSettingsSection", () => {
         within(panel!).getByText(/Customizable sidebar navigation, new and/),
       ).toBeDefined();
       expect(within(panel!).queryByRole("img")).toBeNull();
-      expect(screen.getByRole("region", { name: "bb" }).contains(panel)).toBe(
-        true,
-      );
+      expect(
+        screen.getByRole("region", { name: "Multiplex" }).contains(panel),
+      ).toBe(true);
       expect(recordTelemetryEvent).toHaveBeenCalledExactlyOnceWith({
         name: "release_notes_opened",
         properties: { release_version: "0.47.0", view: "inline" },
@@ -634,12 +634,12 @@ describe("UpdatesSettingsSection", () => {
         name: /Full changelog/,
       });
       expect(link.getAttribute("href")).toBe(
-        "https://getbb.app/changelog#0-47-0",
+        "https://multiplex.build/changelog#0-47-0",
       );
       fireEvent.click(link);
 
       expect(openUrlInExternalBrowserMock).toHaveBeenCalledExactlyOnceWith(
-        "https://getbb.app/changelog#0-47-0",
+        "https://multiplex.build/changelog#0-47-0",
       );
       expect(recordTelemetryEvent).toHaveBeenCalledExactlyOnceWith({
         name: "release_notes_opened",
@@ -705,10 +705,14 @@ The published lede.
 
       const panel = releaseNotesPanel("0.0.5")!;
       expect(
-        await within(panel).findByText("bb 0.0.5 has no changelog in the app."),
+        await within(panel).findByText(
+          "Multiplex 0.0.5 has no changelog in the app.",
+        ),
       ).toBeDefined();
       expect(
-        within(panel).getByRole("heading", { name: "What's new in bb 0.0.5" }),
+        within(panel).getByRole("heading", {
+          name: "What's new in Multiplex 0.0.5",
+        }),
       ).toBeDefined();
     });
 
@@ -758,7 +762,7 @@ The published lede.
         await within(panel).findByRole("heading", { name: "A tiny release" }),
       ).toBeDefined();
       expect(
-        within(panel).getByText("bb 0.0.5 · January 2, 2026"),
+        within(panel).getByText("Multiplex 0.0.5 · January 2, 2026"),
       ).toBeDefined();
       expect(within(panel).getByText("A tiny lede.")).toBeDefined();
     });
@@ -831,7 +835,7 @@ The published lede.
           within(panel).getByRole("link", { name: /Compare on GitHub/ }),
         );
         expect(openUrlInExternalBrowserMock).toHaveBeenCalledExactlyOnceWith(
-          `https://github.com/get-bb/bb/compare/${FROM}...${TO}`,
+          `https://github.com/SuspectOnTheLam/multiplex/compare/${FROM}...${TO}`,
         );
       });
 
@@ -1083,7 +1087,9 @@ The published lede.
     );
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText("homelab")).toBeDefined();
-    expect(within(row as HTMLElement).getByText("Updating bb")).toBeDefined();
+    expect(
+      within(row as HTMLElement).getByText("Updating Multiplex"),
+    ).toBeDefined();
     expect(
       row?.querySelector('[data-update-state="in-progress"]'),
     ).not.toBeNull();
@@ -1152,7 +1158,7 @@ The published lede.
     );
   });
 
-  it("names a machine running a newer bb than the server", () => {
+  it("names a machine running a newer Multiplex than the server", () => {
     useDesktopUpdateInfoMock.mockReturnValue({
       desktopApi: null,
       desktopInfo: null,
@@ -1182,7 +1188,7 @@ The published lede.
     ).toBeNull();
   });
 
-  it("sweeps every machine stalled on the same bb update", () => {
+  it("sweeps every machine stalled on the same Multiplex update", () => {
     useDesktopUpdateInfoMock.mockReturnValue({
       desktopApi: null,
       desktopInfo: null,
@@ -1937,7 +1943,7 @@ The published lede.
 
     renderSection();
     const relaunch = screen.getByRole("button", {
-      name: /Relaunch bb to finish updating/,
+      name: /Relaunch Multiplex to finish updating/,
     });
     expect(relaunch.querySelector("img")?.className).toContain("size-3");
     expect(relaunch.className).toContain("border");
@@ -2366,7 +2372,7 @@ The published lede.
     expect(screen.getByText("No machines available.")).toBeDefined();
   });
 
-  it("updates bb from the app when the launcher supports it", async () => {
+  it("updates Multiplex from the app when the launcher supports it", async () => {
     useWebApp();
     vi.mocked(sdk.system.appUpdate).mockResolvedValue(makeAppUpdateStatus());
     vi.mocked(sdk.system.applyAppUpdate).mockResolvedValue(
@@ -2384,7 +2390,7 @@ The published lede.
     renderSection();
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       }),
     );
 
@@ -2409,7 +2415,7 @@ The published lede.
     renderSection();
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       }),
     );
 
@@ -2445,14 +2451,14 @@ The published lede.
     renderSection();
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       }),
     );
 
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(
-        "2 threads are running. Updating restarts bb, and they resume after the update.",
+        "2 threads are running. Updating restarts Multiplex, and they resume after the update.",
       ),
     ).toBeDefined();
   });
@@ -2474,7 +2480,7 @@ The published lede.
     ).toEqual(["Update"]);
     expect(
       screen.queryByRole("switch", {
-        name: "Restart and update bb automatically",
+        name: "Restart and update Multiplex automatically",
       }) !== null,
     ).toBe(true);
   });
@@ -2498,7 +2504,7 @@ The published lede.
     renderSection();
     fireEvent.click(
       await screen.findByRole("switch", {
-        name: "Restart and update bb automatically",
+        name: "Restart and update Multiplex automatically",
       }),
     );
 
@@ -2550,7 +2556,7 @@ The published lede.
     expect(sdk.system.experimental_cancelScheduledAppUpdate).toHaveBeenCalled();
     expect(
       screen.getByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       }),
     ).toBeDefined();
   });
@@ -2607,7 +2613,7 @@ The published lede.
     renderSection();
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       }),
     );
 
@@ -2733,11 +2739,11 @@ The published lede.
 
     expect(await screen.findByText("Last update failed")).toBeDefined();
     expect(
-      screen.getByRole("button", { name: "View the failed bb update" }),
+      screen.getByRole("button", { name: "View the failed Multiplex update" }),
     ).toBeDefined();
     expect(
       screen.getByRole("button", {
-        name: "Failed · Download the update and restart bb",
+        name: "Failed · Download the update and restart Multiplex",
       }),
     ).toBeDefined();
   });
@@ -2764,7 +2770,9 @@ The published lede.
     renderSection();
 
     expect(
-      await screen.findByRole("button", { name: "View the failed bb update" }),
+      await screen.findByRole("button", {
+        name: "View the failed Multiplex update",
+      }),
     ).toBeDefined();
     expect(document.querySelector('[data-update-state="failed"]')).toBeNull();
   });
@@ -2903,7 +2911,7 @@ The published lede.
       expect(screen.getByText("Source checkout")).toBeDefined();
       expect(
         screen.queryByRole("button", {
-          name: "Update available · Download the update and restart bb",
+          name: "Update available · Download the update and restart Multiplex",
         }),
       ).toBeNull();
     },
@@ -2962,10 +2970,10 @@ The published lede.
     const bbCard = document.querySelector<HTMLElement>(
       '[data-updates-domain="bb"]',
     );
-    if (bbCard === null) throw new Error("expected the bb card");
+    if (bbCard === null) throw new Error("expected the Multiplex card");
     fireEvent.click(
       await within(bbCard).findByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       }),
     );
     expect(within(bbCard).getByText("Server")).toBeDefined();
@@ -3012,7 +3020,7 @@ The published lede.
     const bbCard = document.querySelector<HTMLElement>(
       '[data-updates-domain="bb"]',
     );
-    if (bbCard === null) throw new Error("expected the bb card");
+    if (bbCard === null) throw new Error("expected the Multiplex card");
     const desktopName = await within(bbCard).findByText("Desktop");
     const serverName = within(bbCard).getByText("Server");
     expect(
@@ -3029,7 +3037,7 @@ The published lede.
     expect(document.querySelector("[data-updates-device]")).toBeNull();
     fireEvent.click(
       within(bbCard).getByRole("button", {
-        name: /Relaunch bb to finish updating/,
+        name: /Relaunch Multiplex to finish updating/,
       }),
     );
     expect(installUpdate).toHaveBeenCalledOnce();
@@ -3062,14 +3070,14 @@ The published lede.
 
     async function renderBbCard(): Promise<HTMLElement> {
       renderSection();
-      const bbCard = screen.getByRole("region", { name: "bb" });
+      const bbCard = screen.getByRole("region", { name: "Multiplex" });
       await within(bbCard).findByText("Desktop");
       return bbCard;
     }
 
     function notesButton(bbCard: HTMLElement, version: string): HTMLElement {
       return within(bbCard).getByRole("button", {
-        name: `Changelog for bb ${version}`,
+        name: `Changelog for Multiplex ${version}`,
       });
     }
 
@@ -3081,7 +3089,7 @@ The published lede.
       fireEvent.click(notesButton(bbCard, "0.47.0"));
 
       const panel = within(bbCard).getByRole("region", {
-        name: "bb 0.47.0 changelog",
+        name: "Multiplex 0.47.0 changelog",
       });
       expect(notesButton(bbCard, "0.47.0").getAttribute("aria-controls")).toBe(
         panel.id,
@@ -3127,7 +3135,7 @@ The published lede.
     ).toHaveLength(1);
     expect(
       screen.queryByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       }),
     ).toBeNull();
   });
@@ -3157,17 +3165,17 @@ The published lede.
 
       renderSection();
 
-      const bbCard = screen.getByRole("region", { name: "bb" });
+      const bbCard = screen.getByRole("region", { name: "Multiplex" });
       await waitFor(() => expect(checkForUpdates).toHaveBeenCalledOnce());
       expect(within(bbCard).getByText("Server")).toBeDefined();
       expect(within(bbCard).getByText("0.0.4")).toBeDefined();
       expect(within(bbCard).queryByText("Desktop")).toBeNull();
       expect(
-        within(bbCard).queryByText(/Update bb in the desktop app on/),
+        within(bbCard).queryByText(/Update Multiplex in the desktop app on/),
       ).toBeNull();
       expect(
         within(bbCard).queryByRole("button", {
-          name: /Copy the upgrade command|Relaunch bb|Download the update/,
+          name: /Copy the upgrade command|Relaunch Multiplex|Download the update/,
         }),
       ).toBeNull();
       expect(sdk.system.version).toHaveBeenCalledWith({ force: true });
@@ -3187,11 +3195,13 @@ The published lede.
       vi.mocked(sdk.system.applyAppUpdate).mockResolvedValue(status);
       renderSection();
       const update = await screen.findByRole("button", {
-        name: "Update available · Download the update and restart bb",
+        name: "Update available · Download the update and restart Multiplex",
       });
       expect(screen.getByText("Server")).toBeDefined();
       expect(screen.queryByText("Desktop")).toBeNull();
-      expect(screen.queryByText(/Update bb in the desktop app on/)).toBeNull();
+      expect(
+        screen.queryByText(/Update Multiplex in the desktop app on/),
+      ).toBeNull();
       fireEvent.click(update);
       await waitFor(() =>
         expect(sdk.system.applyAppUpdate).toHaveBeenCalledWith({

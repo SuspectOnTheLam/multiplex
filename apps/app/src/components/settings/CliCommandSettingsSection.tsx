@@ -6,8 +6,9 @@ import {
 } from "@bb/shared-ui/settings-section";
 import { useChangeCliCommand } from "@/hooks/mutations/settings-mutations";
 import { useCliCommandStatus } from "@/hooks/queries/system-queries";
+import { BRAND } from "@bb/config/brand";
 
-const CLI_COMMAND_SETTING_LABEL = "bb CLI";
+const CLI_COMMAND_SETTING_LABEL = `${BRAND.productName} CLI`;
 
 interface CliCommandSettingsSectionContentProps {
   onChange: (change: "install" | "remove") => void;
@@ -20,19 +21,19 @@ export function describeCliCommandStatus(
 ): string {
   if (status.installedPath !== null) {
     return status.onPath
-      ? `Installed at ${status.installedPath}. You can control bb from any terminal, and so can agents outside bb, such as Claude Code or Codex.`
-      : `Installed at ${status.installedPath}, but its folder is not on your PATH. Add the folder to your PATH to use bb outside bb.`;
+      ? `Installed at ${status.installedPath}. You can control ${BRAND.productName} from any terminal, and so can agents outside ${BRAND.productName}, such as Claude Code or Codex.`
+      : `Installed at ${status.installedPath}, but its folder is not on your PATH. Add the folder to your PATH to use ${BRAND.productName} outside ${BRAND.productName}.`;
   }
   if (status.shadowedBy === null) {
-    return "Install the bb CLI for use outside bb. You can control bb from any terminal, and so can agents outside bb, such as Claude Code or Codex. Threads in bb already have it.";
+    return `Install the ${BRAND.productName} CLI for use outside ${BRAND.productName}. You can control ${BRAND.productName} from any terminal, and so can agents outside ${BRAND.productName}, such as Claude Code or Codex. Threads in ${BRAND.productName} already have it.`;
   }
   if (status.shadowedBy.source === "npm") {
-    return `Already installed for use outside bb at ${status.shadowedBy.path}, by npm.`;
+    return `Already installed for use outside ${BRAND.productName} at ${status.shadowedBy.path}, by npm.`;
   }
   if (status.shadowedBy.source === "machine") {
-    return `The bb machine on this computer added a bb at ${status.shadowedBy.path} that can run an older bb. Install replaces it with this one.`;
+    return `The ${BRAND.productName} machine on this computer added a ${BRAND.productName} at ${status.shadowedBy.path} that can run an older ${BRAND.productName}. Install replaces it with this one.`;
   }
-  return `Another bb at ${status.shadowedBy.path} comes first on your PATH. Remove it to install this one.`;
+  return `Another ${BRAND.productName} at ${status.shadowedBy.path} comes first on your PATH. Remove it to install this one.`;
 }
 
 export function CliCommandSettingsSectionContent({

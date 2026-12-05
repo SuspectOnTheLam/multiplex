@@ -1,0 +1,19 @@
+{
+  "name": "bb-plugin-scripted-echo-provider",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "bb": ">=0.0",
+    "bbPluginSdk": ">=0.4.3"
+  },
+  "bb": {
+    "name": "Scripted echo provider (bench)",
+    "description": "bb's scripted echo bridge registered as a provider, for benchmarks. Not a product plugin.",
+    "branding": {
+      "icon": "Zap"
+    },
+    "server": "./server.ts",
+    "host": "./host.ts"
+  }
+}

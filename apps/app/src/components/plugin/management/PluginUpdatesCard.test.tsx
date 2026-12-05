@@ -86,7 +86,7 @@ describe("PluginDetailReleaseControl", () => {
     });
     expect(update).toBeTruthy();
     expect(update.querySelector('[data-icon="Download"]')).not.toBeNull();
-    expect(screen.queryByText("Compatible with your bb.")).toBeNull();
+    expect(screen.queryByText("Compatible with your Multiplex.")).toBeNull();
   });
 
   it("shows a blocked update inline without a modal or disabled action", () => {
@@ -98,7 +98,7 @@ describe("PluginDetailReleaseControl", () => {
             ...EMPTY_PLUGIN_UPDATE_STATE,
             blockedVersion: "1.9.0",
             blockedLabel: "1.9.0",
-            blockedReasons: ["requires bb >= 0.15"],
+            blockedReasons: ["requires Multiplex >= 0.15"],
           },
         })}
       />,
@@ -113,12 +113,12 @@ describe("PluginDetailReleaseControl", () => {
       name: "Update blocked",
     });
     expect(screen.queryByText("Update blocked")).toBeNull();
-    expect(blockedStatus.textContent).toContain("Requires bb >= 0.15.");
+    expect(blockedStatus.textContent).toContain("Requires Multiplex >= 0.15.");
     expect(blockedStatus.textContent).toContain("1.6.2 remains installed");
     expect(blockedStatus.textContent).toContain(
       "check again when a compatible plugin version is available",
     );
-    expect(blockedStatus.textContent).not.toContain("Update bb");
+    expect(blockedStatus.textContent).not.toContain("Update Multiplex");
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -161,7 +161,7 @@ describe("PluginDetailReleaseControl", () => {
       screen.getByRole("status", { name: "Update outside the version range" })
         .textContent,
     ).toBe(
-      "2.0.0 is available outside the version range ^1.6.0 this plugin follows. The marketplace now lists ^2.0.0. It may include breaking changes, so bb won’t install it until you review it.",
+      "2.0.0 is available outside the version range ^1.6.0 this plugin follows. The marketplace now lists ^2.0.0. It may include breaking changes, so Multiplex won’t install it until you review it.",
     );
 
     cleanup();
@@ -169,7 +169,7 @@ describe("PluginDetailReleaseControl", () => {
       updateState: {
         ...EMPTY_PLUGIN_UPDATE_STATE,
         outcome: "current",
-        rangeUpgrade: { ...rangeUpgrade, reasons: ["requires bb >= 9"] },
+        rangeUpgrade: { ...rangeUpgrade, reasons: ["requires Multiplex >= 9"] },
       },
     });
     render(
@@ -183,7 +183,7 @@ describe("PluginDetailReleaseControl", () => {
     expect(
       screen.getByRole("status", { name: "Update outside the version range" })
         .textContent,
-    ).toContain("Requires bb >= 9. 1.6.2 remains installed.");
+    ).toContain("Requires Multiplex >= 9. 1.6.2 remains installed.");
   });
 
   it("reviews and confirms a range upgrade after a historical activation failure", async () => {
@@ -244,7 +244,7 @@ describe("PluginDetailReleaseControl", () => {
 
     expect(
       screen.getByRole("status", { name: "Update failed" }).textContent,
-    ).toContain("bb couldn’t activate 4.0.0.");
+    ).toContain("Multiplex couldn’t activate 4.0.0.");
     expect(
       screen.getByRole("status", { name: "Update outside the version range" })
         .textContent,
@@ -338,7 +338,7 @@ describe("PluginDetailReleaseControl", () => {
     const failedStatus = screen.getByRole("status", { name: "Update failed" });
     expect(screen.queryByText("Update failed")).toBeNull();
     expect(failedStatus.textContent).toContain(
-      "bb couldn’t activate 1.9.0. It restored 1.6.2 and its data.",
+      "Multiplex couldn’t activate 1.9.0. It restored 1.6.2 and its data.",
     );
     expect(screen.queryByText("Technical details")).toBeNull();
     expect(screen.queryByText("The plugin failed to load.")).toBeNull();

@@ -4,6 +4,7 @@ import {
   readEnvironmentRemovalProgress,
   recoverEnvironmentCleanup,
   requestEnvironmentRemoval,
+  sweepProviderEnvironment,
 } from "../services/environments/environment-engine.js";
 import { resolveEnvironmentRepos } from "../services/environments/environment-repos.js";
 import { searchWorkspaceFolderPaths } from "../services/projects/workspace-path-search.js";
@@ -13,6 +14,7 @@ import { createEnvironmentBeforeThread } from "../services/environments/environm
 import {
   environmentHasLiveThreads,
   listEnvironments,
+  listEnvironmentThreads,
   updateEnvironmentMetadata,
 } from "@bb/db";
 import { environmentStatusValues, type EnvironmentStatus } from "@bb/domain";
@@ -49,11 +51,12 @@ import { archiveEnvironmentThreads } from "../services/threads/thread-archive.js
 import { parseFileListLimit } from "./file-list-query.js";
 import { parsePathKindInclusion } from "./path-list-inclusion.js";
 import { requireWorkspaceCommandTarget } from "../services/environments/workspace-command-target.js";
+import { BRAND } from "@bb/config/brand";
 
 const LISTED_ENVIRONMENT_STATUSES: readonly EnvironmentStatus[] =
   environmentStatusValues.filter((status) => status !== "destroyed");
 
-const COMMIT_FALLBACK_MESSAGE = "bb: automated commit";
+const COMMIT_FALLBACK_MESSAGE = `${BRAND.productName}: automated commit`;
 
 const AI_MAX_DIFF_BYTES = 32_000;
 const AI_MAX_FILE_LIST_BYTES = 4_000;
@@ -166,6 +169,20 @@ export function registerEnvironmentRoutes(
       deps.terminalSessions.closeDestroyedEnvironmentTerminals({
         environmentId: environment.id,
       });
+      if (
+        environment.ownerThreadId === null &&
+        listEnvironmentThreads(deps.db, environment.id).length === 0
+      ) {
+        void sweepProviderEnvironment(deps, environment.id).catch((error) => {
+          deps.logger.warn(
+            {
+              environmentId: environment.id,
+              error: error instanceof Error ? error.message : String(error),
+            },
+            "Environment removal will retry",
+          );
+        });
+      }
     }
     return context.json(readEnvironmentRemovalProgress(deps, environment.id));
   });

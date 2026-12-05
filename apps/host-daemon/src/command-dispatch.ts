@@ -93,6 +93,7 @@ import { userExecutableProcessOptions } from "./user-executable-env.js";
 import type { ServerMoveService } from "./server-move/service.js";
 import { readWorkspaceAgentContext } from "./command-handlers/workspace-agent-context.js";
 import { WorkspaceError } from "bb-environment-provider-host/workspace-git";
+import { BRAND } from "@bb/config/brand";
 
 const THREAD_STOP_ACTIVE_TURN_WAIT_MS = 5_000;
 
@@ -666,7 +667,9 @@ const onlineRpcHandlers: OnlineRpcHandlerMap = {
   "desktop.browser.import_cookies": forwardDesktopBrowserCommand,
   "connect-tunnel.ensure-identity": async (_command, options) => {
     if (!options.ensureConnectTunnelIdentity) {
-      throw new Error("bb connect tunnel identity is unavailable");
+      throw new Error(
+        `${BRAND.productName} connect tunnel identity is unavailable`,
+      );
     }
     return options.ensureConnectTunnelIdentity();
   },

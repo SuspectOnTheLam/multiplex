@@ -9,6 +9,7 @@ import { action } from "../action.js";
 import { createCliBbSdk } from "../client.js";
 import { columnWidths, printBorderlessTable } from "../table.js";
 import { resolveMachineEnvironmentRouting } from "./machine.js";
+import { BRAND } from "@bb/config/brand";
 
 interface ProviderListCommandOptions {
   environment?: string;
@@ -263,7 +264,7 @@ export function formatDeclaredSessionOptions(
   }
   return [
     "",
-    "Options (set with bb thread spawn --option <id>=<value>):",
+    `Options (set with ${BRAND.cliName} thread spawn --option <id>=<value>):`,
     ...options.map((option) =>
       option.type === "boolean"
         ? `  ${option.id} (${option.label}): true | false, default ${String(option.value)}`

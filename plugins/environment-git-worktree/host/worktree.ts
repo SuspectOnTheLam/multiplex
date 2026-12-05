@@ -1202,7 +1202,7 @@ async function cleanUpOwnedBranch(args: {
       if (deleted.exitCode !== 0) {
         throw new WorkspaceError(
           "git_command_failed",
-          `Branch ${args.branchName} changed while bb was checking it: ${deleted.stderr.trim()}`,
+          `Branch ${args.branchName} changed while Multiplex was checking it: ${deleted.stderr.trim()}`,
         );
       }
       await runGit(
@@ -1255,7 +1255,7 @@ export async function resolveAdoptableWorktree(args: {
   if (entry === null) {
     return {
       status: "failed",
-      message: `${args.path} is not a worktree of this repository that bb can adopt.`,
+      message: `${args.path} is not a worktree of this repository that Multiplex can adopt.`,
     };
   }
   if (entry.prunable) {

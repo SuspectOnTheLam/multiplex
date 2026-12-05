@@ -1,0 +1,76 @@
+{
+  "PresenceEntry": [
+    {"userId":"u2","login":"ana","name":"Ana Silva","avatarUrl":"https://avatars.githubusercontent.com/u/2","state":"active","deviceName":"Ana's MacBook Pro","shareId":"sh1","lastSeenAt":1764700000000},
+    {"userId":"u3","login":"bo","state":"offline","lastSeenAt":1764690000000}
+  ],
+  "SharedWorkspace": [
+    {"id":"sh1","orgId":"o1","ownerId":"u2","ownerLogin":"ana","workspaceId":"w1","deviceId":"d2","title":"Fix the login bug","branch":"ana/fix-login","pr":{"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000},"status":"inReview","access":"users","userIds":["u1","u3"],"watching":true,"watchers":2,"snapshotAt":1764700000500,"mine":false,"createdAt":1764700000000,"updatedAt":1764700000600},
+    {"id":"sh2","orgId":"o1","ownerId":"u1","ownerLogin":"me","workspaceId":"w2","deviceId":"d1","title":"oslo","access":"org","watching":false,"watchers":0,"mine":true,"createdAt":1,"updatedAt":1}
+  ],
+  "ShareComment": [
+    {"id":"c1","shareId":"sh1","userId":"u1","login":"me","body":"@ana looks good","mentions":["u2"],"createdAt":1764700000700}
+  ],
+  "TeamNotification": [
+    {"id":"n1","orgId":"o1","kind":"poke","actorId":"u2","actorLogin":"ana","title":"ana poked you","body":"Can you review?","createdAt":1764700000800},
+    {"id":"n2","orgId":"o1","kind":"mention","actorId":"u2","actorLogin":"ana","shareId":"sh1","title":"ana mentioned you","createdAt":1764700000900,"readAt":1764700001000},
+    {"id":"n3","orgId":"o1","kind":"activity","actorId":"u2","actorLogin":"ana","shareId":"sh1","title":"Turn needs input in Fix the login bug","createdAt":1}
+  ],
+  "TeamOrgParams": [
+    {"orgId":"o1"},
+    {}
+  ],
+  "TeamPresenceResult": [
+    {"members":[{"userId":"u2","login":"ana","name":"Ana Silva","avatarUrl":"https://avatars.githubusercontent.com/u/2","state":"active","deviceName":"Ana's MacBook Pro","shareId":"sh1","lastSeenAt":1764700000000}]},
+    {"members":[{"userId":"u3","login":"bo","state":"offline","lastSeenAt":1764690000000}],"stale":true}
+  ],
+  "TeamPokeParams": [
+    {"userId":"u2","message":"Can you look?","shareId":"sh1"},
+    {"userId":"u2"}
+  ],
+  "TeamShareParams": [
+    {"workspaceId":"w1","access":"users","userIds":["u2"]},
+    {"workspaceId":"w1","access":"org"}
+  ],
+  "WorkspaceIdParams": [
+    {"workspaceId":"w1"}
+  ],
+  "TeamSharedResult": [
+    {"workspaces":[{"id":"sh1","orgId":"o1","ownerId":"u2","ownerLogin":"ana","workspaceId":"w1","deviceId":"d2","title":"Fix the login bug","branch":"ana/fix-login","pr":{"number":12,"url":"https://github.com/me/api/pull/12","title":"Add orders","state":"open","checks":"pending","reviewDecision":"reviewRequired","mergeable":"mergeable","updatedAt":1764700000000},"status":"inReview","access":"users","userIds":["u1","u3"],"watching":true,"watchers":2,"snapshotAt":1764700000500,"mine":false,"createdAt":1764700000000,"updatedAt":1764700000600},{"id":"sh2","orgId":"o1","ownerId":"u1","ownerLogin":"me","workspaceId":"w2","deviceId":"d1","title":"oslo","access":"org","watching":false,"watchers":0,"mine":true,"createdAt":1,"updatedAt":1}]}
+  ],
+  "ShareIdParams": [
+    {"shareId":"sh1"}
+  ],
+  "TeamSharedItemsResult": [
+    {"items":[{"kind":"user","id":"m1","ts":1764700000000,"text":"Fix the login bug","delivery":"sent"}],"snapshotAt":1764700000500,"truncated":true}
+  ],
+  "TeamWatchParams": [
+    {"shareId":"sh1","watching":true}
+  ],
+  "TeamCommentsResult": [
+    {"comments":[{"id":"c1","shareId":"sh1","userId":"u1","login":"me","body":"@ana looks good","mentions":["u2"],"createdAt":1764700000700}]}
+  ],
+  "TeamCommentParams": [
+    {"shareId":"sh1","body":"@ana looks good"}
+  ],
+  "TeamNotificationsParams": [
+    {"after":"n1","limit":50},
+    {}
+  ],
+  "TeamNotificationsResult": [
+    {"notifications":[{"id":"n1","orgId":"o1","kind":"poke","actorId":"u2","actorLogin":"ana","title":"ana poked you","body":"Can you review?","createdAt":1764700000800},{"id":"n2","orgId":"o1","kind":"mention","actorId":"u2","actorLogin":"ana","shareId":"sh1","title":"ana mentioned you","createdAt":1764700000900,"readAt":1764700001000}],"unread":1},
+    {"notifications":[],"unread":0,"stale":true}
+  ],
+  "TeamMarkReadParams": [
+    {"ids":["n1"]},
+    {"all":true}
+  ],
+  "TeamMarkReadResult": [
+    {"unread":0}
+  ],
+  "Event": [
+    {"topic":"team","type":"presence","orgId":"o1","members":[{"userId":"u2","login":"ana","name":"Ana Silva","avatarUrl":"https://avatars.githubusercontent.com/u/2","state":"active","deviceName":"Ana's MacBook Pro","shareId":"sh1","lastSeenAt":1764700000000}]},
+    {"topic":"team","type":"notification","notification":{"id":"n1","orgId":"o1","kind":"poke","actorId":"u2","actorLogin":"ana","title":"ana poked you","body":"Can you review?","createdAt":1764700000800}},
+    {"topic":"team","type":"shared","orgId":"o1"},
+    {"topic":"team","type":"comments","shareId":"sh1"}
+  ]
+}

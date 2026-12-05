@@ -2,6 +2,7 @@ import { spawnHostProcess as spawn } from "@bb/process-utils";
 import { constants as fsConstants } from "node:fs";
 import {
   access,
+  copyFile,
   lstat,
   mkdir,
   readFile,
@@ -12,8 +13,13 @@ import {
   stat,
   symlink,
 } from "node:fs/promises";
-import { dirname, join, resolve, win32 } from "node:path";
-import { CLI_LAUNCHER_MARKER } from "@bb/config/cli-command";
+import { basename, dirname, join, resolve, win32 } from "node:path";
+import { BRAND } from "@bb/config/brand";
+import {
+  CLI_ALIAS_COMMAND_NAME,
+  CLI_COMMAND_NAME,
+  CLI_LAUNCHER_MARKER,
+} from "@bb/config/cli-command";
 import type {
   SystemCliCommandShadow,
   SystemCliCommandStatus,
@@ -24,7 +30,7 @@ import { ApiError } from "../../errors.js";
 export const MACHINE_CLI_SHIM_MARKER =
   "No installed bb machine CLI is available.";
 const CLI_LAUNCHER_MAX_BYTES = 16_384;
-const CLI_COMMAND_NAME = "bb";
+const WINDOWS_DEFAULT_PATHEXT = ".COM;.EXE;.BAT;.CMD";
 const WINDOWS_USER_PATH_SCRIPT = `
 $ErrorActionPreference = 'Stop'
 if ($env:BB_CLI_COMMAND_SET -eq '1') {
@@ -48,6 +54,7 @@ const UNSUPPORTED_STATUS: SystemCliCommandStatus = {
   onPath: false,
   shadowedBy: null,
   supported: false,
+  aliasPath: null,
 };
 
 export interface WindowsUserPath {
@@ -174,9 +181,10 @@ async function isBbAppPackageCommand(command: string): Promise<boolean> {
 
 async function firstCommandOnPath(
   context: CliCommandContext,
+  name: string = CLI_COMMAND_NAME,
 ): Promise<string | null> {
   for (const directory of newTerminalPathEntries(context.env)) {
-    const candidate = join(directory, CLI_COMMAND_NAME);
+    const candidate = join(directory, name);
     if (await pathExists(candidate)) {
       return candidate;
     }
@@ -222,6 +230,115 @@ async function readLinkTarget(link: string): Promise<string | null> {
   }
 }
 
+// The `bb` alias is ours only when it links to a Multiplex launcher (a file
+// named CLI_COMMAND_NAME that carries the launcher marker). A real bb's
+// launcher is named `bb`, so its links are never touched.
+async function isOwnAliasLink(link: string): Promise<boolean> {
+  try {
+    if (!(await lstat(link)).isSymbolicLink()) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  const target = await readLinkTarget(link);
+  return (
+    target !== null &&
+    basename(target) === CLI_COMMAND_NAME &&
+    (await isBbLauncher(target))
+  );
+}
+
+async function findInstalledAliasLink(
+  context: CliCommandContext,
+): Promise<string | null> {
+  for (const directory of unixLinkDirectories(
+    context.homeDir,
+    context.platform,
+  )) {
+    const link = join(directory, CLI_ALIAS_COMMAND_NAME);
+    if (await isOwnAliasLink(link)) {
+      return link;
+    }
+  }
+  return null;
+}
+
+async function installUnixAlias(context: CliCommandContext): Promise<void> {
+  const primary = await findInstalledLink(context);
+  if (primary === null || (await findInstalledAliasLink(context)) !== null) {
+    return;
+  }
+  if ((await firstCommandOnPath(context, CLI_ALIAS_COMMAND_NAME)) !== null) {
+    return;
+  }
+  const aliasPath = join(dirname(primary), CLI_ALIAS_COMMAND_NAME);
+  if ((await lstat(aliasPath).catch(() => null)) !== null) {
+    return;
+  }
+  // Best effort: the alias is a convenience, never a reason to fail install.
+  await symlink(context.launcherPath, aliasPath).catch(() => undefined);
+}
+
+function windowsCommandFileNames(
+  env: NodeJS.ProcessEnv,
+  name: string,
+): string[] {
+  const extensions = (env.PATHEXT ?? WINDOWS_DEFAULT_PATHEXT)
+    .split(";")
+    .filter((extension) => extension.length > 0);
+  return [name, ...extensions.map((extension) => `${name}${extension}`)];
+}
+
+// File system paths use the host's path module (win32 on Windows); PATH
+// strings are compared with win32 rules like the rest of this file.
+function windowsAliasPath(context: CliCommandContext): string {
+  return join(dirname(context.launcherPath), `${CLI_ALIAS_COMMAND_NAME}.cmd`);
+}
+
+async function isOwnWindowsAlias(context: CliCommandContext): Promise<boolean> {
+  return isBbLauncher(windowsAliasPath(context));
+}
+
+async function windowsCommandOnPath(
+  context: CliCommandContext,
+  entries: readonly string[],
+  name: string,
+): Promise<string | null> {
+  const fileNames = windowsCommandFileNames(context.env, name);
+  for (const directory of entries) {
+    for (const fileName of fileNames) {
+      const candidate = join(directory, fileName);
+      if (await pathExists(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return null;
+}
+
+async function installWindowsAlias(
+  context: CliCommandContext,
+  userEntries: readonly string[],
+): Promise<void> {
+  const aliasPath = windowsAliasPath(context);
+  if ((await lstat(aliasPath).catch(() => null)) !== null) {
+    return;
+  }
+  const binDirectory = win32.dirname(context.launcherPath);
+  const entries = [
+    ...pathEntries(context.env.Path ?? context.env.PATH, ";"),
+    ...userEntries,
+  ].filter((entry) => !sameWindowsPath(entry, binDirectory));
+  if (
+    (await windowsCommandOnPath(context, entries, CLI_ALIAS_COMMAND_NAME)) !==
+    null
+  ) {
+    return;
+  }
+  await copyFile(context.launcherPath, aliasPath).catch(() => undefined);
+}
+
 async function readWindowsPathEntries(
   context: CliCommandContext,
 ): Promise<string[]> {
@@ -245,6 +362,10 @@ async function readWindowsStatus(
     onPath: installed,
     shadowedBy: null,
     supported: true,
+    aliasPath:
+      installed && (await isOwnWindowsAlias(context))
+        ? windowsAliasPath(context)
+        : null,
   };
 }
 
@@ -261,12 +382,14 @@ async function readUnixStatus(
       (await firstCommandOnPath(context)) !== null,
     shadowedBy,
     supported: true,
+    aliasPath: await findInstalledAliasLink(context),
   };
 }
 
 async function installWindows(context: CliCommandContext): Promise<void> {
   const binDirectory = win32.dirname(context.launcherPath);
   const entries = await readWindowsPathEntries(context);
+  await installWindowsAlias(context, entries);
   if (entries.some((entry) => sameWindowsPath(entry, binDirectory))) {
     return;
   }
@@ -314,12 +437,12 @@ async function installUnix(context: CliCommandContext): Promise<void> {
   }
   if (shadow?.source === "npm") {
     throw blocked(
-      `bb is already on your PATH at ${shadow.path}, installed by npm.`,
+      `${CLI_COMMAND_NAME} is already on your PATH at ${shadow.path}, installed by npm.`,
     );
   }
   if (shadow !== null) {
     throw blocked(
-      `Another bb at ${shadow.path} comes first on your PATH. Remove it, or run bb's command directly at ${context.launcherPath}.`,
+      `Another ${CLI_COMMAND_NAME} at ${shadow.path} comes first on your PATH. Remove it, or run ${BRAND.productName}'s command directly at ${context.launcherPath}.`,
     );
   }
   const onPath = newTerminalPathEntries(context.env);
@@ -349,13 +472,18 @@ async function installUnix(context: CliCommandContext): Promise<void> {
     }
   }
   throw blocked(
-    `Another bb command is already installed, or no folder on your PATH is writable. Run bb's command directly at ${context.launcherPath}.`,
+    `Another ${CLI_COMMAND_NAME} command is already installed, or no folder on your PATH is writable. Run ${BRAND.productName}'s command directly at ${context.launcherPath}.`,
   );
 }
 
 async function removeWindows(context: CliCommandContext): Promise<void> {
   const binDirectory = win32.dirname(context.launcherPath);
   const entries = await readWindowsPathEntries(context);
+  if (await isOwnWindowsAlias(context)) {
+    await rm(windowsAliasPath(context), { force: true }).catch(() => {
+      throw blocked(`Could not remove ${windowsAliasPath(context)}.`);
+    });
+  }
   const kept = entries.filter((entry) => !sameWindowsPath(entry, binDirectory));
   if (kept.length === entries.length) {
     return;
@@ -380,6 +508,14 @@ async function removeUnix(context: CliCommandContext): Promise<void> {
         throw blocked(`Could not remove ${link}.`);
       }
     }
+    const alias = join(directory, CLI_ALIAS_COMMAND_NAME);
+    if (await isOwnAliasLink(alias)) {
+      try {
+        await rm(alias);
+      } catch {
+        throw blocked(`Could not remove ${alias}.`);
+      }
+    }
   }
 }
 
@@ -392,7 +528,7 @@ export function createCliCommandService(
       throw new ApiError(
         409,
         "cli_command_unsupported",
-        "The bb command needs an installed bb. Start bb with npx bb-app or the desktop app.",
+        `The ${CLI_COMMAND_NAME} command needs an installed ${BRAND.productName}. Start ${BRAND.productName} with npx ${BRAND.npmPackageName} or the desktop app.`,
       );
     };
     return {
@@ -410,10 +546,15 @@ export function createCliCommandService(
     async install() {
       if (!(await isBbLauncher(launcherPath))) {
         throw blocked(
-          `The bb command launcher at ${launcherPath} is missing. Restart bb, then try again.`,
+          `The ${CLI_COMMAND_NAME} command launcher at ${launcherPath} is missing. Restart ${BRAND.productName}, then try again.`,
         );
       }
-      await (windows ? installWindows(context) : installUnix(context));
+      if (windows) {
+        await installWindows(context);
+      } else {
+        await installUnix(context);
+        await installUnixAlias(context);
+      }
       return getStatus();
     },
     async remove() {

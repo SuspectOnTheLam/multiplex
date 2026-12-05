@@ -123,7 +123,7 @@ it.for([75, 1, 0, "signal"])(
       expect(await readFile(join(dataDir, "starts"), "utf8")).toBe(
         restarts ? "started\nstarted\n" : "started\n",
       );
-      expect(output.includes("bb host-daemon is ready")).toBe(restarts);
+      expect(output.includes("Multiplex host daemon is ready")).toBe(restarts);
     } finally {
       clearTimeout(timeout);
       child.kill("SIGTERM");

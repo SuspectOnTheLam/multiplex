@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Switch servers, add one, or sign in to bb Connect from the sidebar footer in bb Desktop and the mobile app.",
+  "description": "Switch servers, add one, or sign in to Multiplex connect from the sidebar footer in the desktop app and the bb mobile app.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.175"
   },
   "bb": {
     "name": "Server switcher",
-    "description": "Switch servers, add one, or sign in to bb Connect from the sidebar footer in bb Desktop and the mobile app.",
+    "description": "Switch servers, add one, or sign in to Multiplex connect from the sidebar footer in the desktop app and the bb mobile app.",
     "branding": {
       "icon": "ComputerCloud"
     },

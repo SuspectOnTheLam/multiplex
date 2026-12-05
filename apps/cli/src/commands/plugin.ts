@@ -59,6 +59,7 @@ import { resolveBbCliVersion } from "../version.js";
 
 import { renderBorderlessTable } from "../table.js";
 import { sliceUtf16Head } from "@bb/text-utils";
+import { BRAND } from "@bb/config/brand";
 
 interface NewPluginTarget {
   packageName: string;
@@ -192,7 +193,7 @@ async function readPluginManifest(
 
 const LEGACY_PLUGIN_SDK_LAYOUT_MESSAGE =
   "This plugin uses the legacy vendored SDK layout. Its SDK types will not be updated.\n" +
-  "Please run `bb plugin migrate` to update to the latest SDK types.";
+  `Please run \`${BRAND.cliName} plugin migrate\` to update to the latest SDK types.`;
 
 async function checkPluginSdkLayout(rootDir: string): Promise<void> {
   const layout = await resolvePluginSdkLayout(rootDir);
@@ -209,7 +210,7 @@ function warnIfSdkPinIsStale(pin: string | null): void {
   if (pin === null || !EXACT_VERSION_PATTERN.test(pin)) return;
   if (pin === PLUGIN_SDK_VERSION) return;
   console.warn(
-    `This plugin pins @get-bb/plugin-sdk ${pin}; this bb's SDK is ${PLUGIN_SDK_VERSION} — \`bb plugin types\` updates the pin.`,
+    `This plugin pins @get-bb/plugin-sdk ${pin}; this ${BRAND.productName}'s SDK is ${PLUGIN_SDK_VERSION} — \`${BRAND.cliName} plugin types\` updates the pin.`,
   );
 }
 
@@ -266,9 +267,9 @@ function describePendingSdkPin(
   const other = otherSdkField(field);
   const reason =
     installImport === undefined
-      ? "bb provides its runtime"
+      ? `${BRAND.productName} provides its runtime`
       : `${installImport.file} imports "${installImport.specifier}", which the build bundles from the plugin's own SDK install, and Git installs omit devDependencies`;
-  const fix = "(`bb plugin types` does it for you)";
+  const fix = `(\`${BRAND.cliName} plugin types\` does it for you)`;
   switch (pending.sdkRelocation) {
     case "moved":
       return pending.pin === null
@@ -305,7 +306,7 @@ async function requirePluginManifest(
   }
   if (typeof manifest.bb?.server !== "string") {
     throw new CliExitError(
-      `${rootDir} is not a bb plugin — package.json has no "bb.server" entry.`,
+      `${rootDir} is not a ${BRAND.productName} plugin — package.json has no "bb.server" entry.`,
       1,
     );
   }
@@ -385,7 +386,7 @@ async function warnIfSdkVersionUnpublished(): Promise<void> {
   if (status === "published") return;
   if (status === "unknown") {
     console.warn(
-      `Warning: could not reach the npm registry to verify that @get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this bb's SDK version — is published.`,
+      `Warning: could not reach the npm registry to verify that @get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this ${BRAND.productName}'s SDK version — is published.`,
     );
     console.warn(
       "  If `npm install` fails to resolve it, the version may not be on your registry yet.",
@@ -393,13 +394,13 @@ async function warnIfSdkVersionUnpublished(): Promise<void> {
     return;
   }
   console.warn(
-    `Warning: @get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this bb's SDK version — was not found on npm.`,
+    `Warning: @get-bb/plugin-sdk ${PLUGIN_SDK_VERSION} — this ${BRAND.productName}'s SDK version — was not found on npm.`,
   );
   console.warn(
     "  `npm install` in the new plugin will fail until that version publishes.",
   );
   console.warn(
-    "  To work around it, pack the SDK from a bb checkout and point the",
+    `  To work around it, pack the SDK from a ${BRAND.productName} checkout and point the`,
   );
   console.warn("  devDependency at the tarball:");
   console.warn("    (cd <bb-repo>/packages/plugin-sdk && npm pack)");
@@ -468,14 +469,14 @@ async function installScaffoldDependencies(
     });
   } catch (cause) {
     console.warn(
-      `Could not run npm install — run it in the plugin directory before \`bb plugin build\`.${npmFailureDetail(cause)}`,
+      `Could not run npm install — run it in the plugin directory before \`${BRAND.cliName} plugin build\`.${npmFailureDetail(cause)}`,
     );
     return false;
   }
   const problem = await unresolvedScaffoldPackages(targetDir);
   if (problem !== null) {
     console.warn(
-      `npm install reported success but ${problem} — run \`npm install --include=dev\` in the plugin directory before \`bb plugin build\`.`,
+      `npm install reported success but ${problem} — run \`npm install --include=dev\` in the plugin directory before \`${BRAND.cliName} plugin build\`.`,
     );
     return false;
   }
@@ -525,7 +526,7 @@ const UPDATE_STATUS_LABELS: Record<PluginUpdateResult["outcome"], string> = {
 };
 
 function rangeUpgradeCommand(id: string, range: string): string {
-  return `bb plugin update ${id} --range '${range}'`;
+  return `${BRAND.cliName} plugin update ${id} --range '${range}'`;
 }
 
 function rangeUpgradeNote(result: PluginUpdateResult): string | null {
@@ -533,7 +534,7 @@ function rangeUpgradeNote(result: PluginUpdateResult): string | null {
   if (upgrade === undefined) return null;
   const outside = `${result.id}: ${upgrade.candidate.label} is outside your saved range ${upgrade.currentRange}`;
   if (upgrade.reasons.length > 0) {
-    return `${outside}, but it does not run on this bb: ${upgrade.reasons.join("; ")}.`;
+    return `${outside}, but it does not run on this ${BRAND.productName}: ${upgrade.reasons.join("; ")}.`;
   }
   const listed =
     upgrade.basis === "catalog"
@@ -583,7 +584,7 @@ async function changePluginRange(args: {
       : undefined;
   if (offered !== undefined && offered.reasons.length > 0) {
     exitWithError({
-      error: `${args.id}: ${offered.candidate.label} does not run on this bb: ${offered.reasons.join("; ")}`,
+      error: `${args.id}: ${offered.candidate.label} does not run on this ${BRAND.productName}: ${offered.reasons.join("; ")}`,
     });
   }
   const installed = result?.installed.display ?? args.id;
@@ -594,7 +595,7 @@ async function changePluginRange(args: {
   );
   if (offered?.breaking === true) {
     console.log(
-      `${offered.candidate.label} may include breaking changes. Settings, secrets, schedules, and data are kept, and bb restores the previous release and range if it fails to start.`,
+      `${offered.candidate.label} may include breaking changes. Settings, secrets, schedules, and data are kept, and ${BRAND.productName} restores the previous release and range if it fails to start.`,
     );
   }
   await confirmPluginAction(
@@ -614,7 +615,9 @@ async function changePluginRange(args: {
     console.log(
       `Updating ${job.displayName} in the background (job ${job.id}).`,
     );
-    console.log(`Follow it with \`bb plugin update-jobs ${job.id}\`.`);
+    console.log(
+      `Follow it with \`${BRAND.cliName} plugin update-jobs ${job.id}\`.`,
+    );
     return;
   }
   let mutation: PluginApplyUpdateResult;
@@ -829,7 +832,7 @@ function resolvedSourceLines(source: PluginCatalogResolvedSource): string[] {
 
 function installPlanSummary(plan: PluginCatalogInstallPlan): string {
   if (plan.kind === "bundled") {
-    return `Installing ${plan.displayName}, bundled with BB (${plan.source})`;
+    return `Installing ${plan.displayName}, bundled with ${BRAND.productName} (${plan.source})`;
   }
   const author =
     plan.author.url === null
@@ -838,8 +841,8 @@ function installPlanSummary(plan: PluginCatalogInstallPlan): string {
   return [
     `Installing ${plan.displayName} (${plan.entryId}@${plan.marketplace})`,
     plan.official
-      ? `  marketplace: ${plan.marketplaceDisplayName} — ships with BB, not reviewed by BB`
-      : `  marketplace: ${plan.marketplaceDisplayName} — a third-party marketplace, not reviewed by BB`,
+      ? `  marketplace: ${plan.marketplaceDisplayName} — ships with ${BRAND.productName}, not reviewed by ${BRAND.productName}`
+      : `  marketplace: ${plan.marketplaceDisplayName} — a third-party marketplace, not reviewed by ${BRAND.productName}`,
     `  author: ${author}`,
     ...resolvedSourceLines(plan.resolvedSource),
   ].join("\n");
@@ -874,7 +877,7 @@ function printPlugin(plugin: PluginEntry): void {
     const collisionNote = RESERVED_BB_CLI_COMMANDS.includes(
       plugin.cliCommand.name,
     )
-      ? ` (core command "bb ${plugin.cliCommand.name}" takes precedence)`
+      ? ` (core command "${BRAND.cliName} ${plugin.cliCommand.name}" takes precedence)`
       : "";
     console.log(
       `  command: ${pluginCliCall(plugin.id, plugin.cliCommand.name)} — ${plugin.cliCommand.summary}${collisionNote}`,
@@ -967,7 +970,7 @@ export function registerPluginCommands(
 ): void {
   const plugin = program
     .command("plugin")
-    .description("Manage BB plugins")
+    .description(`Manage ${BRAND.productName} plugins`)
     .enablePositionalOptions();
 
   const rpc = plugin
@@ -1080,7 +1083,7 @@ export function registerPluginCommands(
   plugin
     .command("search <query>")
     .description(
-      "Search every plugin the store lists: the plugins bundled with the app, the reserved bb-community marketplace catalog, and any third-party marketplace added on this host. The Marketplace column names the source; BB does not review bb-community or third-party listings",
+      `Search every plugin the store lists: the plugins bundled with the app, the reserved bb-community marketplace catalog, and any third-party marketplace added on this host. The Marketplace column names the source; ${BRAND.productName} does not review bb-community or third-party listings`,
     )
     .option("--json", "Output JSON")
     .action(
@@ -1117,7 +1120,7 @@ export function registerPluginCommands(
           result.installed
             ? "✓ installed"
             : !result.compatible
-              ? `requires newer bb${result.incompatibleReason ? `: ${result.incompatibleReason}` : ""}`
+              ? `requires newer ${BRAND.productName}${result.incompatibleReason ? `: ${result.incompatibleReason}` : ""}`
               : result.conflictingInstallSource !== null
                 ? `id in use by ${result.conflictingInstallSource}`
                 : "compatible",
@@ -1223,7 +1226,7 @@ export function registerPluginCommands(
   plugin
     .command("install <source>")
     .description(
-      "Install a catalog entry by name or <entry>@<marketplace>, a Git repository URL, a local path, builtin:<name>, git:<url>[@<ref|semver-range>], or npm:<name>@<version>. A catalog entry from bb-community or a third-party marketplace is not reviewed by BB, so its confirmation names the marketplace, the author, and the exact resolved source (managed sources validate engines ranges and build artifacts; bundled plugin ids are reserved)",
+      `Install a catalog entry by name or <entry>@<marketplace>, a Git repository URL, a local path, builtin:<name>, git:<url>[@<ref|semver-range>], or npm:<name>@<version>. A catalog entry from bb-community or a third-party marketplace is not reviewed by ${BRAND.productName}, so its confirmation names the marketplace, the author, and the exact resolved source (managed sources validate engines ranges and build artifacts; bundled plugin ids are reserved)`,
     )
     .option(
       "--subdirectory <path>",
@@ -1240,7 +1243,7 @@ export function registerPluginCommands(
     .option("--yes", "Skip the confirmation prompt")
     .option(
       "--no-wait",
-      "Start the install in the background and print its job; follow it with `bb plugin install-jobs`",
+      `Start the install in the background and print its job; follow it with \`${BRAND.cliName} plugin install-jobs\``,
     )
     .option("--json", "Output JSON")
     .action(
@@ -1314,8 +1317,8 @@ export function registerPluginCommands(
           if (!opts.json) {
             console.log(summary);
             console.log(
-              "Plugins are full-trust code running inside the BB server. " +
-                "They can read all local BB data, including other plugins' secrets.",
+              `Plugins are full-trust code running inside the ${BRAND.productName} server. ` +
+                `They can read all local ${BRAND.productName} data, including other plugins' secrets.`,
             );
           }
           await confirmPluginAction(
@@ -1362,7 +1365,7 @@ export function registerPluginCommands(
               `Installing ${job.displayName} in the background (job ${job.id}).`,
             );
             console.log(
-              `Follow it with \`bb plugin install-jobs\`; cancel it with \`bb plugin cancel-install ${job.id}\`.`,
+              `Follow it with \`${BRAND.cliName} plugin install-jobs\`; cancel it with \`${BRAND.cliName} plugin cancel-install ${job.id}\`.`,
             );
             return;
           }
@@ -1556,7 +1559,7 @@ export function registerPluginCommands(
     .option("--all", "Update every plugin with a compatible update")
     .option(
       "--range <range>",
-      "Change one plugin's saved version range and install the newest compatible release it admits; bb refuses ranges that would downgrade",
+      `Change one plugin's saved version range and install the newest compatible release it admits; ${BRAND.productName} refuses ranges that would downgrade`,
     )
     .option("--yes", "Skip confirmation prompts")
     .action(
@@ -1612,7 +1615,7 @@ export function registerPluginCommands(
             if (!shouldAttempt) {
               if (result.outcome === "pinned") {
                 console.log(
-                  `${result.id}: skipped — pinned${detail ? ` (${detail})` : ""}; remove and reinstall with a tracking npm range, git branch, or git semver range to receive updates (remove deletes the plugin's settings, secrets, stored files, and schedules). A local path plugin updates with \`bb plugin reload\`; move it with \`bb plugin install path:<new directory>\`.`,
+                  `${result.id}: skipped — pinned${detail ? ` (${detail})` : ""}; remove and reinstall with a tracking npm range, git branch, or git semver range to receive updates (remove deletes the plugin's settings, secrets, stored files, and schedules). A local path plugin updates with \`${BRAND.cliName} plugin reload\`; move it with \`${BRAND.cliName} plugin install path:<new directory>\`.`,
                 );
               } else if (result.outcome === "incompatible") {
                 console.log(
@@ -1650,7 +1653,7 @@ export function registerPluginCommands(
                 `Updating ${job.displayName} in the background (job ${job.id}).`,
               );
               console.log(
-                `Follow it with \`bb plugin update-jobs ${job.id}\`.`,
+                `Follow it with \`${BRAND.cliName} plugin update-jobs ${job.id}\`.`,
               );
               continue;
             }
@@ -1712,7 +1715,7 @@ export function registerPluginCommands(
         if (!installed) {
           console.log("  npm install --include=dev");
         }
-        console.log("  bb plugin install .");
+        console.log(`  ${BRAND.cliName} plugin install .`);
         await creationTelemetry;
       }),
     );
@@ -1720,7 +1723,7 @@ export function registerPluginCommands(
   plugin
     .command("types [path]")
     .description(
-      "Sync a package-layout plugin's @get-bb/plugin-sdk surface to the running bb (default: cwd): repin the npm package (in dependencies when an entry imports an SDK subpath the build bundles from the plugin's own install, such as @get-bb/plugin-sdk/provider-bridge, since Git installs omit devDependencies; otherwise in devDependencies) and the declared type-only devDependencies of the packages bb shims at runtime (sonner, vaul, the portal radix families, ...); legacy vendored-layout plugins must migrate first",
+      `Sync a package-layout plugin's @get-bb/plugin-sdk surface to the running ${BRAND.productName} (default: cwd): repin the npm package (in dependencies when an entry imports an SDK subpath the build bundles from the plugin's own install, such as @get-bb/plugin-sdk/provider-bridge, since Git installs omit devDependencies; otherwise in devDependencies) and the declared type-only devDependencies of the packages ${BRAND.productName} shims at runtime (sonner, vaul, the portal radix families, ...); legacy vendored-layout plugins must migrate first`,
     )
     .option(
       "--check",
@@ -1760,8 +1763,8 @@ export function registerPluginCommands(
                 ...(sdkPinFix === null ? [] : [sdkPinFix]),
                 ...pending.shimmedTypePins.map((shim) =>
                   shim.movedFromDependencies
-                    ? `Move "${shim.name}" from dependencies to devDependencies at ${shim.to} — bb shims it at runtime and never bundles it (\`bb plugin types\` does it for you).`
-                    : `Set "${shim.name}" to ${shim.to} in devDependencies — the version this bb shims at runtime (\`bb plugin types\` does it for you).`,
+                    ? `Move "${shim.name}" from dependencies to devDependencies at ${shim.to} — ${BRAND.productName} shims it at runtime and never bundles it (\`${BRAND.cliName} plugin types\` does it for you).`
+                    : `Set "${shim.name}" to ${shim.to} in devDependencies — the version this ${BRAND.productName} shims at runtime (\`${BRAND.cliName} plugin types\` does it for you).`,
                 ),
               ].join("\n"),
               1,
@@ -1774,7 +1777,7 @@ export function registerPluginCommands(
           });
           if (changed === null) {
             console.log(
-              `@get-bb/plugin-sdk is already pinned to ${PLUGIN_SDK_VERSION} — this bb's SDK version${hasApp ? ", and the declared runtime-shimmed packages are at this bb's versions" : ""}.`,
+              `@get-bb/plugin-sdk is already pinned to ${PLUGIN_SDK_VERSION} — this ${BRAND.productName}'s SDK version${hasApp ? `, and the declared runtime-shimmed packages are at this ${BRAND.productName}'s versions` : ""}.`,
             );
             console.log(
               "The declarations are in node_modules/@get-bb/plugin-sdk/bundled-types/ — read them for exact signatures.",
@@ -1812,7 +1815,7 @@ export function registerPluginCommands(
   plugin
     .command("migrate [path]")
     .description(
-      "Switch a plugin that vendors types/ to the @get-bb/plugin-sdk npm package (default: cwd): pin the SDK where `bb plugin types` would, drop the tsconfig path map, delete the vendored declarations, and rewrite pre-rename @bb/plugin-sdk imports in the plugin's sources; prints the plan and asks first",
+      `Switch a plugin that vendors types/ to the @get-bb/plugin-sdk npm package (default: cwd): pin the SDK where \`${BRAND.cliName} plugin types\` would, drop the tsconfig path map, delete the vendored declarations, and rewrite pre-rename @bb/plugin-sdk imports in the plugin's sources; prints the plan and asks first`,
     )
     .option("--yes", "Skip the confirmation prompt")
     .action(
@@ -1855,7 +1858,7 @@ export function registerPluginCommands(
         });
         if (!samePlan(plan, confirmedPlan)) {
           throw new CliExitError(
-            "The plugin changed while awaiting confirmation — nothing was written. Re-run `bb plugin migrate` to see the current plan.",
+            `The plugin changed while awaiting confirmation — nothing was written. Re-run \`${BRAND.cliName} plugin migrate\` to see the current plan.`,
             1,
           );
         }
@@ -1918,7 +1921,7 @@ export function registerPluginCommands(
     )
     .requiredOption(
       "--check",
-      "Run the checks (required; bb never publishes for you)",
+      `Run the checks (required; ${BRAND.productName} never publishes for you)`,
     )
     .addOption(
       new Option(
@@ -1973,7 +1976,7 @@ export function registerPluginCommands(
         );
         if (!entry) {
           throw new CliExitError(
-            `This directory is not installed as a plugin — run \`bb plugin install ${path ?? "."}\` first, then re-run \`bb plugin dev\`.`,
+            `This directory is not installed as a plugin — run \`${BRAND.cliName} plugin install ${path ?? "."}\` first, then re-run \`${BRAND.cliName} plugin dev\`.`,
             1,
           );
         }
@@ -2097,7 +2100,7 @@ export function registerPluginCommands(
   plugin
     .command("safe-mode [state]")
     .description(
-      "Show plugin safe mode, or turn it on or off. `on` stops every plugin you installed (official store plugins included) while plugins included with bb keep running; `off` restarts the ones that were enabled and exits 1 if any fail to start",
+      `Show plugin safe mode, or turn it on or off. \`on\` stops every plugin you installed (official store plugins included) while plugins included with ${BRAND.productName} keep running; \`off\` restarts the ones that were enabled and exits 1 if any fail to start`,
     )
     .option("--json", "Output JSON")
     .action(
@@ -2131,7 +2134,7 @@ export function registerPluginCommands(
   plugin
     .command("prune")
     .description(
-      "Delete cached plugin versions that no installed plugin uses, such as versions left by earlier bb releases, rolled-back updates, or interrupted operations, and unrecorded cache directories. Updates and removals already delete what they replace. Never touches a version an installed plugin runs or a local path source",
+      `Delete cached plugin versions that no installed plugin uses, such as versions left by earlier ${BRAND.productName} releases, rolled-back updates, or interrupted operations, and unrecorded cache directories. Updates and removals already delete what they replace. Never touches a version an installed plugin runs or a local path source`,
     )
     .option("--dry-run", "List what would be deleted without deleting it")
     .option("--json", "Output JSON")
@@ -2219,8 +2222,8 @@ export function registerPluginCommands(
           ) {
             throw new CliExitError(
               actionName === "set"
-                ? "Usage: bb plugin config <id> set <key> <value>"
-                : "Usage: bb plugin config <id> unset <key>",
+                ? `Usage: ${BRAND.cliName} plugin config <id> set <key> <value>`
+                : `Usage: ${BRAND.cliName} plugin config <id> unset <key>`,
               1,
             );
           }
@@ -2228,7 +2231,7 @@ export function registerPluginCommands(
           if (actionName === "set") {
             if (value === undefined) {
               throw new CliExitError(
-                "Usage: bb plugin config <id> set <key> <value>",
+                `Usage: ${BRAND.cliName} plugin config <id> set <key> <value>`,
                 1,
               );
             }
@@ -2289,7 +2292,7 @@ export function registerPluginCommands(
   plugin
     .command("run <id> [args...]")
     .description(
-      "Run a plugin's CLI command (explicit form of `bb <command> ...`)",
+      `Run a plugin's CLI command (explicit form of \`${BRAND.cliName} <command> ...\`)`,
     )
     .passThroughOptions()
     .allowUnknownOption()

@@ -15,6 +15,7 @@ import {
 } from "./BrowserTabContent";
 import { createBrowserViewVisibilityCoordinator } from "./browserViewVisibilityCoordinator";
 import type { UpdateBrowserTabArgs } from "./useThreadFileTabs";
+import { BRAND } from "@bb/config/brand";
 
 interface BrowserTabDeckProps {
   browserTabs: readonly BrowserFixedPanelTab[];
@@ -282,23 +283,23 @@ export function BrowserTabDeck({
 const BROWSER_TAB_ELSEWHERE_COPY = {
   "desktop-required": {
     title: "Browser tabs need the desktop app",
-    body: "This tab is open in the bb desktop app.",
+    body: `This tab is open in the ${BRAND.productName} desktop app.`,
   },
   "other-window": {
-    title: "This tab is open in another bb window",
+    title: `This tab is open in another ${BRAND.productName} window`,
     body: "Switch to that window to keep browsing.",
   },
   "other-computer": {
     title: "This tab is open on another computer",
-    body: "It was opened in bb on a different computer.",
+    body: `It was opened in ${BRAND.productName} on a different computer.`,
   },
   reconnecting: {
     title: "Reconnecting to this tab",
-    body: "The tab opens again as soon as bb reconnects.",
+    body: `The tab opens again as soon as ${BRAND.productName} reconnects.`,
   },
   unreachable: {
     title: "Can't reach this tab",
-    body: "bb couldn't reconnect. Try again in a moment.",
+    body: `${BRAND.productName} couldn't reconnect. Try again in a moment.`,
   },
 } as const;
 

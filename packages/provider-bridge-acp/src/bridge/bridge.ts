@@ -192,6 +192,7 @@ import {
   readWorkspaceMcpServers,
   type AcpSessionMcpServer,
 } from "./workspace-mcp-servers.js";
+import { BRAND } from "@bb/domain/brand";
 
 interface AcpSessionPolicy {
   permissionMode: "accept-edits" | "full";
@@ -1286,7 +1287,7 @@ async function loadSessionDiscoveredModels(
       void connection.kill();
       reject(
         new Error(
-          `The agent did not answer within ${MODEL_LIST_TIMEOUT_MS / 1000} seconds while bb asked it for its models`,
+          `The agent did not answer within ${MODEL_LIST_TIMEOUT_MS / 1000} seconds while ${BRAND.productName} asked it for its models`,
         ),
       );
     }, MODEL_LIST_TIMEOUT_MS);
@@ -2097,7 +2098,7 @@ function cancelPendingPermissions(session: AcpThreadSession): void {
 
 const COMPACTION_QUESTION_CAUSE: UnansweredInteractionCause = {
   kind: "unshowable-request",
-  detail: "the agent asked while bb was compacting the conversation",
+  detail: `the agent asked while ${BRAND.productName} was compacting the conversation`,
 };
 
 function handleElicitationRequest(
@@ -2179,7 +2180,7 @@ function handleNativeQuestionRequest(
   if (elicitation === null) {
     answerWithoutUser(session, responder, {
       kind: "unshowable-request",
-      detail: `bb could not read the agent's ${nativeQuestion.method} request`,
+      detail: `${BRAND.productName} could not read the agent's ${nativeQuestion.method} request`,
     });
     return;
   }
@@ -2430,7 +2431,7 @@ async function handleFsWriteTextFile(
   ) {
     responder.error(
       -32000,
-      `File writes outside the workspace are denied by BB's accept-edits permission mode: ${parsed.data.path}`,
+      `File writes outside the workspace are denied by ${BRAND.productName}'s accept-edits permission mode: ${parsed.data.path}`,
     );
     return;
   }

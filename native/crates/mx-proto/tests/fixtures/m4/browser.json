@@ -1,0 +1,19 @@
+{
+  "BrowserCall": [
+    {"callId":"bc1","workspaceId":"w1","sessionId":"s1","action":"click","params":{"ref":"e12"},"deadline":1764700030000},
+    {"callId":"bc2","workspaceId":"w1","sessionId":"s1","action":"open","params":{"url":"http://localhost:57210/","newTab":true},"deadline":1764700030000},
+    {"callId":"bc3","workspaceId":"w1","sessionId":"s1","action":"drag","params":{},"deadline":1}
+  ],
+  "BrowserRespondParams": [
+    {"callId":"bc1","ok":true,"text":"Clicked button \"Save\"."},
+    {"callId":"bc4","ok":true,"imageB64":"iVBORw0KGgo=","mimeType":"image/png"},
+    {"callId":"bc5","ok":false,"error":{"kind":"staleRef","message":"That element is gone; take a new snapshot."}}
+  ],
+  "Event": [
+    {"topic":"browser","type":"call","call":{"callId":"bc1","workspaceId":"w1","sessionId":"s1","action":"snapshot","params":{},"deadline":1764700030000}}
+  ],
+  "ToolCallResult": [
+    {"content":[{"type":"text","text":"Saved."},{"type":"image","data":"iVBORw0KGgo=","mimeType":"image/png"}]},
+    {"content":[{"type":"text","text":"No app can drive previews."}],"isError":true}
+  ]
+}

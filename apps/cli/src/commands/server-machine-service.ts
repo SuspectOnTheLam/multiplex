@@ -21,13 +21,13 @@ import {
 } from "@bb/config/machine-service";
 import { stopVerifiedProcess } from "@bb/config/verified-process-stop";
 import { readServerMovedFile } from "@bb/server-archive";
+import { BRAND } from "@bb/config/brand";
 
 const NODE_REQUIREMENT = "Node.js 22.19 or newer";
 const NODE_VERSION_TIMEOUT_MS = 10_000;
 const RUNTIME_STOP_TIMEOUT_MS = 15_000;
 const RUNTIME_STOP_KILL_TIMEOUT_MS = 3_000;
-const INSTALL_COMMAND =
-  "npx -y --package bb-app bb server install-machine-service";
+const INSTALL_COMMAND = `npx -y --package ${BRAND.npmPackageName} ${BRAND.cliName} server install-machine-service`;
 
 export interface InstallMachineServiceArgs {
   confirm(message: string): Promise<boolean>;
@@ -76,7 +76,7 @@ async function resolveInstallerPath(): Promise<string> {
   const installerPath = process.env[MACHINE_INSTALLER_ENV_NAME]?.trim() ?? "";
   if (installerPath.length === 0 || !(await pathExists(installerPath))) {
     throw new Error(
-      `This bb installation doesn't include the machine installer. Run ${INSTALL_COMMAND} instead.`,
+      `This ${BRAND.productName} installation doesn't include the machine installer. Run ${INSTALL_COMMAND} instead.`,
     );
   }
   return installerPath;
@@ -104,12 +104,12 @@ async function assertServiceNode(): Promise<void> {
   const version = await readPathNodeVersion();
   if (version === null) {
     throw new Error(
-      `The background service runs bb with the node on your PATH, and none was found. Install ${NODE_REQUIREMENT}, then run this command again.`,
+      `The background service runs ${BRAND.productName} with the node on your PATH, and none was found. Install ${NODE_REQUIREMENT}, then run this command again.`,
     );
   }
   if (!supportsServiceNode(version)) {
     throw new Error(
-      `The background service runs bb with the node on your PATH, which is Node.js ${version}. Install ${NODE_REQUIREMENT}, then run this command again.`,
+      `The background service runs ${BRAND.productName} with the node on your PATH, which is Node.js ${version}. Install ${NODE_REQUIREMENT}, then run this command again.`,
     );
   }
 }
@@ -132,17 +132,19 @@ async function stopLocalBb(
   });
   if (result.kind === "unverified") {
     throw new Error(
-      `bb on this computer is recorded as pid ${String(runtime.pid)}, but that process doesn't look like it, so it was left alone. Quit the bb desktop app or stop bb, then run this command again.`,
+      `${BRAND.productName} on this computer is recorded as pid ${String(runtime.pid)}, but that process doesn't look like it, so it was left alone. Quit the ${BRAND.productName} desktop app or stop ${BRAND.productName}, then run this command again.`,
     );
   }
   if (result.kind === "still-running") {
     throw new Error(
-      `bb (pid ${String(runtime.pid)}) did not stop, even after SIGKILL.`,
+      `${BRAND.productName} (pid ${String(runtime.pid)}) did not stop, even after SIGKILL.`,
     );
   }
   await clearOwnBbAppRuntimeFile({ dataDir, pid: runtime.pid });
   if (result.kind === "stopped") {
-    report(`Stopped bb on this computer (pid ${String(runtime.pid)}).`);
+    report(
+      `Stopped ${BRAND.productName} on this computer (pid ${String(runtime.pid)}).`,
+    );
   }
 }
 
@@ -183,12 +185,12 @@ export async function installMachineService(
   const lock = await readServerMovedFile(dataDir);
   if (lock === null) {
     throw new Error(
-      `${dataDir} is not locked by a server move. This command keeps a computer connected as a machine after its bb server moved to another machine.`,
+      `${dataDir} is not locked by a server move. This command keeps a computer connected as a machine after its ${BRAND.productName} server moved to another machine.`,
     );
   }
   if (process.platform === "win32") {
     throw new Error(
-      "bb cannot install the background machine service on Windows. It is available on macOS and Linux.",
+      `${BRAND.productName} cannot install the background machine service on Windows. It is available on macOS and Linux.`,
     );
   }
   await assertMachineIdentity(dataDir);
@@ -196,7 +198,7 @@ export async function installMachineService(
   await assertServiceNode();
   if (
     !(await args.confirm(
-      `Stop bb on this computer and install a background service that keeps it connected to ${lock.toHostName}?`,
+      `Stop ${BRAND.productName} on this computer and install a background service that keeps it connected to ${lock.toHostName}?`,
     ))
   ) {
     return null;
@@ -210,7 +212,7 @@ export async function installMachineService(
     }))
   ) {
     throw new Error(
-      "The background service install failed; see the installer output above. Until it succeeds, this computer stays connected only while the bb desktop app or npx bb-app runs, so start one of them to reconnect it now.",
+      `The background service install failed; see the installer output above. Until it succeeds, this computer stays connected only while the ${BRAND.productName} desktop app or npx ${BRAND.npmPackageName} runs, so start one of them to reconnect it now.`,
     );
   }
   return {

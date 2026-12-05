@@ -76,8 +76,9 @@ import {
 import { NAV_RAIL_WIDTH_CLASS } from "./navRailWidth";
 import { openThread } from "@/lib/split-layout/openThread";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
+import { BRAND } from "@bb/config/brand";
 
-const BUG_REPORT_NEW_ISSUE_URL = "https://github.com/get-bb/bb/issues/new";
+const BUG_REPORT_NEW_ISSUE_URL = `${BRAND.repositoryUrl}/issues/new`;
 
 interface ThreadShortcuts {
   targets: readonly SidebarThreadShortcutTarget[];

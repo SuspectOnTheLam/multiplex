@@ -2010,6 +2010,21 @@ export function listThreadEnvironmentAssignmentsOnHost(
   if (args.threadIds.length === 0) {
     return [];
   }
+  if (args.threadIds.length <= CACHED_THREAD_ASSIGNMENT_MAX_IDS) {
+    const values: Record<string, string> = { hostId: args.hostId };
+    args.threadIds.forEach((threadId, index) => {
+      values[`threadId${index}`] = threadId;
+    });
+    return prepareCachedQueryVariant(
+      db,
+      `threads.environmentAssignmentsOnHost:${args.threadIds.length}`,
+      (connection) =>
+        prepareThreadEnvironmentAssignmentsOnHost(
+          connection,
+          args.threadIds.length,
+        ),
+    ).all(values);
+  }
 
   return db
     .select({
@@ -2025,6 +2040,33 @@ export function listThreadEnvironmentAssignmentsOnHost(
       ),
     )
     .all();
+}
+
+const CACHED_THREAD_ASSIGNMENT_MAX_IDS = 32;
+
+function prepareThreadEnvironmentAssignmentsOnHost(
+  db: DbQueryConnection,
+  threadCount: number,
+) {
+  return db
+    .select({
+      threadId: threads.id,
+      environmentId: environments.id,
+    })
+    .from(threads)
+    .innerJoin(environments, eq(threads.environmentId, environments.id))
+    .where(
+      and(
+        inArray(
+          threads.id,
+          Array.from({ length: threadCount }, (_, index) =>
+            placeholder(`threadId${index}`),
+          ),
+        ),
+        sql`+${environments.hostId} = ${placeholder("hostId")}`,
+      ),
+    )
+    .prepare();
 }
 
 export function listExistingThreadIds(

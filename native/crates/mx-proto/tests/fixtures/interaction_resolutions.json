@@ -1,0 +1,9 @@
+[
+  {"decision":"allow","by":{"clientKind":"app","name":"Mac"},"at":1},
+  {"decision":"allowSession","by":{"clientKind":"app","name":"Mac"},"at":2},
+  {"decision":"allowAlways","by":{"clientKind":"app","name":"Mac"},"at":3},
+  {"decision":"deny","message":"Multiplex restarted","by":{"clientKind":"daemon","name":"multiplexd"},"at":4},
+  {"decision":"answer","answers":{"Q1":"A","Q2":"B, C"},"by":{"clientKind":"test","name":"t"},"at":5},
+  {"decision":"approvePlan","by":{"clientKind":"app","name":"Mac"},"at":6},
+  {"decision":"rejectPlan","message":"The user sent a new message instead.","by":{"clientKind":"app","name":"Mac"},"at":7}
+]

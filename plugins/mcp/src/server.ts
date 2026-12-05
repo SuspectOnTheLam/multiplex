@@ -62,10 +62,13 @@ function localMcpUrl(bb: BbPluginApi): string {
 }
 
 function notSignedIn(): PluginCliError {
-  return new PluginCliError("This bb is not signed in to a bb account.", {
-    code: "not_signed_in",
-    hint: "Run `bb account login`, then try again. Remote MCP access goes through bb connect.",
-  });
+  return new PluginCliError(
+    "This Multiplex server is not signed in to a Multiplex account.",
+    {
+      code: "not_signed_in",
+      hint: "Run `multiplex account login`, then try again. Remote MCP access goes through Multiplex connect.",
+    },
+  );
 }
 
 function formatGrant(grant: Grant): string {
@@ -129,7 +132,7 @@ export default async function mcpPlugin(bb: BbPluginApi): Promise<void> {
     if (result.status === 401) throw notSignedIn();
     if (result.status !== 200) {
       throw new PluginCliError(
-        `The bb account service answered ${result.status}.`,
+        `The Multiplex account service answered ${result.status}.`,
         { code: "account_request_failed" },
       );
     }
@@ -139,12 +142,13 @@ export default async function mcpPlugin(bb: BbPluginApi): Promise<void> {
   bb.cli.register(
     defineCli({
       name: "mcp",
-      summary: "Let ChatGPT, Claude and other MCP clients control this bb",
+      summary:
+        "Let ChatGPT, Claude and other MCP clients control this Multiplex server",
       description:
-        "While this plugin is enabled, bb serves a Model Context Protocol endpoint. Remote apps sign in through your bb account and reach it at your bb connect address; apps on this machine can use the local address with this machine's local token.",
+        "While this plugin is enabled, Multiplex serves a Model Context Protocol endpoint. Remote apps sign in through your Multiplex account and reach it at your Multiplex connect address; apps on this machine can use the local address with this machine's local token.",
       commands: {
         status: cliCommand({
-          summary: "Show the MCP addresses for this bb",
+          summary: "Show the MCP addresses for this Multiplex server",
           options: { json: JSON_OPTION },
           async run(input) {
             const localUrl = localMcpUrl(bb);
@@ -166,17 +170,18 @@ export default async function mcpPlugin(bb: BbPluginApi): Promise<void> {
               exitCode: 0,
               stdout: [
                 remoteUrl === null
-                  ? `Remote: unavailable (${accountError ?? "sign in with `bb account login` and turn on bb connect"})`
+                  ? `Remote: unavailable (${accountError ?? "sign in with `multiplex account login` and turn on Multiplex connect"})`
                   : `Remote: ${remoteUrl}`,
                 `Local:  ${localUrl}`,
-                "Add the remote address as a custom connector in ChatGPT or Claude; you approve access on a bb account page.",
-                "An app on this machine using the local address sends the header `Authorization: Bearer bbl_<contents of <bb data dir>/local-access-token>`.",
+                "Add the remote address as a custom connector in ChatGPT or Claude; you approve access on a Multiplex account page.",
+                "An app on this machine using the local address sends the header `Authorization: Bearer bbl_<contents of <Multiplex data dir>/local-access-token>`.",
               ].join("\n"),
             };
           },
         }),
         clients: cliCommand({
-          summary: "List the remote apps that can reach this bb over MCP",
+          summary:
+            "List the remote apps that can reach this Multiplex server over MCP",
           options: { json: JSON_OPTION },
           async run(input) {
             const { grants } = await accountFetch(

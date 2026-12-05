@@ -9,6 +9,7 @@ import {
 } from "@bb/sdk/node";
 import { z } from "zod";
 import type { SessionCookieJar } from "./local-server-access.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 const DEVICE_CREDENTIALS_FILE_NAME = "device-credentials.bin";
 export const ACCESS_TOKEN_RENEW_MARGIN_MS = 60_000;
@@ -215,8 +216,7 @@ export async function pairDevice(args: {
     return {
       ok: false,
       code: "credential_storage_unavailable",
-      message:
-        "This computer's keychain is unavailable, so bb can't keep a sign-in for this server.",
+      message: `This computer's keychain is unavailable, so ${DESKTOP_BRAND.productName} can't keep a sign-in for this server.`,
     };
   }
   const privateJwk = generateDpopPrivateJwk();

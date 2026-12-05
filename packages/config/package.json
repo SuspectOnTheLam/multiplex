@@ -3,6 +3,11 @@
   "version": "0.0.1",
   "type": "module",
   "exports": {
+    "./brand": {
+      "source": "./src/brand.ts",
+      "types": "./src/brand.ts",
+      "default": "./src/brand.ts"
+    },
     "./server": {
       "source": "./src/server.ts",
       "types": "./src/server.ts",

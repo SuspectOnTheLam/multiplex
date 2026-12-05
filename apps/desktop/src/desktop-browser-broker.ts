@@ -28,6 +28,7 @@ import type {
   OpenedChildTab,
 } from "./desktop-browser-view.js";
 import type { BrowserImportService } from "./browser-import/browser-import.js";
+import { BRAND } from "@bb/config/brand";
 
 interface InstanceEntry {
   webContentsId: number;
@@ -312,7 +313,7 @@ export function createDesktopBrowserBroker(args: {
       const descriptor = {
         instanceId: randomUUID(),
         generation: randomUUID(),
-        label: `BB window ${window.webContents.id}`,
+        label: `${BRAND.productName} window ${window.webContents.id}`,
       };
       instances.set(descriptor.instanceId, {
         window,

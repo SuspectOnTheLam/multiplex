@@ -5,11 +5,10 @@ import {
   gitDiffResultSchema,
   gitStatusResultSchema,
 } from "bb-plugin-bb--git/contract";
-import type {
-  WorkspaceResolutionFailure,
-} from "@bb/host-daemon-contract/workspace";
+import type { WorkspaceResolutionFailure } from "@bb/host-daemon-contract/workspace";
 import { ApiError } from "../../errors.js";
 import type { PluginService } from "../plugins/plugin-service.js";
+import { BRAND } from "@bb/config/brand";
 
 export type GitPluginRpc = Pick<
   PluginService,
@@ -25,7 +24,7 @@ const PLUGIN_STATE_TEXT = {
   disabled: null,
   starting: "still starting",
   error: "failing to load",
-  incompatible: "incompatible with this bb",
+  incompatible: `incompatible with this ${BRAND.productName}`,
   missing: "missing its files",
   degraded: "degraded",
   "needs-configuration": "waiting for configuration",
@@ -57,7 +56,11 @@ async function callGitPlugin(
 ): Promise<unknown> {
   const lookup = plugins.getRpcHandler(GIT_PLUGIN_ID, method);
   if (lookup.outcome !== "found") {
-    throw new ApiError(409, "git_plugin_unavailable", unavailableMessage(lookup));
+    throw new ApiError(
+      409,
+      "git_plugin_unavailable",
+      unavailableMessage(lookup),
+    );
   }
   const outcome = await plugins.invokeRpcHandler(
     lookup.owner,
@@ -91,7 +94,8 @@ function throwUnavailableRead(
     | { outcome: "unavailable"; failure: WorkspaceResolutionFailure },
   workspacePath: string,
 ): never {
-  if (result.outcome === "unavailable") throwWorkspaceUnavailable(result.failure);
+  if (result.outcome === "unavailable")
+    throwWorkspaceUnavailable(result.failure);
   throwWorkspaceUnavailable({
     code: "not_git_repo",
     message: result.message,

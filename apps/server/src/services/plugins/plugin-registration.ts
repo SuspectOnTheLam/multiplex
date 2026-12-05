@@ -68,6 +68,7 @@ import {
   type PluginResolvedUpdateVersion,
 } from "./update-resolver.js";
 import type { PluginEventLog } from "./plugin-log.js";
+import { BRAND } from "@bb/config/brand";
 
 const PRESERVED_SOURCE_DIRECTORY_NAME = "preserved-source";
 
@@ -163,7 +164,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
     if (bundledName === undefined) {
       if (!pluginId.startsWith(BUILTIN_PLUGIN_ID_PREFIX)) return;
       throw new Error(
-        `install refused: plugin ids starting with "${BUILTIN_PLUGIN_ID_PREFIX}" are reserved for plugins bundled with bb; rename the package so its id "${pluginId}" does not start with "${BUILTIN_PLUGIN_ID_PREFIX}"`,
+        `install refused: plugin ids starting with "${BUILTIN_PLUGIN_ID_PREFIX}" are reserved for plugins bundled with ${BRAND.productName}; rename the package so its id "${pluginId}" does not start with "${BUILTIN_PLUGIN_ID_PREFIX}"`,
       );
     }
     throw new Error(
@@ -348,7 +349,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
       identity.sourceIntent.kind === "git"
     ) {
       throw new Error(
-        `plugin "${pluginId}" is already installed; use \`bb plugin update ${pluginId}\` or remove it before reinstalling`,
+        `plugin "${pluginId}" is already installed; use \`${BRAND.cliName} plugin update ${pluginId}\` or remove it before reinstalling`,
       );
     }
   }
@@ -509,17 +510,17 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
   }): string | null {
     const copy = preservedSourcePath(plugin.id);
     if (isThreadStoragePath({ dataDir: deps.dataDir, path: plugin.rootDir })) {
-      return `Installed from a thread's storage folder. When bb deletes that thread, it copies this plugin to ${copy} and runs it from there.`;
+      return `Installed from a thread's storage folder. When ${BRAND.productName} deletes that thread, it copies this plugin to ${copy} and runs it from there.`;
     }
     if (
       findProviderEnvironmentContainingPath(deps.db, plugin.rootDir) !== null
     ) {
-      return `Installed from a bb-managed workspace. When bb removes that workspace, it copies this plugin to ${copy} and runs it from there.`;
+      return `Installed from a ${BRAND.productName}-managed workspace. When ${BRAND.productName} removes that workspace, it copies this plugin to ${copy} and runs it from there.`;
     }
     if (
       isBbManagedWorkspacePath({ dataDir: deps.dataDir, path: plugin.rootDir })
     ) {
-      return `Installed from inside bb's data folder, where bb can delete it. Reinstall it from a folder outside ${deps.dataDir} to keep it.`;
+      return `Installed from inside ${BRAND.productName}'s data folder, where ${BRAND.productName} can delete it. Reinstall it from a folder outside ${deps.dataDir} to keep it.`;
     }
     return null;
   }
@@ -556,11 +557,11 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
       try {
         await installPathSource(preservedPath, ROOT_PLUGIN_SOURCE_SELECTION);
         logger.info(
-          `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which bb is deleting; it now runs from a copy at ${preservedPath}`,
+          `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which ${BRAND.productName} is deleting; it now runs from a copy at ${preservedPath}`,
         );
       } catch (error) {
         logger.warn(
-          `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which bb is deleting; its files were copied to ${preservedPath}, but moving the plugin there failed: ${error instanceof Error ? error.message : String(error)}. Run \`bb plugin install ${preservedPath}\` to run it from the copy.`,
+          `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which ${BRAND.productName} is deleting; its files were copied to ${preservedPath}, but moving the plugin there failed: ${error instanceof Error ? error.message : String(error)}. Run \`${BRAND.cliName} plugin install ${preservedPath}\` to run it from the copy.`,
         );
       }
     }

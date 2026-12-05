@@ -23,7 +23,9 @@ import {
   type RunGitOptions,
   isMissingHeadRevisionError,
   WORKSPACE_STATUS_GIT_TIMEOUT_MS,
+  pathExists,
   runGit,
+  withNativeGitReads,
   WorkspaceError,
 } from "bb-environment-provider-host/workspace-git";
 import { ByteBudgetCache } from "./byte-budget-cache.js";
@@ -101,6 +103,7 @@ type TruncatedOutput = {
 
 type BoundedDiffStatArtifacts = {
   trackedEntries: RawDiffEntry[];
+  trackedBlobs: Promise<Map<string, string>> | null;
   numstat: string;
   mergeBaseRef: string | null;
   untrackedPaths: string[];
@@ -178,11 +181,13 @@ const STATUS_ARGS = [
   "--untracked-files=all",
 ];
 
+const runGitNativeFirst = withNativeGitReads(runGit);
+
 function readGit(
   args: string[],
   options: RunGitOptions,
 ): Promise<GitCommandResult> {
-  return runGit(args, {
+  return runGitNativeFirst(args, {
     ...options,
     priority: options.priority ?? gitPriority(),
     env: { ...READ_ONLY_GIT_ENV, ...options.env },
@@ -417,6 +422,112 @@ function squashChangeSignature(entries: RawDiffEntry[]): string {
       ])
       .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
   );
+}
+
+const STATUS_NUMSTAT_CHUNK_MIN_PATHS = 256;
+const STATUS_NUMSTAT_CHUNK_TARGET_PATHS = 512;
+const STATUS_NUMSTAT_MAX_CHUNKS = 4;
+const STATUS_NUMSTAT_MAX_PATHS = 16_384;
+
+function chunkableTrackedStatusPaths(stdout: string): string[] | null {
+  const paths: string[] = [];
+  for (const record of stdout.split("\0")) {
+    if (record === "" || record.startsWith("#") || record.startsWith("? ")) {
+      continue;
+    }
+    if (!record.startsWith("1 ")) return null;
+    const fields = record.split(" ");
+    if (
+      !/^[.MTD]{2}$/u.test(fields[1] ?? "") ||
+      fields[2] !== "N..." ||
+      fields.slice(3, 6).includes("160000")
+    ) {
+      return null;
+    }
+    const relativePath = fields.slice(8).join(" ");
+    if (relativePath === "" || relativePath.includes("\uFFFD")) return null;
+    paths.push(relativePath);
+  }
+  return paths;
+}
+
+function statusNumstatChunks(
+  paths: readonly string[],
+  minPaths = STATUS_NUMSTAT_CHUNK_MIN_PATHS,
+): string[][] | null {
+  if (paths.length < minPaths || paths.length > STATUS_NUMSTAT_MAX_PATHS) {
+    return null;
+  }
+  if (paths.length === 0) return [];
+  const count = Math.min(
+    STATUS_NUMSTAT_MAX_CHUNKS,
+    Math.ceil(paths.length / STATUS_NUMSTAT_CHUNK_TARGET_PATHS),
+    Math.max(1, Math.ceil(paths.length / minPaths)),
+  );
+  const size = Math.ceil(paths.length / count);
+  const chunks: string[][] = [];
+  for (let start = 0; start < paths.length; start += size) {
+    const pathspecs = paths
+      .slice(start, start + size)
+      .map((relativePath) => `:(top,literal)${relativePath}`);
+    const bytes = pathspecs.reduce(
+      (total, pathspec) => total + Buffer.byteLength(pathspec) + 1,
+      0,
+    );
+    if (bytes > LISTED_NUMSTAT_MAX_PATHSPEC_BYTES) return null;
+    chunks.push(pathspecs);
+  }
+  return chunks;
+}
+
+function numstatZAsLines(output: string): string {
+  return parseNumstatEntriesZ(output)
+    .map(
+      (entry) =>
+        `${entry.insertions ?? "-"}\t${entry.deletions ?? "-"}\t${entry.path.replace(/\n/gu, " ")}\n`,
+    )
+    .join("");
+}
+
+function numstatRecordsForPaths(
+  output: string,
+  wanted: ReadonlySet<string>,
+): string[] | null {
+  const records: string[] = [];
+  let cursor = 0;
+  while (cursor < output.length) {
+    const firstTab = output.indexOf("\t", cursor);
+    const secondTab = firstTab < 0 ? -1 : output.indexOf("\t", firstTab + 1);
+    if (secondTab < 0 || output[secondTab + 1] === "\0") return null;
+    const end = output.indexOf("\0", secondTab + 1);
+    if (end < 0) return null;
+    if (wanted.has(output.slice(secondTab + 1, end))) {
+      records.push(output.slice(cursor, end + 1));
+    }
+    cursor = end + 1;
+  }
+  return records;
+}
+
+const LISTED_NUMSTAT_MAX_PATHSPEC_BYTES =
+  process.platform === "win32" ? 24 * 1024 : 256 * 1024;
+
+function listedNumstatPathspecs(
+  range: ResolvedTrackedDiffRange,
+  entries: readonly RawDiffEntry[],
+): string[] | null {
+  if (range.baseArgs[0] !== "diff" || entries.length === 0) return null;
+  const pathspecs: string[] = [];
+  let bytes = 0;
+  for (const entry of entries) {
+    if (entry.status === "R" || entry.status === "C") return null;
+    if (entry.path.includes("\uFFFD")) return null;
+    const pathspec = `:(top,literal)${entry.path}`;
+    bytes += Buffer.byteLength(pathspec) + 1;
+    if (bytes > LISTED_NUMSTAT_MAX_PATHSPEC_BYTES) return null;
+    pathspecs.push(pathspec);
+  }
+  return pathspecs;
 }
 
 function whitespaceDiffArgs(ignoreWhitespace: boolean): string[] {
@@ -684,6 +795,8 @@ export class WorkspaceReads {
   readonly path: string;
 
   private readonly statusSnapshots = new Map<string, Promise<StatusSnapshot>>();
+  private readonly trackedStatusNumstats = new Map<string, Promise<string>>();
+  private trackedStatusPathsHint: readonly string[] | null = null;
   private readonly defaultBranchReads = new Map<
     string,
     Promise<string | undefined>
@@ -758,6 +871,9 @@ export class WorkspaceReads {
         for (const known of this.untrackedStats.keys()) {
           if (!current.has(known)) this.untrackedStats.delete(known);
         }
+        this.trackedStatusPathsHint = chunkableTrackedStatusPaths(
+          result.stdout,
+        );
       }
       return { result, parsed, untrackedPaths };
     });
@@ -1136,6 +1252,92 @@ export class WorkspaceReads {
     return copy;
   }
 
+  private trackedStatusNumstat(
+    work: string,
+    snapshotRead: Promise<StatusSnapshot>,
+  ): Promise<string> {
+    return cachedRead(
+      this.trackedStatusNumstats,
+      [work],
+      () => this.readTrackedStatusNumstat(snapshotRead),
+      STATUS_SNAPSHOT_LIMIT,
+    );
+  }
+
+  private readStatusNumstat(
+    pathspecs: readonly string[] | null,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    return createUncommittedDiffRunner(
+      this.path,
+      this.gitRunner,
+      this.gitRunner,
+    )(
+      (baseRef) => [
+        "diff",
+        "--numstat",
+        "-z",
+        baseRef,
+        "--",
+        ...(pathspecs ?? []),
+      ],
+      {
+        cwd: this.path,
+        timeoutMs: WORKSPACE_STATUS_GIT_TIMEOUT_MS,
+        ...(signal === undefined ? {} : { signal }),
+      },
+    ).then((result) => result.stdout);
+  }
+
+  private async readTrackedStatusNumstat(
+    snapshotRead: Promise<StatusSnapshot>,
+  ): Promise<string> {
+    const hint = this.trackedStatusPathsHint;
+    const hintChunks = hint === null ? null : statusNumstatChunks(hint);
+    if (hintChunks === null) return this.readStatusNumstat(null);
+    const speculative = new AbortController();
+    const hinted = hintChunks.map((pathspecs) =>
+      this.readStatusNumstat(pathspecs, speculative.signal),
+    );
+    for (const read of hinted) read.catch(() => undefined);
+    const fallBack = () => {
+      speculative.abort();
+      return this.readStatusNumstat(null);
+    };
+    const snapshot = await snapshotRead.catch(() => null);
+    const current =
+      snapshot === null || snapshot.parsed === null
+        ? null
+        : chunkableTrackedStatusPaths(snapshot.result.stdout);
+    if (
+      current === null ||
+      (await pathExists(path.join(this.path, ".gitmodules")))
+    ) {
+      return fallBack();
+    }
+    const hintedPaths = new Set(hint);
+    const extra = current.filter(
+      (relativePath) => !hintedPaths.has(relativePath),
+    );
+    const extraChunks = statusNumstatChunks(extra, 0);
+    if (extraChunks === null) return fallBack();
+    const outputs = await Promise.all([
+      ...hinted,
+      ...extraChunks.map((pathspecs) =>
+        this.readStatusNumstat(pathspecs, speculative.signal),
+      ),
+    ]).catch(() => null);
+    if (outputs === null) return fallBack();
+    const wanted = new Set(current);
+    const records: string[] = [];
+    for (const output of outputs) {
+      const kept = numstatRecordsForPaths(output, wanted);
+      if (kept === null) return fallBack();
+      records.push(...kept);
+    }
+    return records.join("");
+  }
+
   async getStatus(options: StatusOptions): Promise<WorkspaceStatus> {
     const maxFiles = options.maxFiles;
     if (maxFiles !== undefined) {
@@ -1171,14 +1373,10 @@ export class WorkspaceReads {
       signal,
     );
     const otherReads = Promise.all([
-      createUncommittedDiffRunner(this.path, this.gitRunner, this.gitRunner)(
-        (baseRef) => ["diff", "--numstat", "-z", baseRef, "--"],
-        {
-          cwd: this.path,
-          timeoutMs: WORKSPACE_STATUS_GIT_TIMEOUT_MS,
-          signal,
-        },
-      ).then((result) => result.stdout),
+      untilAborted(
+        this.trackedStatusNumstat(freshness.work, snapshotRead),
+        signal,
+      ),
       this.defaultBranch(freshness.refs),
       mergeBaseBranch
         ? snapshotRead.then((snapshot) =>
@@ -1354,14 +1552,22 @@ export class WorkspaceReads {
         (rangeArgs) => [...range.baseArgs, "--binary", ...rangeArgs],
         { ...buildDiffOutputGitOptions(this.path, maxDiffBytes), signal },
       ),
-      runRange(
-        (rangeArgs) => [
-          ...range.baseArgs,
-          includesUntracked ? "--numstat" : "--shortstat",
-          ...rangeArgs,
-        ],
-        { cwd: this.path, signal },
-      ),
+      includesUntracked && range.usesUncommittedHead
+        ? untilAborted(
+            this.trackedStatusNumstat(
+              freshness.work,
+              this.statusSnapshot(freshness.work),
+            ),
+            signal,
+          ).then((numstat) => ({ stdout: numstatZAsLines(numstat) }))
+        : runRange(
+            (rangeArgs) => [
+              ...range.baseArgs,
+              includesUntracked ? "--numstat" : "--shortstat",
+              ...rangeArgs,
+            ],
+            { cwd: this.path, signal },
+          ),
       runRange(
         (rangeArgs) => [...range.baseArgs, "--name-status", ...rangeArgs],
         { ...buildDiffOutputGitOptions(this.path, maxFileListBytes), signal },
@@ -1475,10 +1681,13 @@ export class WorkspaceReads {
     const unhashedUntracked = [...untrackedStats.values()].flatMap((stat) =>
       stat.raw !== undefined && stat.blob === undefined ? [stat.raw] : [],
     );
-    const worktreeBlobs = await this.hashWorktreeBlobs(
-      [...stats.trackedEntries, ...unhashedUntracked],
-      args.signal,
-    );
+    const worktreeBlobs =
+      stats.trackedBlobs !== null && unhashedUntracked.length === 0
+        ? await stats.trackedBlobs
+        : await this.hashWorktreeBlobs(
+            [...stats.trackedEntries, ...unhashedUntracked],
+            args.signal,
+          );
     for (const stat of untrackedStats.values()) {
       if (stat.raw === undefined) continue;
       if (stat.blob === undefined) {
@@ -2096,7 +2305,7 @@ export class WorkspaceReads {
     const range = await this.resolveTrackedDiffRange(target, freshness, signal);
 
     const overflowCount = maxFiles + 1;
-    const readNumstat = async () =>
+    const readNumstat = async (readSignal: AbortSignal | undefined) =>
       (
         await this.runTrackedDiffWithLimit({
           range,
@@ -2108,26 +2317,72 @@ export class WorkspaceReads {
           ],
           recordFormat: "numstat",
           maxRecords: overflowCount,
+          signal: readSignal,
+        })
+      ).stdout;
+    const readListedNumstat = async (pathspecs: string[]) =>
+      (
+        await this.runTrackedDiffWithLimit({
+          range,
+          outputArgs: [
+            "--numstat",
+            "--no-renames",
+            "-z",
+            ...whitespaceDiffArgs(ignoreWhitespace),
+          ],
+          pathspecs,
+          recordFormat: "numstat",
+          maxRecords: pathspecs.length + 1,
           signal,
         })
       ).stdout;
-    const [combined, whitespaceNumstat] = await Promise.all([
-      this.runTrackedDiffWithLimit({
-        range,
-        outputArgs: ignoreWhitespace
-          ? ["--raw", "--no-abbrev", "-M", "-z"]
-          : ["--raw", "--numstat", "--no-abbrev", "-M", "-z"],
-        recordFormat: ignoreWhitespace ? "raw" : "raw-numstat",
-        maxRecords: overflowCount,
-        signal,
-      }),
-      ignoreWhitespace ? readNumstat() : null,
-    ]);
+    const speculative = ignoreWhitespace ? new AbortController() : null;
+    const fullWhitespaceNumstat =
+      speculative === null
+        ? null
+        : readNumstat(
+            signal === undefined
+              ? speculative.signal
+              : AbortSignal.any([signal, speculative.signal]),
+          );
+    fullWhitespaceNumstat?.catch(() => undefined);
+    const combined = await this.runTrackedDiffWithLimit({
+      range,
+      outputArgs: ignoreWhitespace
+        ? ["--raw", "--no-abbrev", "-M", "-z"]
+        : ["--raw", "--numstat", "--no-abbrev", "-M", "-z"],
+      recordFormat: ignoreWhitespace ? "raw" : "raw-numstat",
+      maxRecords: overflowCount,
+      signal,
+    }).catch((error: unknown) => {
+      speculative?.abort();
+      throw error;
+    });
     const split = splitRawNumstatZ(combined.stdout);
-    const numstat =
-      whitespaceNumstat ??
-      (combined.recordLimitReached ? await readNumstat() : split.numstat);
     const enumeratedTrackedEntries = parseRawDiffEntriesZ(split.raw);
+    const listedPathspecs = combined.recordLimitReached
+      ? listedNumstatPathspecs(
+          range,
+          enumeratedTrackedEntries.slice(0, maxFiles),
+        )
+      : null;
+    let numstat: string;
+    let trackedBlobs: Promise<Map<string, string>> | null = null;
+    if (listedPathspecs !== null) {
+      speculative?.abort();
+      trackedBlobs = this.hashWorktreeBlobs(
+        enumeratedTrackedEntries.slice(0, maxFiles),
+        signal,
+      );
+      trackedBlobs.catch(() => undefined);
+      numstat = await readListedNumstat(listedPathspecs);
+    } else if (fullWhitespaceNumstat !== null) {
+      numstat = await fullWhitespaceNumstat;
+    } else {
+      numstat = combined.recordLimitReached
+        ? await readNumstat(signal)
+        : split.numstat;
+    }
     remember(
       this.trackedEntriesByDiff,
       JSON.stringify([freshness.work, target]),
@@ -2154,6 +2409,7 @@ export class WorkspaceReads {
     );
     return {
       trackedEntries,
+      trackedBlobs,
       numstat,
       mergeBaseRef: range.mergeBaseRef,
       untrackedPaths,
@@ -2164,10 +2420,13 @@ export class WorkspaceReads {
   private async runTrackedDiffWithLimit(args: {
     range: ResolvedTrackedDiffRange;
     outputArgs: string[];
+    pathspecs?: string[];
     recordFormat: GitNullRecordFormat;
     maxRecords: number;
     signal: AbortSignal | undefined;
   }): Promise<GitNullRecordLimitResult> {
+    const pathspecArgs =
+      args.pathspecs === undefined ? [] : ["--", ...args.pathspecs];
     return this.rangeGitRunner(args.range, (gitArgs, options) =>
       this.runGitWithNullRecordLimit(
         gitArgs,
@@ -2176,7 +2435,12 @@ export class WorkspaceReads {
         args.maxRecords,
       ),
     )(
-      (rangeArgs) => [...args.range.baseArgs, ...args.outputArgs, ...rangeArgs],
+      (rangeArgs) => [
+        ...args.range.baseArgs,
+        ...args.outputArgs,
+        ...rangeArgs,
+        ...pathspecArgs,
+      ],
       { cwd: this.path, signal: args.signal },
     );
   }

@@ -8,6 +8,7 @@ import {
   CLI_REQUEST_HEADER_NAME,
 } from "@bb/config/app-surface";
 import { loadCliServerHeaders } from "@bb/config/cli";
+import { createPublicApiClient } from "@bb/server-contract";
 import type { Dispatcher } from "undici";
 import { resolveContextThreadId } from "./context-env.js";
 import {
@@ -107,4 +108,12 @@ export function createCliBbSdk(baseUrl: string, timeoutMs?: number): BbSdk {
     fetch: cliSdkFetch(timeoutMs),
     websocket: createNodeWebsocketFactory({ headers: websocketHeaders }),
   });
+}
+
+/**
+ * Typed client over the route contract, for routes the SDK does not wrap
+ * (Multiplex-only routes such as /api/v1/multiplex/*).
+ */
+export function createCliApiClient(baseUrl: string, timeoutMs?: number) {
+  return createPublicApiClient(baseUrl, { fetch: cliSdkFetch(timeoutMs) });
 }

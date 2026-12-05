@@ -19,6 +19,7 @@ import { connectPublicProtocol } from "@bb/connect-client";
 import type { HostDaemonLogger } from "../logger.js";
 import { webSocketAgent } from "../websocket-constructor.js";
 import type { ConnectGateTarget } from "../server-routes.js";
+import { BRAND } from "@bb/config/brand";
 
 const MACHINE_TUNNEL_HANDSHAKE_TIMEOUT_MS = 10_000;
 
@@ -75,14 +76,14 @@ export function resolveTrustedConnectGate(
   const firstDot = parsed.hostname.indexOf(".");
   if (firstDot <= 0 || firstDot === parsed.hostname.length - 1) {
     throw new Error(
-      `cannot derive the bb connect gate base domain from enrollment server ${parsed.origin}`,
+      `cannot derive the ${BRAND.productName} connect gate base domain from enrollment server ${parsed.origin}`,
     );
   }
   const baseHostname = parsed.hostname.slice(firstDot + 1);
   const baseDomain = `${baseHostname}${parsed.port ? `:${parsed.port}` : ""}`;
   if (parsed.protocol !== connectPublicProtocol(baseDomain)) {
     throw new Error(
-      `bb connect machine credentials require HTTPS, or HTTP for a local *.localhost enrollment server, got ${parsed.origin}`,
+      `${BRAND.productName} connect machine credentials require HTTPS, or HTTP for a local *.localhost enrollment server, got ${parsed.origin}`,
     );
   }
   return {
@@ -185,7 +186,7 @@ export class ConnectTunnelClient {
     if (gateTarget === null || !credential) {
       return Promise.reject(
         new Error(
-          "this host has no trusted bb connect machine enrollment; remove and re-add it from Settings > Machines",
+          `this host has no trusted ${BRAND.productName} connect machine enrollment; remove and re-add it from Settings > Machines`,
         ),
       );
     }
@@ -198,7 +199,7 @@ export class ConnectTunnelClient {
     if (this.credentialRejected) {
       return Promise.reject(
         new ConnectTunnelCredentialRejectedError(
-          "the bb connect gate rejected this machine credential; re-add the machine from Settings > Machines",
+          `the ${BRAND.productName} connect gate rejected this machine credential; re-add the machine from Settings > Machines`,
         ),
       );
     }

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation · Multiplex</title>
+  <meta name="description" content="How to use Multiplex: add a repository, start workspaces, work with agents, review their changes and merge them.">
+  <meta property="og:title" content="Multiplex documentation">
+  <meta property="og:url" content="https://multiplex.build/docs/">
+  <meta name="theme-color" content="#EEF1F5">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="Multiplex home">
+      <svg class="wordmark-mark" viewBox="0 0 28 20" aria-hidden="true">
+        <path d="M2 10h6" stroke="var(--ink)" />
+        <path d="M8 10C12 10 12 2.5 16 2.5H26" stroke="var(--lane-1)" />
+        <path d="M8 10C12 10 12 7.5 16 7.5H26" stroke="var(--lane-2)" />
+        <path d="M8 10C12 10 12 12.5 16 12.5H26" stroke="var(--lane-3)" />
+        <path d="M8 10C12 10 12 17.5 16 17.5H26" stroke="var(--lane-4)" />
+      </svg>
+      <span>multiplex</span>
+    </a>
+    <nav aria-label="Site">
+      <a href="/#how">How it works</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+    </nav>
+    <p class="status">In development for macOS</p>
+  </header>
+
+  <div class="docs">
+    <nav class="docs-toc" aria-label="On this page">
+      <p class="docs-toc-title">On this page</p>
+      <ol>
+        <li><a href="#start">Getting started</a></li>
+        <li><a href="#workspaces">Workspaces</a></li>
+        <li><a href="#chat">Working with an agent</a></li>
+        <li><a href="#review">Reviewing and merging</a></li>
+        <li><a href="#terminals">Terminals and scripts</a></li>
+        <li><a href="#keyboard">Keyboard</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="docs-body">
+      <h1>Documentation</h1>
+      <p class="lede">Multiplex runs several Claude coding agents on one Mac. Each agent works in its own git worktree and branch, so their changes never collide with each other or with your own checkout. This guide covers the whole loop: start a task, steer it, review it, merge it.</p>
+
+      <section id="start" aria-labelledby="start-title">
+        <h2 id="start-title">Getting started</h2>
+        <p>You need a Mac running macOS 15 or later, <code>git</code>, and a Claude account or API key. To open and merge pull requests from Multiplex, also install the GitHub CLI (<code>gh</code>) and sign in with <code>gh auth login</code>.</p>
+        <ol class="docs-steps">
+          <li>
+            <h3>Sign in to Claude</h3>
+            <p>The welcome guide checks whether Claude Code is signed in. Choose <strong>Sign In to Claude</strong> to finish the sign-in in your browser, or <strong>Use an API Key…</strong> to paste a key in Settings › Agents. Agents use the tools, skills and settings you already have for Claude Code.</p>
+          </li>
+          <li>
+            <h3>Add a repository</h3>
+            <p>Choose <strong>Add Repository…</strong> (<kbd>⌘⌥A</kbd>) and pick a git repository on your Mac, or clone one from a URL. Multiplex never edits that folder; agents work in worktrees made from it.</p>
+          </li>
+          <li>
+            <h3>Start a workspace</h3>
+            <p>Press <kbd>⌘N</kbd>, describe the task in plain words and send it. Multiplex creates a worktree and branch from the repository's default branch, runs your setup script there and starts the agent. Start as many as you like; they run side by side.</p>
+          </li>
+        </ol>
+        <p>You can reopen the welcome guide any time from Help › Welcome Guide.</p>
+      </section>
+
+      <section id="workspaces" aria-labelledby="workspaces-title">
+        <h2 id="workspaces-title">Workspaces</h2>
+        <p>A workspace is one task: a worktree on disk, a branch, and the chats of the agents working in it. The left sidebar lists your workspaces by repository with a status for each, so you can see at a glance which agents are working, which are done, and which are waiting for you.</p>
+        <dl class="docs-defs">
+          <div>
+            <dt>Moving between workspaces</dt>
+            <dd><kbd>⌘1</kbd>…<kbd>⌘9</kbd> jump to a workspace, <kbd>⌘⌥↑</kbd> and <kbd>⌘⌥↓</kbd> step through the list, and <kbd>⌘⌥L</kbd> goes to the next workspace that needs you. <kbd>⌘⇧H</kbd> opens Home, an overview of every workspace.</dd>
+          </div>
+          <div>
+            <dt>Setup scripts</dt>
+            <dd>Give each repository a setup script in Settings › Repositories › Scripts, for example to install dependencies or copy env files. It runs in every new worktree, and its output appears in the Setup tab of the bottom panel. If it fails, the workspace stays usable and you can fix the script and run it again.</dd>
+          </div>
+          <div>
+            <dt>Environment variables</dt>
+            <dd>Set variables for every workspace in Settings › Environment, or per repository under Repositories › Environment. Secret values are kept in your Keychain.</dd>
+          </div>
+          <div>
+            <dt>Agent files</dt>
+            <dd>Plans, screenshots and other files an agent saves for you go in the workspace's <code>.multiplex</code> folder and show up in the Artifacts tab of the right sidebar.</dd>
+          </div>
+          <div>
+            <dt>Archiving</dt>
+            <dd>When a task is done, archive its workspace (<kbd>⌘⇧A</kbd>). Multiplex removes the worktree but keeps the branch and the conversation, so you can restore it later.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="chat" aria-labelledby="chat-title">
+        <h2 id="chat-title">Working with an agent</h2>
+        <p>Each workspace opens on its chat. Type in the message field at the bottom and press <kbd>↩</kbd> to send; <kbd>⇧↩</kbd> adds a new line. Type <kbd>@</kbd> to mention a file and <kbd>/</kbd> for commands.</p>
+        <dl class="docs-defs">
+          <div>
+            <dt>Steer while it works</dt>
+            <dd>Send a follow-up while the agent is busy and it picks it up on its next step, or queue it for when the current turn ends. Stop the agent with <kbd>⌘⇧⌫</kbd>, or <kbd>⎋</kbd> in the message field.</dd>
+          </div>
+          <div>
+            <dt>Permissions</dt>
+            <dd>Press <kbd>⇧⇥</kbd> in the message field to cycle the permission mode: ask for permissions, accept edits, or plan mode, where the agent proposes a plan for you to approve (<kbd>⌘⇧↩</kbd>) before it changes anything. When an agent asks to run a command, answer the request in the chat; <kbd>⌘⇧J</kbd> jumps to the next pending request. The other agents keep working while one waits.</dd>
+          </div>
+          <div>
+            <dt>Model and effort</dt>
+            <dd>Pick the model with <kbd>⌘/</kbd> and change the reasoning effort with <kbd>⌘⇧/</kbd>.</dd>
+          </div>
+          <div>
+            <dt>More than one chat</dt>
+            <dd><kbd>⌘T</kbd> opens another chat in the same worktree, so you can ask a side question without interrupting the first. <kbd>⌃Tab</kbd> switches chats, <kbd>⌘W</kbd> closes one and <kbd>⌘⇧T</kbd> reopens it.</dd>
+          </div>
+          <div>
+            <dt>Finding and copying</dt>
+            <dd><kbd>⌘F</kbd> searches the conversation. <kbd>⌘⌥C</kbd> copies a concise transcript, and <kbd>⌃O</kbd> expands or collapses every tool call.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="review" aria-labelledby="review-title">
+        <h2 id="review-title">Reviewing and merging</h2>
+        <p>Multiplex snapshots the worktree before and after every turn, including new files, so you can see exactly what each turn changed.</p>
+        <dl class="docs-defs">
+          <div>
+            <dt>See the changes</dt>
+            <dd>The Changes tab of the right sidebar (<kbd>⌘⌥3</kbd>) shows the branch's diff file by file. Mark files as viewed as you go, and leave comments on lines; <kbd>⌃⌘↩</kbd> sends your comments to the agent to address.</dd>
+          </div>
+          <div>
+            <dt>Undo a turn</dt>
+            <dd>Every turn in the chat can be rolled back, which restores the files to how they were before it.</dd>
+          </div>
+          <div>
+            <dt>Sync with the target branch</dt>
+            <dd><kbd>⌘⇧L</kbd> brings the latest target branch into the workspace. If there are conflicts, you can ask the agent to resolve them.</dd>
+          </div>
+          <div>
+            <dt>Pull requests</dt>
+            <dd>Create a pull request with <kbd>⌘⇧P</kbd>. The Checks tab (<kbd>⌘⌥4</kbd>) shows its CI checks, and <kbd>⌘⇧M</kbd> merges it when it's ready.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="terminals" aria-labelledby="terminals-title">
+        <h2 id="terminals-title">Terminals and scripts</h2>
+        <p>The bottom panel (<kbd>⌘J</kbd>) holds the workspace's setup output, its run script and as many terminals as you want, all opened in the worktree. Add a run script in Settings › Repositories › Scripts to start your dev server or tests with one click.</p>
+      </section>
+
+      <section id="keyboard" aria-labelledby="keyboard-title">
+        <h2 id="keyboard-title">Keyboard</h2>
+        <p>Everything in Multiplex can be done from the keyboard. These are the defaults:</p>
+        <table class="docs-keys">
+          <caption class="visually-hidden">Default keyboard shortcuts</caption>
+          <thead><tr><th scope="col">Keys</th><th scope="col">Action</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>⌘K</kbd></td><td>Command palette: run any command or jump anywhere</td></tr>
+            <tr><td><kbd>⌘P</kbd></td><td>Quick open a file in the workspace</td></tr>
+            <tr><td><kbd>⌘N</kbd></td><td>New workspace</td></tr>
+            <tr><td><kbd>⌘T</kbd></td><td>New chat in this workspace</td></tr>
+            <tr><td><kbd>⌘L</kbd></td><td>Focus the message field</td></tr>
+            <tr><td><kbd>⌘B</kbd> / <kbd>⌘⌥B</kbd></td><td>Show or hide the left / right sidebar</td></tr>
+            <tr><td><kbd>⌘J</kbd></td><td>Show or hide the bottom panel</td></tr>
+            <tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>Back / forward</td></tr>
+            <tr><td><kbd>⌘⌥/</kbd></td><td>Show every shortcut</td></tr>
+          </tbody>
+        </table>
+        <p>Help › Keyboard Shortcuts (<kbd>⌘⌥/</kbd>) lists every shortcut, including the keys that work inside the message field, permission requests and the diff. You can change any of them in Settings › Keyboard shortcuts.</p>
+      </section>
+
+      <section id="settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        <p>Open Settings with <kbd>⌘,</kbd>. Press <kbd>⌘F</kbd> there to search every setting. Personal settings cover appearance, default models, notifications and Git; each repository has its own pages for its branch, environment, scripts and actions (<kbd>⌘⌥,</kbd> opens the current workspace's repository).</p>
+      </section>
+
+      <section id="troubleshooting" aria-labelledby="troubleshooting-title">
+        <h2 id="troubleshooting-title">Troubleshooting</h2>
+        <dl class="docs-defs">
+          <div>
+            <dt>An agent can't start</dt>
+            <dd>Check the sign-in in Settings › Agents. If Claude Code isn't signed in, run <code>claude /login</code> in Terminal, then choose Check Again.</dd>
+          </div>
+          <div>
+            <dt>The app says it's disconnected</dt>
+            <dd>The Mac app talks to a small background service, <code>multiplexd</code>, which keeps agents running while the window is closed. Choose Help › Reconnect to multiplexd. If that doesn't help, Help › Restart multiplexd… restarts it. Restarting stops any turn in progress, so Multiplex asks first when agents are working; you can continue those conversations afterwards.</dd>
+          </div>
+          <div>
+            <dt>“Requires a newer multiplexd”</dt>
+            <dd>After an update, an older background service may still be running. Multiplex offers to replace it once no agent is working; until then, features the old service lacks are hidden.</dd>
+          </div>
+          <div>
+            <dt>Something else</dt>
+            <dd>Help › Diagnostics shows the state of every part of Multiplex and lets you copy a report, with or without personal details. Help › Open Logs Folder opens the app's and the service's logs. Your data lives in <code>~/Library/Application Support/Multiplex</code>.</dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <p>Multiplex is being built now, Mac first.</p>
+    <p class="fine">© 2026 Multiplex</p>
+  </footer>
+</body>
+</html>

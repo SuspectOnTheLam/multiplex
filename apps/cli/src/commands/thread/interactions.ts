@@ -40,6 +40,7 @@ import {
   prependErrorContext,
   requireThreadIdOrSelf,
 } from "../helpers.js";
+import { BRAND } from "@bb/config/brand";
 
 interface ThreadInteractionTargetOptions {
   self?: boolean;
@@ -341,7 +342,7 @@ function printPluginRequestInteraction(
   );
   console.log(`  Data: ${JSON.stringify(interaction.payload.data)}`);
   console.log(
-    "  Answer: bb thread interactions respond <interactionId> --value '<json>'",
+    `  Answer: ${BRAND.cliName} thread interactions respond <interactionId> --value '<json>'`,
   );
 }
 
@@ -625,7 +626,7 @@ function buildBinaryResolution(
     approvalInteraction.payload.subject.kind === "permission_grant"
   ) {
     throw new Error(
-      `Interaction ${interaction.id} is a permission grant; use bb thread interactions grant.`,
+      `Interaction ${interaction.id} is a permission grant; use ${BRAND.cliName} thread interactions grant.`,
     );
   }
   const decision = pickApprovalDecision(approvalInteraction, action);

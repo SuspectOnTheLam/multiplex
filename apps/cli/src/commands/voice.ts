@@ -4,6 +4,7 @@ import { basename } from "node:path";
 import { Command } from "commander";
 import { action } from "../action.js";
 import { createCliBbSdk } from "../client.js";
+import { BRAND } from "@bb/config/brand";
 
 interface VoiceTranscribeOptions {
   json?: boolean;
@@ -18,7 +19,9 @@ export function registerVoiceCommands(
   const voice = program.command("voice").description("Voice input utilities");
   voice
     .command("transcribe <file>")
-    .description("Transcribe an audio file with BB's configured voice service")
+    .description(
+      `Transcribe an audio file with ${BRAND.productName}'s configured voice service`,
+    )
     .option("--prompt <text>", "Optional transcription context")
     .option("--type <mime>", "Audio MIME type", "audio/webm")
     .option("--json", "Print machine-readable JSON output")

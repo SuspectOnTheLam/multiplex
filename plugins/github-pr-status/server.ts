@@ -591,7 +591,7 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
     {
       experimental_discoverable: true,
       experimental_description:
-        "GitHub pull request status and actions for bb environments.",
+        "GitHub pull request status and actions for Multiplex environments.",
     },
   );
 
@@ -644,7 +644,7 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
       name: "pull-request",
       summary: "Inspect and manage an environment's GitHub pull request",
       description:
-        "Runs gh on the environment's machine against its current branch. The machine must be online; bb does not wake it.",
+        "Runs gh on the environment's machine against its current branch. The machine must be online; Multiplex does not wake it.",
       commands: {
         show: cliCommand({
           summary: "Show an environment's pull request",

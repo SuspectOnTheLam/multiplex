@@ -26,6 +26,7 @@ import { getTrustedRemoteAddress } from "../request-context.js";
 import type { AccessCredential } from "../services/access/access-service.js";
 import { isSignInRequired } from "../services/access/require-sign-in.js";
 import type { ServerAppDeps } from "../types.js";
+import { BRAND } from "@bb/config/brand";
 
 const ACCESS_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 
@@ -128,7 +129,11 @@ function assertOwnerRequest(context: RequestAccessReader): void {
       "Machine credentials cannot sign devices in or out",
     );
   }
-  throw new ApiError(401, "unauthenticated", "Sign in to this bb first");
+  throw new ApiError(
+    401,
+    "unauthenticated",
+    `Sign in to this ${BRAND.productName} first`,
+  );
 }
 
 function setAccessCookie(
@@ -150,8 +155,7 @@ function setAccessCookie(
   );
 }
 
-export const SERVER_ROUTES_EXPERIMENT_DISABLED_MESSAGE =
-  'Require sign-in needs the "Multiple server routes and device sign-in" experiment. Turn it on in Settings → Experiments, or run bb settings experiment serverRoutes true, then try again.';
+export const SERVER_ROUTES_EXPERIMENT_DISABLED_MESSAGE = `Require sign-in needs the "Multiple server routes and device sign-in" experiment. Turn it on in Settings → Experiments, or run ${BRAND.cliName} settings experiment serverRoutes true, then try again.`;
 
 export function changeRequireSignIn(
   context: RequestAccessReader,
@@ -163,11 +167,15 @@ export function changeRequireSignIn(
     throw new ApiError(
       403,
       "machine_access_management_forbidden",
-      "Machine credentials cannot change whether bb requires sign-in",
+      `Machine credentials cannot change whether ${BRAND.productName} requires sign-in`,
     );
   }
   if (access.kind !== "owner") {
-    throw new ApiError(401, "unauthenticated", "Sign in to this bb first");
+    throw new ApiError(
+      401,
+      "unauthenticated",
+      `Sign in to this ${BRAND.productName} first`,
+    );
   }
   if (enabled && !getExperiments(deps.db).serverRoutes) {
     throw new ApiError(
@@ -180,7 +188,7 @@ export function changeRequireSignIn(
     throw new ApiError(
       409,
       ACCESS_SIGN_IN_THIS_DEVICE_FIRST_ERROR_CODE,
-      "This device isn't signed in, so requiring sign-in would lock it out. Turn it on from Settings → Devices, which signs this browser in first, or run `bb access require-sign-in on`, which signs this CLI in first.",
+      `This device isn't signed in, so requiring sign-in would lock it out. Turn it on from Settings → Devices, which signs this browser in first, or run \`${BRAND.cliName} access require-sign-in on\`, which signs this CLI in first.`,
     );
   }
   setRequireSignIn(deps.db, enabled);
@@ -208,7 +216,7 @@ export function turnSignInOffIfServerRoutesFlips(
 function browserLabel(userAgent: string | undefined): string {
   if (userAgent === undefined) return "Browser";
   const app = /\bbb-desktop\b|Electron\//u.test(userAgent)
-    ? "bb desktop"
+    ? `${BRAND.productName} desktop`
     : /Edg\//u.test(userAgent)
       ? "Edge"
       : /Firefox\//u.test(userAgent)

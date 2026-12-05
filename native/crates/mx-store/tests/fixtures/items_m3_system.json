@@ -1,0 +1,31 @@
+{
+  "description": "M3 rows from interactions and the daemon: a subagent's permission request (Interaction.subagent passes through), a plan handed off to a new chat (a handOff row after the resolved card), a daemon-authored forked row (M4 data: fromSessionId, fromWorkspaceId, turnId, title), and, in the new chat, the hand-off prompt (a handOff row before the user item). A multiplex message with an unknown event or no text adds nothing.",
+  "root": "/w/app/rome",
+  "events": [
+    {"eventId": "e1", "ts": 100, "type": "sdk", "message": {"type": "system", "subtype": "multiplex", "uuid": "fk1", "event": "forked", "text": "Forked from “Fix login”", "data": {"fromSessionId": "s0", "fromWorkspaceId": "w0", "turnId": "t2", "title": "Fix login"}}},
+    {"eventId": "e2", "ts": 101, "type": "sdk", "message": {"type": "system", "subtype": "multiplex", "uuid": "bad1", "event": "somethingNew", "text": "ignored"}},
+    {"eventId": "e3", "ts": 102, "type": "sdk", "message": {"type": "system", "subtype": "multiplex", "uuid": "bad2", "event": "usageLimit", "text": "  "}},
+    {"eventId": "e4", "ts": 1000, "type": "user_message", "messageId": "m1", "text": "Plan the migration", "delivery": "sent", "attachments": []},
+    {"eventId": "e5", "ts": 1001, "type": "turn_started", "turnId": "t1", "startCheckpoint": "c1"},
+    {"eventId": "e6", "ts": 1010, "type": "sdk", "message": {"type": "assistant", "uuid": "a1", "session_id": "sdk-1", "parent_tool_use_id": null, "message": {"role": "assistant", "model": "claude-opus-4-5", "content": [{"type": "tool_use", "id": "task1", "name": "Task", "input": {"description": "Survey the schema", "prompt": "Look at the schema", "subagent_type": "Explore"}}]}}},
+    {"eventId": "e7", "ts": 1020, "type": "sdk", "message": {"type": "assistant", "uuid": "a2", "session_id": "sdk-1", "parent_tool_use_id": "task1", "message": {"role": "assistant", "model": "claude-haiku-4-5", "content": [{"type": "tool_use", "id": "b1", "name": "Bash", "input": {"command": "psql -c '\\d'"}}]}}},
+    {"eventId": "e8", "ts": 1021, "type": "interaction", "interactionId": "i1", "interaction": {"type": "permission", "toolName": "Bash", "summary": "psql -c '\\d'", "input": {"command": "psql -c '\\d'"}, "toolUseId": "b1", "subagent": {"toolUseId": "task1", "description": "Survey the schema", "agentType": "Explore"}}},
+    {"eventId": "e9", "ts": 1030, "type": "interaction_resolved", "interactionId": "i1", "resolution": {"decision": "allow", "by": {"clientKind": "app", "name": "Mac"}, "at": 1030}},
+    {"eventId": "e10", "ts": 1040, "type": "interaction", "interactionId": "i2", "interaction": {"type": "plan", "plan": "1. Add the column\n2. Backfill", "planPath": "/w/app/rome/.multiplex/plans/p.md"}},
+    {"eventId": "e11", "ts": 1050, "type": "interaction_resolved", "interactionId": "i2", "resolution": {"decision": "handOffPlan", "by": {"clientKind": "app", "name": "Mac"}, "at": 1050}},
+    {"eventId": "e12", "ts": 1060, "type": "turn_ended", "turnId": "t1", "outcome": "interrupted", "endCheckpoint": "c1e", "stats": {"files": 0, "additions": 0, "deletions": 0}, "durationMs": 59},
+    {"eventId": "e13", "ts": 2000, "type": "user_message", "messageId": "m2", "text": "Implement the plan in .multiplex/plans/p.md", "delivery": "sent", "attachments": [], "origin": "handOff"}
+  ],
+  "expected": [
+    {"kind": "system", "id": "fk1", "ts": 100, "data": {"fromSessionId": "s0", "fromWorkspaceId": "w0", "turnId": "t2", "title": "Fix login"}, "event": "forked", "text": "Forked from “Fix login”"},
+    {"kind": "user", "id": "m1", "ts": 1000, "delivery": "sent", "text": "Plan the migration"},
+    {"kind": "tool", "id": "task1", "ts": 1010, "durationMs": 50, "input": {"description": "Survey the schema", "prompt": "Look at the schema", "subagent_type": "Explore"}, "name": "Task", "status": "error", "summary": "Survey the schema"},
+    {"kind": "tool", "id": "b1", "ts": 1020, "durationMs": 40, "input": {"command": "psql -c '\\d'"}, "name": "Bash", "parentToolUseId": "task1", "status": "error", "summary": "psql -c '\\d'"},
+    {"kind": "interaction", "id": "i1", "ts": 1021, "interaction": {"input": {"command": "psql -c '\\d'"}, "subagent": {"agentType": "Explore", "description": "Survey the schema", "toolUseId": "task1"}, "summary": "psql -c '\\d'", "toolName": "Bash", "toolUseId": "b1", "type": "permission"}, "resolution": {"at": 1030, "by": {"clientKind": "app", "name": "Mac"}, "decision": "allow"}, "status": "resolved"},
+    {"kind": "interaction", "id": "i2", "ts": 1040, "interaction": {"plan": "1. Add the column\n2. Backfill", "planPath": "/w/app/rome/.multiplex/plans/p.md", "type": "plan"}, "resolution": {"at": 1050, "by": {"clientKind": "app", "name": "Mac"}, "decision": "handOffPlan"}, "status": "resolved"},
+    {"kind": "system", "id": "handoff:i2", "ts": 1050, "data": {"interactionId": "i2"}, "event": "handOff", "text": "Plan handed off to a new chat"},
+    {"kind": "turn", "id": "t1", "ts": 1060, "durationMs": 59, "endCheckpoint": "c1e", "index": 1, "model": "claude-opus-4-5", "outcome": "interrupted", "startCheckpoint": "c1", "startedAt": 1001, "stats": {"additions": 0, "deletions": 0, "files": 0}},
+    {"kind": "system", "id": "handoff:m2", "ts": 2000, "event": "handOff", "text": "Started from a plan handed off by another chat"},
+    {"kind": "user", "id": "m2", "ts": 2000, "delivery": "sent", "origin": "handOff", "text": "Implement the plan in .multiplex/plans/p.md"}
+  ]
+}

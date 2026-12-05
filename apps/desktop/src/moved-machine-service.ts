@@ -6,6 +6,7 @@ import type {
   ServerMovedNotice,
   ServerMoveNoticeStore,
 } from "./server-moved.js";
+import { DESKTOP_BRAND } from "./desktop-brand.js";
 
 export const MACHINE_SERVICE_NOTICE_FILE_NAME = "machine-service-notice.json";
 export const MACHINE_SERVICE_INSTALL_LOG_FILE_NAME =
@@ -122,8 +123,8 @@ export function formatMachineServiceFailureNotice(args: {
   reason: string;
 }): ServerMovedNotice {
   return {
-    detail: `bb couldn't install the background service that keeps this computer connected and up to date: ${args.reason} bb tries again the next time it opens. The installer log is ${args.logPath}.`,
-    message: `This computer stays connected to ${args.move.toHostName} only while bb is open`,
+    detail: `${DESKTOP_BRAND.productName} couldn't install the background service that keeps this computer connected and up to date: ${args.reason} ${DESKTOP_BRAND.productName} tries again the next time it opens. The installer log is ${args.logPath}.`,
+    message: `This computer stays connected to ${args.move.toHostName} only while ${DESKTOP_BRAND.productName} is open`,
   };
 }
 

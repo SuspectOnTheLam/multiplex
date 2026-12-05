@@ -1,0 +1,15 @@
+{
+  "FeedbackSendParams": [
+    {"kind":"feedback","body":"The diff view is great.","includeDiagnostics":true,"email":"me@example.com"},
+    {"kind":"prompt","body":"Make a release-notes skill.","includeDiagnostics":false}
+  ],
+  "FeedbackSendResult": [
+    {"id":"fb1"}
+  ],
+  "FeedbackPreviewParams": [
+    {"includeDiagnostics":true}
+  ],
+  "FeedbackPreviewResult": [
+    {"meta":{"appVersion":"0.4.0","daemonVersion":"0.4.0","macos":"15.2","diagnostics":{"workspaces":5,"sidecar":"ok"}}}
+  ]
+}

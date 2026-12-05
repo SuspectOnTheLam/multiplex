@@ -49,6 +49,7 @@ import { useHostDaemon } from "@/hooks/useHostDaemon";
 import { PERMISSION_MODE_OPTIONS } from "@/lib/permission-mode-options";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
+import { BRAND } from "@bb/config/brand";
 
 const PERMISSION_MODE_PRESENTATION: Record<
   PermissionMode,
@@ -398,7 +399,7 @@ export function MachinesSettingsSection() {
         ) : null}
         <div
           role="note"
-          aria-label="About the bb server"
+          aria-label={`About the ${BRAND.productName} server`}
           className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3"
         >
           <Icon
@@ -409,9 +410,9 @@ export function MachinesSettingsSection() {
           <div className="min-w-0 space-y-1 text-xs leading-relaxed text-subtle-foreground">
             <p className="font-medium text-foreground">How machines connect</p>
             <p>
-              All your machines connect to one central bb server, where your
-              threads and settings are stored. Choose a machine that can stay
-              awake and online to run the server.
+              All your machines connect to one central {BRAND.productName}{" "}
+              server, where your threads and settings are stored. Choose a
+              machine that can stay awake and online to run the server.
             </p>
             {serverMoveEnabled ? (
               <p>

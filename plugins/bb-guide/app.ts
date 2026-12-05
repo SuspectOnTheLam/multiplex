@@ -4,7 +4,7 @@ import {
   type ComposerDraftSnapshot,
 } from "@get-bb/plugin-sdk/app";
 
-const CREATE_PLUGIN_PROMPT = "Create a new bb plugin that ";
+const CREATE_PLUGIN_PROMPT = "Create a new Multiplex plugin that ";
 
 export function withCreatePluginPrompt(
   draft: ComposerDraftSnapshot,

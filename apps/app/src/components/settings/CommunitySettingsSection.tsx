@@ -6,9 +6,10 @@ import {
   SettingsWithControl,
 } from "@bb/shared-ui/settings-section";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
+import { BRAND } from "@bb/config/brand";
 
 const DISCORD_INVITE_URL = "https://discord.gg/kvBU6tJhcJ";
-const GITHUB_REPO_URL = "https://github.com/get-bb/bb";
+const GITHUB_REPO_URL = BRAND.repositoryUrl;
 
 interface CommunityLinkRowProps {
   description: string;
@@ -54,7 +55,7 @@ export function CommunitySettingsSection() {
   return (
     <SettingsSection
       title="Community"
-      description="Chat with other bb users and follow development on GitHub."
+      description={`Chat with the ${BRAND.upstream.productName} community (${BRAND.productName} is a fork of ${BRAND.upstream.productName}) and follow ${BRAND.productName} development on GitHub.`}
     >
       <div className="space-y-5">
         <CommunityLinkRow
@@ -67,7 +68,7 @@ export function CommunitySettingsSection() {
         />
         <CommunityLinkRow
           label="GitHub"
-          description="Source code, issues, and releases for the bb project."
+          description={`Source code, issues, and releases for ${BRAND.productName}.`}
           href={GITHUB_REPO_URL}
           icon="GithubLogo"
           openLabel="View on GitHub"

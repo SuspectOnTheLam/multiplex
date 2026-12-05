@@ -18,6 +18,7 @@ import {
   type LauncherUpdateMode,
   type ShimOutput,
 } from "./shim-support.js";
+import { BRAND } from "@bb/config/brand";
 
 type SourcePending = AppUpdatePending & {
   from: SourceAppRevision;
@@ -63,7 +64,9 @@ export async function runSourceShim(args: RunSourceShimArgs): Promise<number> {
   });
 
   const applyPending = async (pending: SourcePending): Promise<boolean> => {
-    args.output.info(`Updating bb to ${formatRevision(pending.to)}`);
+    args.output.info(
+      `Updating ${BRAND.productName} to ${formatRevision(pending.to)}`,
+    );
     try {
       await fastForwardSource({
         repoRoot: args.repoRoot,
@@ -86,7 +89,9 @@ export async function runSourceShim(args: RunSourceShimArgs): Promise<number> {
         },
         pending: state.pending?.id === pending.id ? null : state.pending,
       }));
-      args.output.warn(`Could not update bb: ${errorMessage(error)}`);
+      args.output.warn(
+        `Could not update ${BRAND.productName}: ${errorMessage(error)}`,
+      );
       return true;
     }
     try {
@@ -95,7 +100,7 @@ export async function runSourceShim(args: RunSourceShimArgs): Promise<number> {
       return true;
     } catch (error) {
       args.output.error(
-        `Rebuilding bb ${formatRevision(pending.to)} failed: ${errorMessage(error)} Fix the build and run pnpm start again.`,
+        `Rebuilding ${BRAND.productName} ${formatRevision(pending.to)} failed: ${errorMessage(error)} Fix the build and run pnpm start again.`,
       );
       return false;
     }
@@ -114,13 +119,13 @@ export async function runSourceShim(args: RunSourceShimArgs): Promise<number> {
   try {
     if (lock === null) {
       args.output.info(
-        "Another bb is managing this data directory; in-app updates are off for this run.",
+        `Another ${BRAND.productName} is managing this data directory; in-app updates are off for this run.`,
       );
       return toShimExitCode(await run("passive"));
     }
     if ((await readAppUpdateStateFile(args.dataDir)) === null) {
       args.output.info(
-        "bb-app-update.json was written by a newer bb; in-app updates are off for this run.",
+        `bb-app-update.json was written by a newer ${BRAND.productName}; in-app updates are off for this run.`,
       );
       return toShimExitCode(await run("passive"));
     }

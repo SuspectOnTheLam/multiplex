@@ -110,6 +110,33 @@ describe("provider registry", () => {
     }
   });
 
+  it("passes the daemon's compile cache bootstrap only to bridges on the daemon's runtime", () => {
+    const compileCacheImport =
+      'data:text/javascript,import{enableCompileCache}from"node:module";enableCompileCache?.()';
+    const execArgv = process.execArgv;
+    process.execArgv = [...execArgv, "--import", compileCacheImport];
+    try {
+      const sameRuntime = createProviderForId("pi", {
+        bridgeBundleDir: "/tmp",
+        bridgeLaunch: PI_BRIDGE_LAUNCH,
+        bridgeNodeExecutablePath: process.execPath,
+      });
+      expect(sameRuntime.process.args.slice(0, 3)).toEqual([
+        "--import",
+        compileCacheImport,
+        path.resolve("/tmp", "bb-provider-bridge-worker.mjs"),
+      ]);
+      const otherRuntime = createProviderForId("pi", {
+        bridgeBundleDir: "/tmp",
+        bridgeLaunch: PI_BRIDGE_LAUNCH,
+      });
+      expect(otherRuntime.process.command).toBe("node");
+      expect(otherRuntime.process.args).not.toContain(compileCacheImport);
+    } finally {
+      process.execArgv = execArgv;
+    }
+  });
+
   it("runs the bridge under the configured bridge node runtime", () => {
     const bridgeNodeEnv = { ELECTRON_RUN_AS_NODE: "1" };
     const provider = createProviderForId("pi", {

@@ -23,6 +23,7 @@ import {
   type MarketplaceIconLocation,
   type MarketplaceManifest,
 } from "./marketplace-manifest.js";
+import { BRAND } from "@bb/config/brand";
 
 const MARKETPLACE_MANIFEST_FILENAME = "marketplace.json";
 
@@ -251,7 +252,7 @@ async function materializeHttps(
     if (cachedCatalog?.schemaVersion === 2 && cached !== null) {
       await response.body?.cancel();
       warn?.(
-        "the marketplace v2 manifest returned HTTP 404; BB kept the stored v2 catalog and did not request v1",
+        `the marketplace v2 manifest returned HTTP 404; ${BRAND.productName} kept the stored v2 catalog and did not request v1`,
       );
       const iconBase = {
         kind: "url",

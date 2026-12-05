@@ -111,15 +111,6 @@ export function maybePruneActiveThreadEventHistory(
   deps: Pick<AppDeps, "db" | "logger">,
   args: MaybePruneActiveThreadEventHistoryArgs,
 ): ThreadEventPruningResult | null {
-  const thread = getThread(deps.db, args.threadId);
-  if (
-    !thread ||
-    (thread.status !== "active" && thread.status !== "idle") ||
-    thread.archivedAt !== null
-  ) {
-    return null;
-  }
-
   const lastState = activeThreadPruneStateByThreadId.get(args.threadId);
   const lastPrunedSequence = lastState?.lastPrunedSequence ?? 0;
   if (
@@ -132,6 +123,15 @@ export function maybePruneActiveThreadEventHistory(
   const now = Date.now();
   const lastPrunedAt = lastState?.lastPrunedAt ?? 0;
   if (now - lastPrunedAt < ACTIVE_THREAD_EVENT_PRUNE_MIN_INTERVAL_MS) {
+    return null;
+  }
+
+  const thread = getThread(deps.db, args.threadId);
+  if (
+    !thread ||
+    (thread.status !== "active" && thread.status !== "idle") ||
+    thread.archivedAt !== null
+  ) {
     return null;
   }
 

@@ -822,7 +822,7 @@ export default async function plugin(
         source.experimental_hostId ??
         (await bb.sdk.system.config()).primaryHostId;
       if (!hostId) {
-        throw new Error("This bb has no server machine yet");
+        throw new Error("This Multiplex server has no server machine yet");
       }
       const project = await bb.sdk.projects.get({
         projectId: source.projectId,

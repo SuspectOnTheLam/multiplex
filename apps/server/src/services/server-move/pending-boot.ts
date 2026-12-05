@@ -34,6 +34,7 @@ import {
   writeTextAtomically,
   type ManagedAddressKey,
 } from "./managed-files.js";
+import { BRAND } from "@bb/config/brand";
 
 const PLUGIN_SNAPSHOTS_RELATIVE_PATH = [
   "plugins",
@@ -352,7 +353,7 @@ export async function refuseInterruptedServerImport(
   if (status.kind !== "interrupted") {
     return;
   }
-  const message = `bb server import into ${args.dataDir} was interrupted, so this server won't start on partial data. Run bb server import <file> --data-dir ${args.dataDir} again; it rolls back the interrupted import first.`;
+  const message = `${BRAND.cliName} server import into ${args.dataDir} was interrupted, so this server won't start on partial data. Run ${BRAND.cliName} server import <file> --data-dir ${args.dataDir} again; it rolls back the interrupted import first.`;
   args.logger.error({ dataDir: args.dataDir }, message);
   throw new Error(message);
 }

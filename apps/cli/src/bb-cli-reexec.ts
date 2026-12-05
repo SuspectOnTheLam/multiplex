@@ -1,6 +1,7 @@
 import { spawnHostProcessSync as spawnSync } from "@bb/process-utils/host-process";
 import { realpathSync } from "node:fs";
 import { resolve, win32 } from "node:path";
+import { BRAND } from "@bb/config/brand";
 
 export const BB_CLI_REEXEC_ENV = "BB_CLI_REEXEC";
 
@@ -86,7 +87,7 @@ export function maybeReexecViaBbCli(
   });
   if (result.error) {
     process.stderr.write(
-      `bb: failed to re-exec BB_CLI=${target}: ${result.error.message}\n`,
+      `${BRAND.productName}: failed to re-exec BB_CLI=${target}: ${result.error.message}\n`,
     );
     process.exitCode = 1;
     return;

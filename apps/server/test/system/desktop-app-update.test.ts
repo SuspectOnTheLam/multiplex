@@ -152,7 +152,7 @@ describe("desktop-hosted server updates", () => {
     await vi.waitFor(async () =>
       expect(
         (await service.getStatus({ forceRefresh: false })).lastResult?.message,
-      ).toContain("1 thread started while bb was downloading"),
+      ).toContain("1 thread started while Multiplex was downloading"),
     );
     expect(channel.requests).not.toContain("install");
     expect(sendHoldEvents).toEqual(["hold", "release"]);

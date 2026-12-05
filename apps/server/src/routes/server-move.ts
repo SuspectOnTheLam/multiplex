@@ -33,6 +33,7 @@ import {
 } from "../services/server-move/coordinator.js";
 import { exportServerArchive } from "../services/server-move/export.js";
 import type { AppDeps } from "../types.js";
+import { BRAND } from "@bb/config/brand";
 
 const SERVER_EXPORT_WORK_DIR_NAME = "server-export";
 const DELETE_OLD_SERVER_COPY_TIMEOUT_MS = 5 * 60_000;
@@ -47,8 +48,7 @@ function assertServerManagementAllowed(context: RequestAccessReader): void {
   }
 }
 
-export const SERVER_MOVE_EXPERIMENT_DISABLED_MESSAGE =
-  'Moving the server is off. Turn on the "Server move" experiment in Settings → Experiments, or run bb settings experiment serverMove true, then try again.';
+export const SERVER_MOVE_EXPERIMENT_DISABLED_MESSAGE = `Moving the server is off. Turn on the "Server move" experiment in Settings → Experiments, or run ${BRAND.cliName} settings experiment serverMove true, then try again.`;
 
 function assertServerMoveExperimentEnabled(deps: AppDeps): void {
   if (!getExperiments(deps.db).serverMove) {

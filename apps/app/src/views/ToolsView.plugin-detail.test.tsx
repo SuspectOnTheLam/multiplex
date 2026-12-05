@@ -114,7 +114,7 @@ const GITHUB_PLUGIN = makePluginListItem({
   id: "github",
   source: "builtin:github",
   rootDir: "/Users/you/.bb/plugins/github",
-  description: "Browse GitHub issues and pull requests in BB.",
+  description: "Browse GitHub issues and pull requests in Multiplex.",
   name: "GitHub",
   icon: "Github",
   app: { hasApp: true, bundle: null },
@@ -129,7 +129,7 @@ const GITHUB_CATALOG_ENTRY = {
   marketplace: "bb-official",
   pluginId: "github",
   displayName: "GitHub",
-  description: "Browse GitHub issues and pull requests in BB.",
+  description: "Browse GitHub issues and pull requests in Multiplex.",
   icon: "Github",
   iconUrl: null,
   iconTinted: false,
@@ -377,7 +377,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     expect(screen.getAllByText("BB Official").length).toBeGreaterThan(0);
     expect(screen.queryByText("Developer tools")).toBeNull();
     expect(
-      screen.getByText("Browse GitHub issues and pull requests in BB."),
+      screen.getByText("Browse GitHub issues and pull requests in Multiplex."),
     ).toBeTruthy();
     expect(screen.queryByText("Capabilities")).toBeNull();
     expect(container.querySelector('[data-icon="Github"]')).not.toBeNull();
@@ -462,7 +462,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     const incompatibleEntry = {
       ...GITHUB_CATALOG_ENTRY,
       compatible: false,
-      incompatibleReason: "Requires bb 0.20 or newer.",
+      incompatibleReason: "Requires Multiplex 0.20 or newer.",
     };
     renderWithQueryClient(
       <>
@@ -481,15 +481,15 @@ describe("PluginDetail official catalog lifecycle", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
     const compatibilityStatus = screen
-      .getByText("Update bb to install this plugin")
+      .getByText("Update Multiplex to install this plugin")
       .closest("div[class*='bg-surface-recessed']");
     expect(compatibilityStatus).not.toBeNull();
     if (compatibilityStatus === null) return;
     expect(compatibilityStatus.textContent).toContain(
-      "Update bb to install this plugin",
+      "Update Multiplex to install this plugin",
     );
     expect(compatibilityStatus.textContent).toContain(
-      "Requires bb 0.20 or newer.",
+      "Requires Multiplex 0.20 or newer.",
     );
     expect(
       screen
@@ -514,7 +514,7 @@ describe("PluginDetail official catalog lifecycle", () => {
 
     expect(screen.getByRole("heading", { name: "Details" })).toBeTruthy();
     expect(
-      screen.getByText("Browse GitHub issues and pull requests in BB."),
+      screen.getByText("Browse GitHub issues and pull requests in Multiplex."),
     ).toBeTruthy();
     const meta = screen.getByText("0.1.0");
     expect(
@@ -526,7 +526,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     expect(
       screen.queryByRole("button", { name: /Copy plugin path/u }),
     ).toBeNull();
-    expect(screen.getByText("Updates with bb")).toBeTruthy();
+    expect(screen.getByText("Updates with Multiplex")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
 
     expect(container.querySelector('[data-icon="Github"]')).not.toBeNull();
@@ -602,7 +602,7 @@ describe("PluginDetail official catalog lifecycle", () => {
 
     expect(screen.getByText("Installed", { selector: "dt" })).toBeTruthy();
     expect(screen.getByText("Install date unavailable")).toBeTruthy();
-    expect(screen.queryByText("Updates with bb")).toBeNull();
+    expect(screen.queryByText("Updates with Multiplex")).toBeNull();
   });
 
   it("loads the install date for a local plugin", async () => {
@@ -660,7 +660,7 @@ describe("PluginDetail official catalog lifecycle", () => {
         ...EMPTY_PLUGIN_UPDATE_STATE,
         blockedVersion: "2.0.0",
         blockedLabel: "2.0.0",
-        blockedReasons: ["Requires bb 0.20 or newer."],
+        blockedReasons: ["Requires Multiplex 0.20 or newer."],
       },
       expected: "Update blocked",
       actionName: null,
@@ -745,7 +745,7 @@ describe("PluginDetail official catalog lifecycle", () => {
     fireEvent.pointerMove(uninstall);
     expect(
       await screen.findAllByText(
-        "Included with BB; disable this plugin instead.",
+        "Included with Multiplex; disable this plugin instead.",
       ),
     ).not.toHaveLength(0);
   });
@@ -1832,7 +1832,7 @@ describe("plugin removal confirmation", () => {
       sourceDisplay: "path · /Users/you/src/bb-plugin-github",
       updateState: {},
       enabled: true,
-      description: "Browse GitHub issues and pull requests in BB.",
+      description: "Browse GitHub issues and pull requests in Multiplex.",
       name: "GitHub",
       icon: "Github",
       iconUrl: null,
@@ -1886,13 +1886,15 @@ describe("plugin removal confirmation", () => {
       screen.getByRole("button", { name: "GitHub actions" }),
     );
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Remove from bb" }),
+      await screen.findByRole("menuitem", { name: "Remove from Multiplex" }),
     );
 
     expect(
-      await screen.findByRole("heading", { name: "Remove plugin from bb?" }),
+      await screen.findByRole("heading", {
+        name: "Remove plugin from Multiplex?",
+      }),
     ).toBeTruthy();
-    const description = screen.getByText(/Remove "github" from bb/);
+    const description = screen.getByText(/Remove "github" from Multiplex/);
     expect(description.textContent).toContain(
       "delete its settings, secrets, stored files, and schedules",
     );
@@ -1923,7 +1925,7 @@ describe("PluginDetail banner precedence", () => {
       availableLabel: "1.5.0",
       blockedVersion: "2.0.0",
       blockedLabel: "2.0.0",
-      blockedReasons: ["Requires a newer bb."],
+      blockedReasons: ["Requires a newer Multiplex."],
       lastFailure: {
         version: "1.4.5",
         label: "1.4.5",
@@ -1952,7 +1954,7 @@ describe("PluginDetail banner precedence", () => {
     expect(alerts[0]?.textContent).toContain("Wait, then reload.");
     expect(alerts[0]?.textContent).not.toContain("issue-sync");
     expect(alerts[0]?.textContent).not.toContain("handler");
-    expect(alerts[0]?.textContent).not.toContain("Restart bb");
+    expect(alerts[0]?.textContent).not.toContain("Restart Multiplex");
     expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Update" })).toBeNull();
   });
@@ -2109,8 +2111,12 @@ describe("PluginDetail runtime health", () => {
   });
 
   it.each([
-    ["incompatible", "This version is incompatible with bb.", "Update bb."],
-    ["missing", "Plugin files are missing.", "Update or reinstall bb."],
+    [
+      "incompatible",
+      "This version is incompatible with Multiplex.",
+      "Update Multiplex.",
+    ],
+    ["missing", "Plugin files are missing.", "Update or reinstall Multiplex."],
   ] as const)(
     "explains the %s condition and a supported recovery without offering Reload",
     (status, condition, recovery) => {
@@ -2382,7 +2388,7 @@ describe("PluginDetail capability inventory", () => {
       "Adds a page to the app sidebar.",
       "enhance-prompt",
       "Adds an action beside the thread composer.",
-      "bb capability",
+      "multiplex capability",
       "Inspect contributed capabilities.",
       "review",
       "Review repository changes.",

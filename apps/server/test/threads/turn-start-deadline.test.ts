@@ -545,7 +545,7 @@ describe("turn start deadline", () => {
     { parentNotifications: "stuck", notified: true },
     { parentNotifications: "off", notified: false },
   ] as const)(
-    "tells the parent when bb stops a child whose turn never started ($parentNotifications)",
+    "tells the parent when Multiplex stops a child whose turn never started ($parentNotifications)",
     async ({ parentNotifications, notified }) => {
       vi.useFakeTimers({ toFake: ["Date"] });
       await withTestHarness(async (harness) => {
@@ -574,7 +574,7 @@ describe("turn start deadline", () => {
         expect(
           JSON.stringify(parentSystemRequests(harness, parentId)[0]?.input),
         ).toContain(
-          "was stopped by bb because its provider did not start the turn within 5 minutes",
+          "was stopped by Multiplex because its provider did not start the turn within 5 minutes",
         );
       });
     },

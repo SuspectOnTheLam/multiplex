@@ -125,6 +125,7 @@ import {
   QueuedEditorTypeaheadLayoutContext,
   type QueuedEditorTypeaheadLayout,
 } from "@/components/promptbox/queued-editor-typeahead-layout";
+import { BRAND } from "@bb/config/brand";
 
 interface QueuedMessagePreviewText {
   mentions: PromptTextMention[];
@@ -1744,7 +1745,7 @@ export function QueuedMessagesList({
               data-queued-messages-system-count=""
               className="shrink-0 text-2xs text-subtle-foreground"
             >
-              · {systemNoticeCount} from bb
+              · {systemNoticeCount} from {BRAND.productName}
             </span>
           )}
           {isExpanded ? null : (
