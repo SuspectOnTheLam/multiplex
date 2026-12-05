@@ -48,7 +48,7 @@ describe("drizzle migrations", () => {
       })};\n`,
     );
 
-    const { stdout } = await run(
+    const { stdout, stderr } = await run(
       process.execPath,
       [drizzleKitBin, "generate", "--config", config],
       { cwd: packageRoot },
@@ -58,6 +58,6 @@ describe("drizzle migrations", () => {
       listFiles(out),
       "src/schema.ts and drizzle/ are out of sync. Change the schema and run `pnpm --filter @bb/db db:generate`; never hand-edit drizzle/meta/*_snapshot.json or migration SQL.",
     ).toEqual(before);
-    expect(stdout).toContain("No schema changes");
+    expect(`${stdout}\n${stderr}`).toContain("No schema changes");
   }, 60_000);
 });
