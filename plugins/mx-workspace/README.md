@@ -21,7 +21,10 @@ The top of the sidebar has three plain rows, then a hairline:
   the one on screen (the open chat's, or the Untitled page's workspace), else
   the project you worked in last, never "No project". When that project offers
   git worktrees, the environment is set to a new **Worktree** too, so sending
-  starts a new workspace. With no project yet it opens bb's screen as is. bb's
+  starts a new workspace. bb checks whether worktrees are available the first
+  time a project is listed and answers "not checked yet" until then, so for a
+  project added a moment ago the plugin asks again (for up to 15 seconds)
+  until bb has an answer; a choice you make in the meantime is kept. With no project yet it opens bb's screen as is. bb's
   New thread shortcut (shown on the row) still opens bb's screen with the
   project bb remembered;
 - **Search** opens bb's chat search (its shortcut, shown on the row);
@@ -83,13 +86,20 @@ buttons. The strip uses the sidebar tone and, with the Multiplex theme, is
   `--timeline-accent` token, which the Multiplex theme sets to its highlight
   colour); clicking a tab opens that chat and its close button archives it.
   A tab is as wide as its title, up to 15rem, and only narrows once the strip
-  is full (the workspace name narrows first); past that the tabs scroll and
-  **+** stays in view;
+  is full; past that the tabs scroll and **+** stays in view. The open chat's
+  tab always stays in view: the tab row keeps room for it and scrolls to it
+  when you switch chats or the window or side panel changes size. Tabs
+  scrolled out of view leave a fade at that edge of the row, and the mouse
+  wheel scrolls the row. When the strip runs short of room (a narrow window
+  with the inspector open), the workspace name narrows first, then
+  **Changes** drops its counts and shows only its icon, and finally the
+  workspace name is left to screen readers;
 - **+** opens an **Untitled** tab: a new-chat page for the same workspace
   with bb's composer and a button per chat that adds its transcript to the
   prompt. Sending creates the chat in the same worktree;
-- **Changes** (`+3.1k -338` once there are changes) opens the Git plugin's
-  Diff tab in the side panel;
+- **Changes** (`+3.1k -338` once there are changes; a side with no lines is
+  left out, so `+2` alone) opens the Git plugin's Diff tab in the side panel.
+  Its accessible name ("All changes +2") always contains what it shows;
 - **Run** runs the workspace's run script and shows its output in the
   inspector, which stays on the changes;
 - the panel button toggles the **Workspace** inspector (also **Toggle

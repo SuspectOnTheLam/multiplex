@@ -1,10 +1,16 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
+  type WheelEvent,
 } from "react";
 import {
   experimental_resolveThreadStatus as resolveThreadStatus,
@@ -25,6 +31,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  observeSharedResize,
+  settleAfterSharedResizeWrites,
+} from "@/lib/shared-resize-observer";
 import { cn } from "@/lib/utils";
 import { useOpenInspectorOnce } from "../inspector/auto-open.js";
 import { WORKSPACE_TAB_REFERENCE } from "../inspector/tab.js";
@@ -45,7 +55,7 @@ const ARCHIVE_ACTION_KEY = "bb--core/archive";
 const TAB_CLASS =
   "group/tab relative flex min-w-16 max-w-60 shrink items-stretch text-sm";
 const ACTIVE_TAB_CLASS =
-  "text-foreground after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-timeline-accent";
+  "min-w-24 text-foreground after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-timeline-accent";
 const IDLE_TAB_CLASS = "text-muted-foreground hover:text-foreground";
 const TAB_BODY_CLASS =
   "flex min-w-0 flex-1 items-center gap-1.5 rounded-md pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
@@ -144,6 +154,36 @@ function ToolbarButton({
         )}
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+function ChangesLabel({
+  changes,
+}: {
+  changes: { insertions: number; deletions: number } | undefined;
+}) {
+  const compact = useStripCompact();
+  if (compact) return null;
+  if (
+    changes === undefined ||
+    (changes.insertions <= 0 && changes.deletions <= 0)
+  ) {
+    return "Changes";
+  }
+  return (
+    <span className="tabular-nums">
+      {changes.insertions > 0 ? (
+        <span className="text-diff-added">
+          +{formatLineCount(changes.insertions)}
+        </span>
+      ) : null}
+      {changes.insertions > 0 && changes.deletions > 0 ? " " : null}
+      {changes.deletions > 0 ? (
+        <span className="text-diff-removed">
+          -{formatLineCount(changes.deletions)}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -275,6 +315,170 @@ function handleTabKeyDown(event: KeyboardEvent<HTMLElement>): void {
   }
 }
 
+const TAB_ROW_MIN_PX = 104;
+const NEW_CHAT_PX = 32;
+const LEADING_MIN_PX = 96;
+const AVATAR_MIN_PX = 32;
+
+type StripFit = "full" | "compact" | "tight";
+
+const StripCompactContext = createContext(false);
+
+export function useStripCompact(): boolean {
+  return useContext(StripCompactContext);
+}
+
+function availableWidth(strip: HTMLElement, variant: TabStripVariant): number {
+  if (variant === "row") return strip.clientWidth;
+  let child: HTMLElement = strip;
+  let node = strip.parentElement;
+  for (let depth = 0; node !== null && depth < 8; depth += 1) {
+    if (Number.parseFloat(getComputedStyle(node).flexGrow) > 0) {
+      return node.clientWidth - child.offsetWidth + strip.offsetWidth;
+    }
+    child = node;
+    node = node.parentElement;
+  }
+  return strip.parentElement?.clientWidth ?? strip.clientWidth;
+}
+
+function growingAncestor(strip: HTMLElement): HTMLElement | null {
+  let node = strip.parentElement;
+  for (let depth = 0; node !== null && depth < 8; depth += 1) {
+    if (Number.parseFloat(getComputedStyle(node).flexGrow) > 0) return node;
+    node = node.parentElement;
+  }
+  return null;
+}
+
+export function revealTab(row: HTMLElement, tab: HTMLElement): void {
+  const rowBox = row.getBoundingClientRect();
+  const tabBox = tab.getBoundingClientRect();
+  if (tabBox.left < rowBox.left) {
+    row.scrollLeft -= rowBox.left - tabBox.left;
+  } else if (tabBox.right > rowBox.right) {
+    row.scrollLeft += Math.min(
+      tabBox.right - rowBox.right,
+      tabBox.left - rowBox.left,
+    );
+  }
+}
+
+interface RowOverflow {
+  start: boolean;
+  end: boolean;
+}
+
+function useStripFit(args: {
+  strip: RefObject<HTMLDivElement | null>;
+  row: RefObject<HTMLDivElement | null>;
+  trailing: RefObject<HTMLDivElement | null>;
+  selectedKey: string | null;
+  variant: TabStripVariant;
+  layoutKey: string;
+}): { fit: StripFit; overflow: RowOverflow } {
+  const [fit, setFit] = useState<StripFit>("full");
+  const [overflow, setOverflow] = useState<RowOverflow>({
+    start: false,
+    end: false,
+  });
+  const fitRef = useRef<StripFit>("full");
+  const trailingWidth = useRef({ full: 0, compact: 0 });
+  const { strip: stripRef, row: rowRef, trailing: trailingRef } = args;
+  const { selectedKey, variant, layoutKey } = args;
+
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    const row = rowRef.current;
+    if (strip === null || row === null) return;
+    const measureOverflow = () => {
+      const start = row.scrollLeft > 1;
+      const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+      setOverflow((previous) =>
+        previous.start === start && previous.end === end
+          ? previous
+          : { start, end },
+      );
+    };
+    const readFit = (): StripFit => {
+      const trailing = trailingRef.current;
+      if (trailing !== null) {
+        if (fitRef.current === "full") {
+          trailingWidth.current.full = trailing.offsetWidth;
+        } else {
+          trailingWidth.current.compact = trailing.offsetWidth;
+        }
+      }
+      const available = availableWidth(strip, variant);
+      const tabsNeed = TAB_ROW_MIN_PX + NEW_CHAT_PX;
+      if (
+        available <= 0 ||
+        available >= LEADING_MIN_PX + tabsNeed + trailingWidth.current.full
+      ) {
+        return "full";
+      }
+      return trailingWidth.current.compact > 0 &&
+        available < AVATAR_MIN_PX + tabsNeed + trailingWidth.current.compact
+        ? "tight"
+        : "compact";
+    };
+    const settle = () => {
+      const selected =
+        selectedKey === null
+          ? null
+          : ([...row.querySelectorAll<HTMLElement>("[data-mx-tab-key]")].find(
+              (tab) => tab.getAttribute("data-mx-tab-key") === selectedKey,
+            ) ?? null);
+      const wrapper = selected?.parentElement ?? null;
+      if (wrapper !== null) revealTab(row, wrapper);
+      measureOverflow();
+    };
+    const applyFit = (next: StripFit) => {
+      if (next !== fitRef.current) {
+        fitRef.current = next;
+        setFit(next);
+      }
+      settleAfterSharedResizeWrites(settle);
+    };
+    applyFit(readFit());
+    row.addEventListener("scroll", measureOverflow, { passive: true });
+    const grow = variant === "header" ? growingAncestor(strip) : null;
+    const targets: Element[] = [strip, row];
+    if (trailingRef.current !== null) targets.push(trailingRef.current);
+    if (grow !== null) targets.push(grow);
+    const stop = observeSharedResize(targets, {
+      read: readFit,
+      write: applyFit,
+    });
+    return () => {
+      stop();
+      row.removeEventListener("scroll", measureOverflow);
+    };
+  }, [layoutKey, rowRef, selectedKey, stripRef, trailingRef, variant]);
+
+  return { fit, overflow };
+}
+
+const EDGE_FADE_PX = 16;
+
+function overflowMask(overflow: RowOverflow): string | undefined {
+  if (!overflow.start && !overflow.end) return undefined;
+  const start = overflow.start
+    ? `transparent 0, #000 ${EDGE_FADE_PX}px`
+    : "#000 0";
+  const end = overflow.end
+    ? `#000 calc(100% - ${EDGE_FADE_PX}px), transparent 100%`
+    : "#000 100%";
+  return `linear-gradient(to right, ${start}, ${end})`;
+}
+
+function scrollRowWithWheel(event: WheelEvent<HTMLDivElement>): void {
+  const row = event.currentTarget;
+  if (row.scrollWidth <= row.clientWidth) return;
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  row.scrollLeft += event.deltaY;
+}
+
 export function TabStrip({
   chats,
   activeThreadId,
@@ -306,96 +510,144 @@ export function TabStrip({
     ...chats.map((chat) => chat.id),
     ...(untitled ? [UNTITLED_KEY] : []),
   ];
+  const stripRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const trailingRef = useRef<HTMLDivElement>(null);
+  const { fit, overflow } = useStripFit({
+    strip: stripRef,
+    row: rowRef,
+    trailing: trailingRef,
+    selectedKey,
+    variant,
+    layoutKey: keys.join(" "),
+  });
+  const mask = overflowMask(overflow);
+  const compact = fit !== "full";
   return (
-    <div
-      data-mx-workspace-tabs={variant}
-      className={cn("flex shrink-0 items-stretch gap-1", STRIP_CLASS[variant])}
-    >
-      {leading === undefined ? null : (
-        <div className="flex min-w-20 shrink-[4] items-center pr-2">
-          {leading}
-        </div>
-      )}
+    <StripCompactContext.Provider value={compact}>
       <div
-        role="tablist"
-        aria-label="Chats in this workspace"
-        aria-orientation="horizontal"
-        aria-owns={keys.map(tabId).join(" ")}
-        className="sr-only"
-      />
-      <div
-        data-mx-workspace-tab-row=""
-        className="flex min-w-0 shrink items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]"
-        onKeyDown={handleTabKeyDown}
+        ref={stripRef}
+        data-mx-workspace-tabs={variant}
+        data-fit={fit}
+        className={cn(
+          "flex shrink-0 items-stretch overflow-hidden",
+          compact ? "gap-0.5" : "gap-1",
+          STRIP_CLASS[variant],
+        )}
       >
-        {chats.map((chat) => (
-          <ChatTab
-            key={chat.id}
-            chat={chat}
-            tabId={tabId(chat.id)}
-            isActive={chat.id === activeThreadId}
-            focusable={chat.id === selectedKey}
-            closable={closable}
-            activeThreadId={activeThreadId}
-            nextThreadId={tabAfterClose(chats, chat.id)?.id ?? null}
-          />
-        ))}
-        {untitled ? (
-          <div className={cn(TAB_CLASS, ACTIVE_TAB_CLASS)}>
-            <span
-              id={tabId(UNTITLED_KEY)}
-              role="tab"
-              aria-selected={true}
-              aria-keyshortcuts={
-                closable && onCloseUntitled !== undefined ? "Delete" : undefined
-              }
-              data-mx-tab-key={UNTITLED_KEY}
-              tabIndex={0}
-              className={cn(
-                TAB_BODY_CLASS,
-                closable && onCloseUntitled !== undefined ? "pr-1.5" : "pr-2.5",
-              )}
-            >
-              <span className="min-w-0 truncate">Untitled</span>
-            </span>
-            {closable && onCloseUntitled !== undefined ? (
+        {leading === undefined ? null : (
+          <div
+            className={cn(
+              "flex min-w-0 shrink items-center overflow-hidden",
+              fit === "tight" ? "sr-only" : compact ? "pr-0" : "pr-2",
+            )}
+          >
+            {leading}
+          </div>
+        )}
+        <div
+          role="tablist"
+          aria-label="Chats in this workspace"
+          aria-orientation="horizontal"
+          aria-owns={keys.map(tabId).join(" ")}
+          className="sr-only"
+        />
+        <div
+          ref={rowRef}
+          data-mx-workspace-tab-row=""
+          data-overflow-start={overflow.start ? "" : undefined}
+          data-overflow-end={overflow.end ? "" : undefined}
+          className={cn(
+            "flex shrink items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]",
+            keys.length > 1 ? "min-w-26" : "min-w-16",
+          )}
+          style={
+            mask === undefined
+              ? undefined
+              : { maskImage: mask, WebkitMaskImage: mask }
+          }
+          onKeyDown={handleTabKeyDown}
+          onWheel={scrollRowWithWheel}
+        >
+          {chats.map((chat) => (
+            <ChatTab
+              key={chat.id}
+              chat={chat}
+              tabId={tabId(chat.id)}
+              isActive={chat.id === activeThreadId}
+              focusable={chat.id === selectedKey}
+              closable={closable}
+              activeThreadId={activeThreadId}
+              nextThreadId={tabAfterClose(chats, chat.id)?.id ?? null}
+            />
+          ))}
+          {untitled ? (
+            <div className={cn(TAB_CLASS, ACTIVE_TAB_CLASS)}>
+              <span
+                id={tabId(UNTITLED_KEY)}
+                role="tab"
+                aria-selected={true}
+                aria-keyshortcuts={
+                  closable && onCloseUntitled !== undefined
+                    ? "Delete"
+                    : undefined
+                }
+                data-mx-tab-key={UNTITLED_KEY}
+                tabIndex={0}
+                className={cn(
+                  TAB_BODY_CLASS,
+                  closable && onCloseUntitled !== undefined
+                    ? "pr-1.5"
+                    : "pr-2.5",
+                )}
+              >
+                <span className="min-w-0 truncate">Untitled</span>
+              </span>
+              {closable && onCloseUntitled !== undefined ? (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  data-mx-close-tab={UNTITLED_KEY}
+                  aria-label="Close Untitled"
+                  className={CLOSE_BUTTON_CLASS}
+                  onClick={onCloseUntitled}
+                >
+                  <Icon name="X" className="size-3" />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center">
+          <Tooltip>
+            <TooltipTrigger asChild>
               <button
                 type="button"
-                tabIndex={-1}
-                data-mx-close-tab={UNTITLED_KEY}
-                aria-label="Close Untitled"
-                className={CLOSE_BUTTON_CLASS}
-                onClick={onCloseUntitled}
+                aria-label="New chat in this workspace"
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-subtle-foreground hover:bg-state-hover hover:text-foreground"
+                onClick={onNewChat}
               >
-                <Icon name="X" className="size-3" />
+                <Icon name="Plus" className="size-3.5" />
               </button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-      <div className="flex shrink-0 items-center">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              aria-label="New chat in this workspace"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-subtle-foreground hover:bg-state-hover hover:text-foreground"
-              onClick={onNewChat}
-            >
-              <Icon name="Plus" className="size-3.5" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            New chat in this workspace
-          </TooltipContent>
-        </Tooltip>
-      </div>
-      {trailing === undefined ? null : (
-        <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-2">
-          {trailing}
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              New chat in this workspace
+            </TooltipContent>
+          </Tooltip>
         </div>
-      )}
-    </div>
+        {trailing === undefined ? null : (
+          <div
+            ref={trailingRef}
+            className={cn(
+              "ml-auto flex shrink-0 items-center gap-0.5",
+              compact ? "pl-1" : "pl-2",
+            )}
+          >
+            {trailing}
+          </div>
+        )}
+      </div>
+    </StripCompactContext.Provider>
   );
 }
 
@@ -424,6 +676,10 @@ export function WorkspaceTabs({
   );
   const workspaceChanges =
     environmentId === null ? undefined : changes.get(environmentId);
+  const changeCountsText =
+    workspaceChanges === undefined
+      ? ""
+      : lineCountText(workspaceChanges.insertions, workspaceChanges.deletions);
   const diffTabKey = findDiffTabKey(panelTabs.tabs);
   const [running, setRunning] = useState(false);
   const runShortcut = useCommandShortcut("run");
@@ -447,29 +703,14 @@ export function WorkspaceTabs({
           {diffTabKey === null ? null : (
             <ToolbarButton
               label={
-                workspaceChanges !== undefined &&
-                (workspaceChanges.insertions > 0 ||
-                  workspaceChanges.deletions > 0)
-                  ? `All changes ${lineCountText(workspaceChanges.insertions, workspaceChanges.deletions)}`
-                  : "All changes"
+                changeCountsText === ""
+                  ? "All changes"
+                  : `All changes ${changeCountsText}`
               }
               icon="GitBranch"
               onClick={() => panel.selectTab(diffTabKey)}
             >
-              {workspaceChanges !== undefined &&
-              (workspaceChanges.insertions > 0 ||
-                workspaceChanges.deletions > 0) ? (
-                <span className="tabular-nums">
-                  <span className="text-diff-added">
-                    +{formatLineCount(workspaceChanges.insertions)}
-                  </span>{" "}
-                  <span className="text-diff-removed">
-                    -{formatLineCount(workspaceChanges.deletions)}
-                  </span>
-                </span>
-              ) : (
-                "Changes"
-              )}
+              <ChangesLabel changes={workspaceChanges} />
             </ToolbarButton>
           )}
           <ToolbarButton

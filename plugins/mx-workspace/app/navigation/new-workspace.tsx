@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import {
   experimental_useSidebarThreads as useSidebarThreads,
   useBbNavigate,
@@ -85,24 +85,70 @@ export function useOpenNewWorkspace(): (projectId: string) => void {
   return (projectId) => openNewWorkspace(navigate, projectId);
 }
 
-export function worktreeOffered(
-  providers: readonly {
-    id: string;
-    availability: { status: string } | null;
-    machineAvailability: Record<string, { status: string } | null>;
-  }[],
-  projectHasGit: boolean,
-): boolean {
+interface ProviderAvailability {
+  id: string;
+  availability: { status: string } | null;
+  machineAvailability: Record<string, { status: string } | null>;
+}
+
+type WorktreeState = "available" | "unavailable" | "unchecked" | "missing";
+
+function worktreeState(providers: readonly ProviderAvailability[]): {
+  state: WorktreeState;
+  hosts: number;
+} {
   const worktree = providers.find(
     (provider) => provider.id === GIT_WORKTREE_PROVIDER_ID,
   );
-  if (worktree === undefined) return false;
+  if (worktree === undefined) return { state: "missing", hosts: 0 };
   const statuses = [
     worktree.availability,
     ...Object.values(worktree.machineAvailability),
   ];
-  if (statuses.some((status) => status?.status === "available")) return true;
-  return projectHasGit && statuses.every((status) => status === null);
+  const hosts = Object.keys(worktree.machineAvailability).length;
+  if (statuses.some((status) => status?.status === "available")) {
+    return { state: "available", hosts };
+  }
+  if (statuses.every((status) => status === null)) {
+    return { state: "unchecked", hosts };
+  }
+  return { state: "unavailable", hosts };
+}
+
+export function worktreeOffered(
+  providers: readonly ProviderAvailability[],
+  projectHasGit: boolean,
+): boolean {
+  const { state } = worktreeState(providers);
+  return state === "available" || (state === "unchecked" && projectHasGit);
+}
+
+const FIRST_RECHECK_MS = 250;
+const MAX_RECHECK_MS = 2_000;
+
+export async function resolveWorktreeOffer(args: {
+  listProviders(): Promise<readonly ProviderAvailability[]>;
+  projectHasGit: boolean;
+  deadline: number;
+  isCurrent(): boolean;
+  now?(): number;
+  wait?(ms: number): Promise<void>;
+}): Promise<boolean> {
+  const now = args.now ?? Date.now;
+  const wait =
+    args.wait ??
+    ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  let delay = FIRST_RECHECK_MS;
+  for (;;) {
+    const { state, hosts } = worktreeState(await args.listProviders());
+    if (state !== "unchecked") return state === "available";
+    if (hosts === 0 || !args.isCurrent() || now() + delay > args.deadline) {
+      return args.projectHasGit;
+    }
+    await wait(delay);
+    if (!args.isCurrent()) return false;
+    delay = Math.min(delay * 2, MAX_RECHECK_MS);
+  }
 }
 
 export function projectHasGit(
@@ -128,6 +174,8 @@ function PreselectWorktree({ request }: { request: PreselectRequest }) {
         candidate.scope.kind === "new-thread" &&
         candidate.scope.projectId === request.projectId,
     ) ?? null;
+  const latestComposer = useRef(composer);
+  latestComposer.current = composer;
 
   useEffect(() => {
     if (request.claimed) return;
@@ -157,19 +205,31 @@ function PreselectWorktree({ request }: { request: PreselectRequest }) {
       finish();
       return;
     }
-    void sdk.environments
-      .listProviders({ projectId: request.projectId })
-      .then((providers) =>
-        worktreeOffered(providers, hasGit)
-          ? composer.setSelection({
-              environment: {
-                type: "provider",
-                environmentProviderId: GIT_WORKTREE_PROVIDER_ID,
-                inputs: null,
-              },
-            })
-          : undefined,
-      )
+    const chosen = JSON.stringify(environment ?? null);
+    void resolveWorktreeOffer({
+      listProviders: () =>
+        sdk.environments.listProviders({ projectId: request.projectId }),
+      projectHasGit: hasGit,
+      deadline: request.expiresAt,
+      isCurrent: () => getPending() === claimed,
+    })
+      .then((offered) => {
+        const current = latestComposer.current;
+        if (!offered || current === null || getPending() !== claimed) return;
+        if (
+          chosen !== "null" &&
+          JSON.stringify(current.selection?.environment ?? null) !== chosen
+        ) {
+          return;
+        }
+        return current.setSelection({
+          environment: {
+            type: "provider",
+            environmentProviderId: GIT_WORKTREE_PROVIDER_ID,
+            inputs: null,
+          },
+        });
+      })
       .catch(() => undefined)
       .finally(finish);
   }, [composer, hasGit, request, sdk]);

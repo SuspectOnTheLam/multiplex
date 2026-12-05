@@ -23,6 +23,7 @@ import {
   GIT_WORKTREE_PROVIDER_ID,
   pickNewWorkspaceProject,
   resetNewWorkspaceRequestForTest,
+  resolveWorktreeOffer,
   worktreeOffered,
 } from "./new-workspace.js";
 
@@ -239,6 +240,66 @@ describe("worktreeOffered", () => {
   });
 });
 
+describe("resolveWorktreeOffer", () => {
+  const listing = (status: { status: string } | null) => [
+    {
+      id: GIT_WORKTREE_PROVIDER_ID,
+      availability: null,
+      machineAvailability: { h: status },
+    },
+  ];
+
+  function run(
+    answers: ReturnType<typeof listing>[],
+    options: { projectHasGit?: boolean; deadline?: number } = {},
+  ) {
+    let clock = 0;
+    let calls = 0;
+    const waits: number[] = [];
+    const result = resolveWorktreeOffer({
+      listProviders: async () => {
+        const answer = answers[Math.min(calls, answers.length - 1)];
+        calls += 1;
+        return answer ?? [];
+      },
+      projectHasGit: options.projectHasGit ?? false,
+      deadline: options.deadline ?? 15_000,
+      isCurrent: () => true,
+      now: () => clock,
+      wait: async (ms) => {
+        waits.push(ms);
+        clock += ms;
+      },
+    });
+    return { result, waits, calls: () => calls };
+  }
+
+  it("asks again while bb has not checked a project with no chats yet", async () => {
+    const checked = run([
+      listing(null),
+      listing(null),
+      listing({ status: "available" }),
+    ]);
+    await expect(checked.result).resolves.toBe(true);
+    expect(checked.calls()).toBe(3);
+    expect(checked.waits).toEqual([250, 500]);
+
+    const notGit = run([listing(null), listing({ status: "unavailable" })]);
+    await expect(notGit.result).resolves.toBe(false);
+  });
+
+  it("falls back to the project's chats when bb never answers in time", async () => {
+    const silent = run([listing(null)], { deadline: 3_000 });
+    await expect(silent.result).resolves.toBe(false);
+    expect(silent.waits.reduce((sum, ms) => sum + ms, 0)).toBeLessThanOrEqual(
+      3_000,
+    );
+    await expect(
+      run([listing(null)], { projectHasGit: true, deadline: 0 }).result,
+    ).resolves.toBe(true);
+  });
+});
+
 describe("pickNewWorkspaceProject", () => {
   it("prefers the project on screen, then the most recently active one, never No project", () => {
     expect(
@@ -321,6 +382,57 @@ describe("New workspace", () => {
     );
     await act(async () => {});
     expect(view.inspection.composer.selections).toEqual([]);
+  });
+
+  it("picks a worktree in a project added a moment ago, once bb has checked it", async () => {
+    let listings = 0;
+    const view = renderSlot(navigation, props, {
+      sidebarNavigation: { items: [NEW_THREAD, SEARCH] },
+      sidebarThreads: {
+        status: "ready",
+        threads: [],
+        projects: [...PROJECTS, project("fresh")],
+      },
+      context: { projectId: "fresh" },
+      composer: { scope: { kind: "new-thread", projectId: "fresh" } },
+      sdk: {
+        environments: {
+          listProviders: async () => {
+            listings += 1;
+            return [
+              {
+                id: GIT_WORKTREE_PROVIDER_ID,
+                availability: null,
+                machineAvailability: {
+                  "host-1": listings < 3 ? null : { status: "available" },
+                },
+              },
+            ];
+          },
+        },
+      } as unknown as PluginSdkTestFakes,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "New workspace" }));
+    expect(view.inspection.navigateCalls).toEqual([
+      {
+        method: "toCompose",
+        options: { projectId: "fresh", focusPrompt: true },
+      },
+    ]);
+    await waitFor(
+      () =>
+        expect(view.inspection.composer.selections).toEqual([
+          {
+            environment: {
+              type: "provider",
+              environmentProviderId: GIT_WORKTREE_PROVIDER_ID,
+              inputs: null,
+            },
+          },
+        ]),
+      { timeout: 3_000 },
+    );
+    expect(listings).toBe(3);
   });
 
   it("falls back to bb's New thread when there is no project yet", () => {

@@ -21,6 +21,7 @@ import type {
   PluginThreadListProps,
 } from "@get-bb/plugin-sdk/app";
 import { resetLayoutPreferencesForTest } from "./app/layout/preferences.js";
+import { revealTab } from "./app/tabs/WorkspaceTabs.js";
 import { workspaceRowLabel } from "./app/sidebar/model.js";
 import { testThread } from "./app/testing/thread.js";
 import { workspaceRpcContract } from "./contract.js";
@@ -250,6 +251,63 @@ describe("header", () => {
       screen.getByRole("tab", { name: "t1", selected: false }),
     ).toBeTruthy();
   });
+
+  it("draws only the line counts its name spells out on the changes button", async () => {
+    const diffTab = {
+      open: true,
+      selectedKey: "diff-1",
+      tabs: [
+        {
+          key: "diff-1",
+          title: "Diff",
+          status: null,
+          closable: false,
+          detail: {
+            kind: "plugin",
+            pluginId: "bb--git",
+            tab: { id: "diff" },
+          },
+        },
+      ],
+    } as unknown as NonNullable<
+      Parameters<typeof renderSlot>[2]
+    >["experimental_panelTabs"];
+    const gitStatus = (insertions: number, deletions: number) => () => ({
+      "env-a": {
+        outcome: "available",
+        workspace: {
+          allChanges: { insertions, deletions },
+          branch: { currentBranch: "bb/settings-dark" },
+          mergeBase: null,
+        },
+      },
+    });
+    const insertionsOnly = renderSlot(title, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces"),
+      sidebarThreads,
+      experimental_panelTabs: diffTab,
+      rpc: { status: gitStatus(2, 0) },
+    });
+    const button = await screen.findByRole("button", {
+      name: "All changes +2",
+    });
+    expect(button.textContent).toBe("+2");
+    expect(button.querySelector(".text-diff-removed")).toBeNull();
+    insertionsOnly.unmount();
+
+    renderSlot(title, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces"),
+      sidebarThreads,
+      experimental_panelTabs: diffTab,
+      rpc: { status: gitStatus(0, 1200) },
+    });
+    const deletionsOnly = await screen.findByRole("button", {
+      name: "All changes -1.2k",
+    });
+    expect(deletionsOnly.textContent).toBe("-1.2k");
+  });
 });
 
 describe("tab strip accessibility", () => {
@@ -324,6 +382,35 @@ describe("tab strip accessibility", () => {
     expect(view.inspection.navigateCalls).toMatchObject([
       { method: "toThread", threadId: "t2" },
     ]);
+  });
+
+  it("keeps room for the selected tab before the workspace name", () => {
+    renderSlot(
+      { component: headerTitle },
+      { subPath: "env-a" } as PluginNavPanelProps,
+      { pluginId: "mx-workspace", sidebarThreads },
+    );
+    const row = document.querySelector(
+      "[data-mx-workspace-tab-row]",
+    ) as HTMLElement;
+    expect(row.className).toContain("min-w-26");
+    expect(row.className).not.toContain("min-w-0");
+  });
+
+  it("scrolls only the tab row to show a clipped tab", () => {
+    const row = document.createElement("div");
+    const tab = document.createElement("div");
+    const box = (left: number, width: number) =>
+      ({ left, right: left + width, width }) as DOMRect;
+    row.getBoundingClientRect = () => box(100, 120);
+    tab.getBoundingClientRect = () => box(260, 90);
+    row.scrollLeft = 0;
+    revealTab(row, tab);
+    expect(row.scrollLeft).toBe(130);
+    tab.getBoundingClientRect = () => box(60, 90);
+    row.scrollLeft = 200;
+    revealTab(row, tab);
+    expect(row.scrollLeft).toBe(160);
   });
 
   it("lets a tab take its title's width and only shrink when the strip is full", () => {
