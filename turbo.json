@@ -1950,8 +1950,7 @@
         "MX_NATIVE",
         "MX_NATIVE_DISABLE",
         "MX_NATIVE_PATH",
-        "MX_NATIVE_REQUIRE",
-        "VITEST_MAX_WORKERS"
+        "MX_NATIVE_REQUIRE"
       ]
     }
   }
