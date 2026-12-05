@@ -189,7 +189,7 @@ describe("GET /marketplace/v2/multiplex-official.json", () => {
             git: {
               url: "https://github.com/SuspectOnTheLam/multiplex.git",
               subdir: "plugins/mx-theme",
-              ref: "main",
+              ref: "plugins-dist",
             },
           },
         }),

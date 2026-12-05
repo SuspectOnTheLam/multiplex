@@ -11,6 +11,7 @@ import {
   type PluginThreadListSlot,
 } from "@/lib/plugin-slots";
 import { useRememberSurfaceProvider } from "@/lib/plugin-surface-providers";
+import { useLayoutDefaultsFromThreadList } from "@/lib/layout-defaults";
 
 export const threadListProviderAtom = createPickPreferenceAtom(
   "sidebar.threadListProvider",
@@ -32,6 +33,13 @@ export function useThreadListReplacement(): ExclusiveResolution<PluginThreadList
   useRememberSurfaceProvider(
     "thread-list",
     resolved.kind === "plugin" ? resolved.registration.pluginId : null,
+  );
+  useLayoutDefaultsFromThreadList(
+    resolved.kind === "plugin"
+      ? resolved.registration.pluginId
+      : resolved.kind === "builtin"
+        ? null
+        : undefined,
   );
   return resolved;
 }

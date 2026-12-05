@@ -744,7 +744,7 @@ function MarkdownAnchor({
       }
       href={anchorHref}
       className={cn(
-        "break-words [overflow-wrap:anywhere] underline underline-offset-2",
+        "break-words [overflow-wrap:anywhere] underline underline-offset-2 text-[color:var(--mx-markdown-link,currentColor)]",
       )}
       target={linkTarget.kind === "fragment" ? undefined : "_blank"}
       rel="noopener noreferrer"

@@ -30,7 +30,7 @@ describe("multiplex-official catalog", () => {
     ).not.toThrow();
   });
 
-  it("lists every bundled Multiplex plugin from this repository", () => {
+  it("lists every bundled Multiplex plugin from the install-ready plugins-dist branch", () => {
     const entries = new Map(
       BUNDLED_MULTIPLEX_MARKETPLACE.plugins.map((entry) => [entry.id, entry]),
     );
@@ -40,7 +40,7 @@ describe("multiplex-official catalog", () => {
         git: {
           url: "https://github.com/SuspectOnTheLam/multiplex.git",
           subdir: `plugins/${plugin.name}`,
-          ref: "main",
+          ref: "plugins-dist",
         },
       });
       const manifest = readJson(`plugins/${plugin.name}/package.json`) as {

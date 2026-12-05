@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   loadPluginApp,
@@ -92,6 +98,12 @@ describe("registrations", () => {
       alt: true,
     });
     expect([...commands.keys()].sort()).toEqual(["inspector", "run", "setup"]);
+    expect(
+      app.experimentalSidebarNavigations.map((entry) => [
+        entry.id,
+        entry.placement,
+      ]),
+    ).toEqual([["navigation", "list"]]);
   });
 
   it("never names another product in its user-visible copy", () => {
@@ -158,12 +170,20 @@ describe("header", () => {
     const strip = await screen.findByRole("tablist", {
       name: "Chats in this workspace",
     });
-    expect(strip.closest("[data-mx-workspace-tabs]")?.getAttribute(
-      "data-mx-workspace-tabs",
-    )).toBe("header");
-    expect(screen.getByRole("tab", { name: "t1", selected: true })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "t2", selected: false })).toBeTruthy();
-    expect(document.querySelector("[data-mx-workspace-breadcrumb]")).not.toBeNull();
+    expect(
+      strip
+        .closest("[data-mx-workspace-tabs]")
+        ?.getAttribute("data-mx-workspace-tabs"),
+    ).toBe("header");
+    expect(
+      screen.getByRole("tab", { name: "t1", selected: true }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("tab", { name: "t2", selected: false }),
+    ).toBeTruthy();
+    expect(
+      document.querySelector("[data-mx-workspace-breadcrumb]"),
+    ).not.toBeNull();
   });
 
   it("leaves no second row while the tabs sit in the header", async () => {
@@ -185,9 +205,9 @@ describe("header", () => {
     const strip = await screen.findByRole("tablist");
     await waitFor(() =>
       expect(
-        strip.closest("[data-mx-workspace-tabs]")?.getAttribute(
-          "data-mx-workspace-tabs",
-        ),
+        strip
+          .closest("[data-mx-workspace-tabs]")
+          ?.getAttribute("data-mx-workspace-tabs"),
       ).toBe("row"),
     );
   });
@@ -209,7 +229,9 @@ describe("header", () => {
       sidebarThreads,
     });
     await act(async () => {});
-    expect(rowView.container.querySelector("[data-mx-workspace-tabs]")).toBeNull();
+    expect(
+      rowView.container.querySelector("[data-mx-workspace-tabs]"),
+    ).toBeNull();
   });
 
   it("shows a focusable Untitled tab in the new-chat page's header", async () => {
@@ -223,7 +245,9 @@ describe("header", () => {
     const untitled = screen.getByRole("tab", { name: "Untitled" });
     expect(untitled.getAttribute("aria-selected")).toBe("true");
     expect(untitled.tabIndex).toBe(0);
-    expect(screen.getByRole("tab", { name: "t1", selected: false })).toBeTruthy();
+    expect(
+      screen.getByRole("tab", { name: "t1", selected: false }),
+    ).toBeTruthy();
   });
 });
 
@@ -263,9 +287,11 @@ describe("sidebar", () => {
       const nav = screen.getByRole("navigation", { name: "Workspaces" });
       expect(nav.textContent).toContain("multiplex");
       const rows = [...nav.querySelectorAll("[data-mx-workspace]")];
-      expect(rows.map((row) => row.getAttribute("data-mx-workspace"))).toEqual(
-        ["env:env-b", "env:env-c", "env:env-a"],
-      );
+      expect(rows.map((row) => row.getAttribute("data-mx-workspace"))).toEqual([
+        "env:env-b",
+        "env:env-c",
+        "env:env-a",
+      ]);
       expect(rows.map((row) => row.getAttribute("data-tone"))).toEqual([
         "working",
         "unread",
@@ -275,6 +301,76 @@ describe("sidebar", () => {
       expect(rows[2]?.textContent).toContain("10h");
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("shows a failed workspace in red, bold only while unread", () => {
+    const failedUnread = {
+      ...testThread("t2", { environmentId: "env-b", createdAt: 5 }),
+      status: "error" as const,
+      isUnread: true,
+    };
+    const failedRead = {
+      ...testThread("t3", { environmentId: "env-c", createdAt: 4 }),
+      status: "error" as const,
+    };
+    const succeeded = {
+      ...testThread("t4", { environmentId: "env-d", createdAt: 3 }),
+      isUnread: true,
+    };
+    renderSlot(threadList, props, {
+      sidebarThreads: {
+        status: "ready",
+        threads: [failedUnread, failedRead, succeeded],
+        projects,
+      },
+    });
+    const nav = screen.getByRole("navigation", { name: "Workspaces" });
+    const row = (key: string) =>
+      nav.querySelector(`[data-mx-workspace="${key}"]`) as HTMLElement;
+    for (const key of ["env:env-b", "env:env-c"]) {
+      expect(row(key).getAttribute("data-tone")).toBe("failed");
+      expect(
+        row(key).querySelector("[data-mx-workspace-failed]"),
+      ).not.toBeNull();
+      expect(
+        row(key).querySelector('[data-mx-workspace-tone="failed"]')?.className,
+      ).toContain("bg-destructive");
+    }
+    expect(
+      row("env:env-b").querySelector("[data-mx-workspace-title]")?.className,
+    ).toContain("font-semibold");
+    expect(
+      row("env:env-c").querySelector("[data-mx-workspace-title]")?.className,
+    ).not.toContain("font-semibold");
+    expect(
+      row("env:env-c").querySelector("a")?.getAttribute("aria-label"),
+    ).toContain("Last turn failed");
+    expect(row("env:env-d").getAttribute("data-tone")).toBe("unread");
+    expect(
+      row("env:env-d").querySelector("[data-mx-workspace-failed]"),
+    ).toBeNull();
+  });
+
+  it("draws section labels at full secondary strength", () => {
+    renderSlot(threadList, props, {
+      sidebarThreads: {
+        status: "ready",
+        threads: [
+          {
+            ...testThread("t1", { environmentId: "env-a" }),
+            isPinned: true,
+            pinnedAt: 3,
+          },
+          testThread("t2", { environmentId: "env-b" }),
+        ],
+        projects,
+      },
+    });
+    for (const label of ["Pinned", "Projects"]) {
+      const element = screen.getByText(label).parentElement as HTMLElement;
+      expect(element.className).toContain("text-muted-foreground");
+      expect(element.className).not.toMatch(/foreground\/\d+/);
     }
   });
 
@@ -327,7 +423,8 @@ describe("workspace inspector", () => {
     throw new Error("missing inspector tab");
   }
   const tab = {
-    component: registered.component as ComponentType<ExperimentalThreadTabProps>,
+    component:
+      registered.component as ComponentType<ExperimentalThreadTabProps>,
   };
 
   it("says there is no workspace for a chat without an environment", () => {

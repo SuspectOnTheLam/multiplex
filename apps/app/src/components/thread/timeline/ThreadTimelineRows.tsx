@@ -1486,7 +1486,8 @@ function DelegationRowBody({ row }: { row: TimelineViewDelegationWorkRow }) {
   );
 }
 
-export const PAST_ROW_DIM_CLASS_NAME = "opacity-40";
+export const PAST_ROW_DIM_CLASS_NAME =
+  "opacity-[var(--mx-past-row-opacity,0.4)]";
 
 const WARNING_ROW_ICON_STYLE: CSSProperties = { color: "var(--warning-text)" };
 

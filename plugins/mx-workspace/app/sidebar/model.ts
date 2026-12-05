@@ -168,11 +168,15 @@ export function visibleWorkspaces<T>(
   }
   const shown = workspaces.slice(0, PROJECT_WORKSPACE_LIMIT);
   const active =
-    activeIndex >= PROJECT_WORKSPACE_LIMIT ? workspaces[activeIndex] : undefined;
+    activeIndex >= PROJECT_WORKSPACE_LIMIT
+      ? workspaces[activeIndex]
+      : undefined;
   return {
     shown: active === undefined ? shown : [...shown, active],
     hidden:
-      workspaces.length - PROJECT_WORKSPACE_LIMIT - (active === undefined ? 0 : 1),
+      workspaces.length -
+      PROJECT_WORKSPACE_LIMIT -
+      (active === undefined ? 0 : 1),
   };
 }
 
@@ -190,22 +194,63 @@ export function formatAge(timestamp: number, now: number): string {
   return `${Math.floor(elapsed / WEEK)}w`;
 }
 
-export type WorkspaceTone = "working" | "needs-you" | "unread" | "idle";
+export type WorkspaceTone =
+  | "working"
+  | "needs-you"
+  | "failed"
+  | "unread"
+  | "idle";
 
-export function workspaceTone(
-  status: { isWorking: boolean; indicator: string },
-  threads: readonly Pick<PluginSidebarThread, "isUnread">[],
-): WorkspaceTone {
-  if (status.indicator === "waiting-for-input") return "needs-you";
-  if (status.isWorking) return "working";
-  if (
+type ToneThread = Pick<
+  PluginSidebarThread,
+  "isUnread" | "status" | "parentThreadId"
+>;
+
+const FAILED_INDICATORS: ReadonlySet<string> = new Set([
+  "unread-error",
+  "queued-failed",
+]);
+
+export function workspaceFailed(
+  status: { indicator: string },
+  threads: readonly ToneThread[],
+): boolean {
+  return (
+    FAILED_INDICATORS.has(status.indicator) ||
+    threads.some(
+      (thread) => thread.parentThreadId === null && thread.status === "error",
+    )
+  );
+}
+
+export function workspaceUnread(
+  status: { indicator: string },
+  threads: readonly ToneThread[],
+): boolean {
+  return (
     status.indicator === "unread-error" ||
     status.indicator === "unread-success" ||
     threads.some((thread) => thread.isUnread)
-  ) {
-    return "unread";
-  }
+  );
+}
+
+export function workspaceTone(
+  status: { isWorking: boolean; indicator: string },
+  threads: readonly ToneThread[],
+): WorkspaceTone {
+  if (status.indicator === "waiting-for-input") return "needs-you";
+  if (status.isWorking) return "working";
+  if (workspaceFailed(status, threads)) return "failed";
+  if (workspaceUnread(status, threads)) return "unread";
   return "idle";
+}
+
+export function workspaceStatusLabel(
+  tone: WorkspaceTone,
+  hostLabel: string | null,
+): string | null {
+  if (hostLabel !== null) return hostLabel;
+  return tone === "failed" ? "Last turn failed" : null;
 }
 
 export function pinnedChatIds(workspace: Workspace): string[] {

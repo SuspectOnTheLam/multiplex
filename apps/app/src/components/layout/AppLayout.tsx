@@ -128,21 +128,21 @@ import { HistoryCommandHandlers } from "./HistoryCommandHandlers";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
 import { BRAND } from "@bb/config/brand";
+import { layoutDefaultsAtom } from "@/lib/layout-defaults";
 
 const SIDEBAR_WIDTH_KEY = "bb.sidebar.width";
 const SIDEBAR_OPEN_KEY = "bb.sidebar.open";
 const SIDEBAR_MIN_WIDTH = 240;
 const SIDEBAR_MAX_WIDTH = 460;
-const SIDEBAR_DEFAULT_WIDTH = BRAND.layout.sidebarDefaultWidth;
 
 function clampSidebarWidth(value: number) {
   return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, value));
 }
 
-const sidebarWidthStorage = createTabScopedStorage<number>(
+const sidebarWidthStorage = createTabScopedStorage<number | null>(
   {
     parse: (storedValue, initialValue) => {
-      if (storedValue === null) {
+      if (storedValue === null || storedValue === "") {
         return initialValue;
       }
       const parsedValue = Number(storedValue);
@@ -151,16 +151,22 @@ const sidebarWidthStorage = createTabScopedStorage<number>(
       }
       return clampSidebarWidth(parsedValue);
     },
-    serialize: (value) => String(clampSidebarWidth(value)),
+    serialize: (value) =>
+      value === null ? "" : String(clampSidebarWidth(value)),
   },
   { persistInitialValue: true },
 );
 
-const sidebarWidthAtom = atomWithStorage<number>(
+const storedSidebarWidthAtom = atomWithStorage<number | null>(
   SIDEBAR_WIDTH_KEY,
-  SIDEBAR_DEFAULT_WIDTH,
+  null,
   sidebarWidthStorage,
   { getOnInit: true },
+);
+const sidebarWidthAtom = atom(
+  (get) =>
+    get(storedSidebarWidthAtom) ?? get(layoutDefaultsAtom).sidebarDefaultWidth,
+  (_get, set, width: number) => set(storedSidebarWidthAtom, width),
 );
 const sidebarLiveWidthAtom = atom<number | null>(null);
 

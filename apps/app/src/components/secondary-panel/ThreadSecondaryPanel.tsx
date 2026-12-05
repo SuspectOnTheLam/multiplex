@@ -708,7 +708,7 @@ export function ThreadSecondaryPanel({
             data-testid="thread-secondary-panel-top-chrome"
             className={cn(
               CHROME_ROW_CLASS,
-              "min-w-0 justify-between gap-2",
+              "min-w-0 justify-between gap-2 shadow-[inset_0_-1px_0_var(--mx-strip-hairline,transparent)]",
               renderAsDrawer ? "pl-2 pr-4" : "px-(--bb-panel-chrome-padding)",
               usesDesktopChrome && usesWindowChrome && MACOS_WINDOW_DRAG_CLASS,
               usesDesktopChrome &&

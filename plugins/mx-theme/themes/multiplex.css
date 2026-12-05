@@ -1,4 +1,5 @@
-:root, .light {
+:root,
+.light {
   --canvas: #ffffff;
   --ink: #2b2725;
   --background: var(--canvas);
@@ -57,15 +58,24 @@
   --shadow-xs: 0 1px 1px 0 rgb(22 18 16 / 0.04);
   --shadow-sm: 0 1px 2px 0 rgb(22 18 16 / 0.05);
   --shadow: 0 1px 3px 0 rgb(22 18 16 / 0.06);
-  --shadow-md: 0 4px 16px -2px rgb(22 18 16 / 0.08), 0 1px 2px 0 rgb(22 18 16 / 0.04);
-  --shadow-lg: 0 8px 24px -4px rgb(22 18 16 / 0.1), 0 1px 3px 0 rgb(22 18 16 / 0.05);
-  --shadow-xl: 0 12px 32px -6px rgb(22 18 16 / 0.12), 0 2px 4px 0 rgb(22 18 16 / 0.05);
+  --shadow-md:
+    0 4px 16px -2px rgb(22 18 16 / 0.08), 0 1px 2px 0 rgb(22 18 16 / 0.04);
+  --shadow-lg:
+    0 8px 24px -4px rgb(22 18 16 / 0.1), 0 1px 3px 0 rgb(22 18 16 / 0.05);
+  --shadow-xl:
+    0 12px 32px -6px rgb(22 18 16 / 0.12), 0 2px 4px 0 rgb(22 18 16 / 0.05);
   --shadow-2xl: 0 20px 48px -8px rgb(22 18 16 / 0.16);
   --shadow-lift: 0 -2px 12px -4px rgb(22 18 16 / 0.06);
   --pill-shadow: none;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Inter Variable", Inter, Roboto, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+    "Segoe UI", "Inter Variable", Inter, Roboto, sans-serif;
   --radius: 0.5rem;
   --bb-sidebar-row-height: 1.75rem;
+  --mx-markdown-link: var(--timeline-accent);
+  --mx-strip-hairline: var(--border-hairline);
+  --mx-past-row-opacity: 0.9;
+  --mx-faded-text-opacity: 100%;
 }
 
 .dark {
@@ -133,8 +143,14 @@
   --shadow-2xl: 0 20px 48px -8px rgb(0 0 0 / 0.6);
   --shadow-lift: 0 -2px 14px -4px rgb(0 0 0 / 0.35);
   --pill-shadow: none;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Inter Variable", Inter, Roboto, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+    "Segoe UI", "Inter Variable", Inter, Roboto, sans-serif;
   --radius: 0.5rem;
+  --mx-markdown-link: var(--timeline-accent);
+  --mx-strip-hairline: var(--border-hairline);
+  --mx-past-row-opacity: 0.9;
+  --mx-faded-text-opacity: 100%;
 }
 
 @media (pointer: fine) {

@@ -429,7 +429,8 @@ timeline-sequence hook now sits in upstream's new `ingestThreadEvents`.
   appear under "BB Official"; `packages/bundled-plugins/package.json` and `scripts/forkable-plugins.json`
   list them.
 - `apps/server/src/services/plugin-catalog/multiplex-marketplace.ts`: `MULTIPLEX_CATALOG_ENTRIES` (git
-  sources in this repository); `cloud/catalog/multiplex-official.json` must stay equal to
+  sources on this repository's `plugins-dist` branch, which `cloud/scripts/prepare-catalog-plugins.ts`
+  fills with install-ready copies; see `cloud/README.md`); `cloud/catalog/multiplex-official.json` must stay equal to
   `BUNDLED_MULTIPLEX_MARKETPLACE` (`apps/server/test/services/plugin-catalog/multiplex-marketplace.test.ts`).
   `plugin-catalog-service.ts`: in the `multiplex-official` catalog an entry whose id is a bundled `mx-*`
   plugin is read as that bundled plugin (`withShippedMultiplexPlugins` in `catalogOf`) and is not
@@ -454,7 +455,8 @@ timeline-sequence hook now sits in upstream's new `ingestThreadEvents`.
   plugin (the bundled plugin other than `thread-list` that registers `experimental_threadList`; find it
   with `grep -l experimental_threadList plugins/*/app.tsx`), which stays unchanged and keeps its id.
   It only uses public plugin slots (`experimental_threadList`
-  `mx-workspace/workspaces`, `experimental_threadHeaderTitle`, `experimental_threadHeaderRow`, a hidden
+  `mx-workspace/workspaces`, `experimental_sidebarNavigation` `mx-workspace/navigation`,
+  `experimental_threadHeaderTitle`, `experimental_threadHeaderRow`, a hidden
   `navPanel`, `messageAction`, `experimental_tab`, commands) plus its own host entry (`lsof` for the
   Ports tab) and server RPC; no bb core API changed. It reads `sidebar.threadListProvider` and
   `threadHeader.titleProvider` through `useSdk().system.uiPreferences` and draws its header and tabs
@@ -463,8 +465,9 @@ timeline-sequence hook now sits in upstream's new `ingestThreadEvents`.
   `app/tabs`, `app/new-chat`, `app/scripts`).
 - Default layout: `apps/server/src/services/multiplex/default-layout.ts`, called from `start-server.ts`
   next to the default theme, writes installation defaults once: `sidebar.threadListProvider` =
-  `mx-workspace/workspaces` and `sidebar.navigationProvider` = `navigation/top-list` (Home, New thread
-  and Search as rows above the list, no icon rail) for a new database; `thread-list/thread-list` (or
+  `mx-workspace/workspaces` and `sidebar.navigationProvider` = `mx-workspace/navigation` (the plugin's
+  own navigation provider: Home, New workspace and Search as rows above the list, bb's other
+  destinations under More, no icon rail) for a new database; `thread-list/thread-list` (or
   `__automatic__` when it has non-builtin plugins installed) and no navigation default for one that
   existed (a bb import). A stored default is never overwritten, and a user's own choice (the
   `ui_preferences` row) always wins.
@@ -473,10 +476,15 @@ timeline-sequence hook now sits in upstream's new `ingestThreadEvents`.
   resolves as it does in bb (bb's list, or a list the user installed). Test in
   `plugin-replacement-preference.test.ts`. On conflicts keep upstream's function and re-add the middle
   `find`.
-- Default sizes: `apps/app/src/components/layout/AppLayout.tsx` (`SIDEBAR_DEFAULT_WIDTH`) and
-  `apps/app/src/components/secondary-panel/threadSecondaryPanelAtoms.ts`
-  (`DEFAULT_SECONDARY_PANEL_WIDTH_PERCENT`) read `BRAND.layout` (260 px sidebar, side panel 32% of the
-  content area instead of bb's 320 px and 50%). One line each; users' resized widths are kept.
+- Default sizes follow the thread list on screen: `apps/app/src/lib/layout-defaults.ts` (new,
+  Multiplex-only) holds bb's 320 px / 50% and picks `BRAND.layout` (260 px sidebar, side panel 32% of
+  the content area) only while a Multiplex bundled list (`BRAND.bundledPluginIds`) is the resolved
+  thread list; `useThreadListReplacement` in `apps/app/src/components/sidebar/threadListProvider.ts`
+  reports the resolved list (one hook call). `AppLayout.tsx` stores the sidebar width as nullable
+  (`storedSidebarWidthAtom`, null = "use the default") and derives `sidebarWidthAtom` from it;
+  `threadSecondaryPanelAtoms.ts` does the same for `secondaryPanelWidthPercentAtom` (plugin pages keep
+  bb's 50%). The localStorage keys and formats are bb's, so users' resized widths are kept. On
+  conflicts, take upstream's atoms and re-wrap them. Test: `apps/app/src/lib/layout-defaults.test.ts`.
 - Upstream files touched for it (one entry or line each, next to the theme's): `builtin-registry.ts`
   (`MULTIPLEX_PLUGINS`), `apps/server/test/services/plugins/builtin-registry.test.ts` (unprefixed
   bundled ids), `multiplex-marketplace.ts` and `cloud/catalog/multiplex-official.json` (catalog entry),
@@ -487,6 +495,27 @@ timeline-sequence hook now sits in upstream's new `ingestThreadEvents`.
   page-header surface `--surface-scrim` (sidebar tone, so every top strip matches the sidebar) and
   `--bb-app-chrome-row-height` (2.25rem for precise pointers). If upstream renames either, the theme
   silently stops applying it; `theme.test.ts` only checks the CSS itself.
+
+**8i. Wave F3 follow-up: theme hooks in app code**
+Four `--mx-*` CSS variables let a theme reach spots bb draws with fixed classes. Each class keeps bb's
+value as the `var()` fallback, so bb's themes (and any theme that leaves them unset) look exactly as in
+bb. `plugins/mx-theme/themes/multiplex.css` sets them; `apps/app/src/lib/multiplex-theme-hooks.test.ts`
+checks the fallbacks.
+- `apps/app/src/components/ui/markdown-preview.tsx`: the transcript link class adds
+  `text-[color:var(--mx-markdown-link,currentColor)]` (bb: links take the text colour).
+- `apps/app/src/components/thread/timeline/ThreadTimelineRows.tsx`: `PAST_ROW_DIM_CLASS_NAME` is
+  `opacity-[var(--mx-past-row-opacity,0.4)]` (bb: `opacity-40`).
+- `packages/shared-ui/src/components/ui/settings-section.tsx` (the four description lines) and
+  `packages/shared-ui/src/components/ui/chrome-style-tokens.ts` (`CHROME_SECTION_LABEL_CLASS`) use
+  `text-subtle-foreground/[var(--mx-faded-text-opacity,75%)]` (bb: `/75`); the registry copies
+  `packages/plugin-registry/r/{settings-section,chrome-style-tokens}.json` are regenerated with
+  `node packages/plugin-registry/scripts/build-registry.mjs`, and
+  `apps/app/src/components/plugin/theme-preview-fixture-anatomy.test.ts` expects the new class.
+- `apps/app/src/components/sidebar/SidebarChrome.tsx` (`SidebarTopReserveRow`) and
+  `apps/app/src/components/secondary-panel/ThreadSecondaryPanel.tsx` (the side panel's top chrome):
+  `shadow-[inset_0_-1px_0_var(--mx-strip-hairline,transparent)]`, a hairline that takes no layout space.
+On conflicts, take upstream's class and re-add the `var()` with upstream's value as the fallback.
+Candidates to offer upstream as named theme tokens.
 
 **9. Tests that assert the values above**
 - Updated expectations in `packages/config/test`, `packages/bb-app/test`, `apps/cli/src/__tests__`,
@@ -499,11 +528,11 @@ timeline-sequence hook now sits in upstream's new `ingestThreadEvents`.
   (they read `MULTIPLEX_PLUGINS` / `BUNDLED_MULTIPLEX_MARKETPLACE` instead of hard-coded numbers) and
   `apps/server/test/services/plugins/builtin-registry.test.ts`; `packages/config/test/brand.test.ts`
   checks `defaultThemeId`, `bundledPluginIds` and `layout`;
-  `apps/app/src/components/secondary-panel/SecondaryPanelLayout.test.tsx` expects the side panel's
-  default split from `BRAND.layout`; `apps/app/src/lib/plugin-replacement-preference.test.ts` has one
-  added case for the Automatic ranking. New, Multiplex-only: `apps/server/test/multiplex/default-{theme,layout}.test.ts`,
+  `apps/app/src/lib/plugin-replacement-preference.test.ts` has one added case for the Automatic
+  ranking (`SecondaryPanelLayout.test.tsx` is upstream's again: plugin pages keep bb's 50%). New, Multiplex-only: `apps/server/test/multiplex/default-{theme,layout}.test.ts`,
   `apps/server/test/services/plugin-catalog/multiplex-marketplace.test.ts`,
   `apps/app/src/components/onboarding/OnboardingMultiplex.test.tsx`,
+  `apps/app/src/lib/{layout-defaults,multiplex-theme-hooks}.test.ts`,
   `packages/plugin-build/src/prepare-plugin-runtime.test.ts`.
 
 Not upstream files (no merge conflicts possible): `docs/multiplex/`, `native/`, `cloud/`, `site/`,

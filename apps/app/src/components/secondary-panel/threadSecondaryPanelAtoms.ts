@@ -7,7 +7,7 @@ import {
   createLocalStorageSyncStorage,
 } from "@/lib/browser-storage";
 import { hasThreadId } from "@/lib/thread-id";
-import { BRAND } from "@bb/config/brand";
+import { layoutDefaultsAtom } from "@/lib/layout-defaults";
 
 export const threadSecondaryPanelResizingAtom = atom(false);
 
@@ -17,8 +17,7 @@ type ThreadSecondaryPanelThreadId =
   | null
   | undefined;
 
-const DEFAULT_SECONDARY_PANEL_WIDTH_PERCENT =
-  BRAND.layout.sidePanelDefaultWidthPercent;
+const DEFAULT_SECONDARY_PANEL_WIDTH_PERCENT = 50;
 
 function parseSecondaryPanelWidthPercent(storedValue: string | null) {
   if (storedValue === null) return null;
@@ -45,12 +44,20 @@ export type SecondaryPanelWidthPercentAtom = WritableAtom<
   void
 >;
 
+const storedSecondaryPanelWidthPercentAtom = atomWithStorage<number | null>(
+  "bb.thread.secondaryPanel.widthPercent",
+  null,
+  threadSecondaryPanelWidthOverrideStorage,
+  { getOnInit: true },
+);
+
 export const secondaryPanelWidthPercentAtom: SecondaryPanelWidthPercentAtom =
-  atomWithStorage<number>(
-    "bb.thread.secondaryPanel.widthPercent",
-    DEFAULT_SECONDARY_PANEL_WIDTH_PERCENT,
-    secondaryPanelWidthStorage,
-    { getOnInit: true },
+  atom(
+    (get) =>
+      get(storedSecondaryPanelWidthPercentAtom) ??
+      get(layoutDefaultsAtom).sidePanelDefaultWidthPercent,
+    (_get, set, widthPercent: number | typeof RESET) =>
+      set(storedSecondaryPanelWidthPercentAtom, widthPercent),
   );
 
 const threadSecondaryPanelWidthOverrideAtomFamily = atomFamily(

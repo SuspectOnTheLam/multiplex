@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { BRAND } from "@bb/config/brand";
 import { useContext, type ReactNode } from "react";
 import {
   act,
@@ -458,10 +457,7 @@ describe("SecondaryPanelLayout", () => {
       widthPercentAtom: pluginPageWidthAtom,
     });
 
-    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([
-      100 - BRAND.layout.sidePanelDefaultWidthPercent,
-      BRAND.layout.sidePanelDefaultWidthPercent,
-    ]);
+    expect(panelGroupState.setLayout).toHaveBeenLastCalledWith([50, 50]);
     fireEvent.click(screen.getByRole("button", { name: "Resize" }));
     expect(view.store.get(pluginPageWidthAtom)).toBe(33);
     expect(view.store.get(secondaryPanelWidthPercentAtom)).toBe(40);

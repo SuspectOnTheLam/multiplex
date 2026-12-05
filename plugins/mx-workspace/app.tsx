@@ -21,6 +21,7 @@ import {
 } from "./app/new-chat/route.js";
 import { useLastActiveThreads } from "./app/sidebar/prefs.js";
 import { WorkspacePanel } from "./app/inspector/WorkspacePanel.js";
+import { WorkspaceNavigation } from "./app/navigation/WorkspaceNavigation.js";
 import { useWorkspaceLayout } from "./app/layout/preferences.js";
 import { WORKSPACE_TAB_REFERENCE } from "./app/inspector/tab.js";
 import { runSetupScript, runWorkspaceScript } from "./app/scripts/run.js";
@@ -157,6 +158,14 @@ export default definePluginApp((app) => {
     description:
       "Projects with one row per workspace (the chats that share a worktree), with status, branch, pull request and line changes.",
     component: WorkspaceThreadList,
+  });
+  app.slots.experimental_sidebarNavigation({
+    id: "navigation",
+    title: "Workspaces",
+    description:
+      "Home, New workspace and Search above the list, everything else under More",
+    placement: "list",
+    component: WorkspaceNavigation,
   });
   app.slots.experimental_threadHeaderRow({
     id: "workspace-tabs",

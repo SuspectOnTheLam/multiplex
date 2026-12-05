@@ -16,7 +16,14 @@ const themeCss = readFileSync(
 type Tokens = ReadonlyMap<string, string>;
 
 function readBlock(css: string, selector: string): Tokens {
-  const start = css.indexOf(`${selector} {`);
+  const pattern = new RegExp(
+    `(?:^|\\n)${selector
+      .split(",")
+      .map((part) => part.trim().replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"))
+      .join(",\\s*")}\\s*\\{`,
+    "u",
+  );
+  const start = css.search(pattern);
   if (start === -1) throw new Error(`missing ${selector} block`);
   const end = css.indexOf("}", start);
   const body = css.slice(css.indexOf("{", start) + 1, end);
@@ -70,6 +77,14 @@ function overlay(base: string, rgba: string): string {
   const alpha = Number(match[4]);
   const over = [match[1], match[2], match[3]].map(Number);
   const mixed = channels(base).map((channel, index) =>
+    Math.round(channel * (1 - alpha) + (over[index] ?? 0) * alpha),
+  );
+  return `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function fade(foreground: string, background: string, alpha: number): string {
+  const over = channels(foreground);
+  const mixed = channels(background).map((channel, index) =>
     Math.round(channel * (1 - alpha) + (over[index] ?? 0) * alpha),
   );
   return `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
@@ -205,6 +220,28 @@ describe.each(variants)("Multiplex theme (%s)", (_variant, tokens) => {
         expect(
           contrast(resolve(tokens, token), surface),
         ).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("sets the app's Multiplex hooks so faded labels and transcript links stay at AA", () => {
+    expect(resolve(tokens, "--mx-markdown-link")).toBe(
+      resolve(tokens, "--timeline-accent"),
+    );
+    expect(resolve(tokens, "--mx-strip-hairline")).toBe(
+      resolve(tokens, "--border-hairline"),
+    );
+    expect(tokens.get("--mx-faded-text-opacity")).toBe("100%");
+    const pastRowOpacity = Number(tokens.get("--mx-past-row-opacity"));
+    expect(pastRowOpacity).toBeLessThan(1);
+    for (const token of ["--foreground", "--muted-foreground"]) {
+      for (const surface of [surfaces.canvas, surfaces.sidebar]) {
+        expect(
+          contrast(
+            fade(resolve(tokens, token), surface, pastRowOpacity),
+            surface,
+          ),
+        ).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

@@ -16,7 +16,7 @@
         "git": {
           "url": "https://github.com/SuspectOnTheLam/multiplex.git",
           "subdir": "plugins/mx-theme",
-          "ref": "main"
+          "ref": "plugins-dist"
         }
       }
     },
@@ -32,7 +32,7 @@
         "git": {
           "url": "https://github.com/SuspectOnTheLam/multiplex.git",
           "subdir": "plugins/mx-workspace",
-          "ref": "main"
+          "ref": "plugins-dist"
         }
       }
     }

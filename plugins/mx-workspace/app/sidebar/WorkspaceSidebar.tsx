@@ -22,7 +22,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { CHROME_SECTION_LABEL_CLASS } from "@/components/ui/chrome-style-tokens";
 import {
   COARSE_POINTER_ICON_SIZE_CLASS,
   COARSE_POINTER_ROW_HEIGHT_CLASS,
@@ -46,7 +45,9 @@ import {
   resolveOpenThread,
   splitForMiddleTruncation,
   visibleWorkspaces,
+  workspaceStatusLabel,
   workspaceTone,
+  workspaceUnread,
   type Workspace,
   type WorkspaceTone,
 } from "./model.js";
@@ -65,6 +66,9 @@ import {
   type WorkspacePullRequest,
 } from "./reads.js";
 
+const SECTION_LABEL_CLASS =
+  "text-xs font-normal leading-5 text-muted-foreground";
+
 function SectionLabel({
   label,
   children,
@@ -76,7 +80,7 @@ function SectionLabel({
     <div
       className={cn(
         "flex h-7 items-center gap-1 pl-2 pr-0.5",
-        CHROME_SECTION_LABEL_CLASS,
+        SECTION_LABEL_CLASS,
       )}
     >
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -171,12 +175,24 @@ function useWorkspaceStatus(workspace: Workspace) {
 function WorkspaceGlyph({
   workspace,
   status,
+  tone,
   pullRequest,
 }: {
   workspace: Workspace;
   status: ReturnType<typeof useWorkspaceStatus>;
+  tone: WorkspaceTone;
   pullRequest: WorkspacePullRequest | undefined;
 }) {
+  if (tone === "failed") {
+    return (
+      <Icon
+        name="CircleX"
+        aria-hidden="true"
+        data-mx-workspace-failed=""
+        className="size-3.5 shrink-0 text-destructive"
+      />
+    );
+  }
   if (status.isWorking || status.indicator === "waiting-for-input") {
     return (
       <span className="inline-flex size-4 shrink-0 items-center justify-center">
@@ -215,9 +231,9 @@ function WorkspaceGlyph({
 }
 
 const TONE_BAR_CLASS: Record<WorkspaceTone, string | null> = {
-  working:
-    "bg-success motion-safe:animate-pulse",
+  working: "bg-success motion-safe:animate-pulse",
   "needs-you": "bg-attention",
+  failed: "bg-destructive",
   unread: null,
   idle: null,
 };
@@ -225,9 +241,16 @@ const TONE_BAR_CLASS: Record<WorkspaceTone, string | null> = {
 const TONE_TITLE_CLASS: Record<WorkspaceTone, string> = {
   working: "text-foreground",
   "needs-you": "font-semibold text-foreground",
+  failed: "text-muted-foreground",
   unread: "font-semibold text-foreground",
   idle: "text-muted-foreground",
 };
+
+function titleClass(tone: WorkspaceTone, unread: boolean): string {
+  return tone === "failed" && unread
+    ? "font-semibold text-foreground"
+    : TONE_TITLE_CLASS[tone];
+}
 
 function ToneBar({ tone }: { tone: WorkspaceTone }) {
   const className = TONE_BAR_CLASS[tone];
@@ -310,6 +333,8 @@ function WorkspaceRow({
   const [pinning, setPinning] = useState(false);
   const status = useWorkspaceStatus(workspace);
   const tone = workspaceTone(status, workspace.threads);
+  const unread = workspaceUnread(status, workspace.threads);
+  const statusLabel = workspaceStatusLabel(tone, status.label);
   const target = resolveOpenThread(workspace, lastActiveThreadId);
   const chatCount = workspace.chats.length;
   const hasChanges =
@@ -356,7 +381,7 @@ function WorkspaceRow({
             workspace.branchName === null
               ? null
               : `branch ${workspace.branchName}`,
-            status.label,
+            statusLabel,
           ]
             .filter((part): part is string => part !== null)
             .join(", ")}
@@ -368,11 +393,12 @@ function WorkspaceRow({
           <WorkspaceGlyph
             workspace={workspace}
             status={status}
+            tone={tone}
             pullRequest={pullRequest}
           />
           <MiddleTruncatedTitle
             title={workspace.primary.displayTitle}
-            className={TONE_TITLE_CLASS[tone]}
+            className={titleClass(tone, unread)}
           />
         </span>
         <span className="relative flex shrink-0 items-center justify-end group-hover/workspace:min-w-12 group-focus-within/workspace:min-w-12">

@@ -8,9 +8,26 @@ worktree joins the same row instead of adding another one.
 The plugin ships with Multiplex and is selected for new installs. Pick bb's
 own list under **Settings → Appearance → Sidebar thread list** to get bb's
 whole layout back: the header shows the chat title again and the chat tabs go
-away, without disabling anything. (Set **Navigation** to the icon rail for
-bb's left rail too; new installs use the list of rows above the sidebar.) An
-install imported from bb keeps the layout it had.
+away, without disabling anything. Set **Navigation** to bb's top list or icon
+rail for bb's navigation too. An install imported from bb keeps the layout it
+had, including bb's default sidebar and side-panel sizes.
+
+## Navigation
+
+The top of the sidebar has three plain rows, then a hairline:
+
+- **Home** returns to the thread list and the chat you last had open;
+- **New workspace** opens bb's new-chat screen, where you pick the project and
+  the worktree (bb's New thread shortcut, shown on the row);
+- **Search** opens bb's chat search (its shortcut, shown on the row);
+- **More** lists everything else bb's navigation offers (Plugins, Skills,
+  Automations, Marketplace and plugin pages), plus **Customize navigation**.
+  It is marked as the current page while one of those pages is open, and its
+  accessible name includes any badge one of them carries.
+
+This is an ordinary navigation provider (`mx-workspace/navigation`), so bb's
+**Top list** and **Rail** stay selectable under **Settings → Appearance →
+Navigation**.
 
 ## Sidebar
 
@@ -21,14 +38,16 @@ install imported from bb keeps the layout it had.
   workspace stays visible either way.
 - One row per workspace, titled by its first chat, newest first:
   - a glyph for its state: bb's working or waiting glyph while any of its
-    chats runs, otherwise its pull request (open, draft, merged, closed, or a
-    red cross when checks fail, changes are requested, or it conflicts),
-    otherwise a branch;
+    chats runs; a red cross when its last turn failed (or a queued message
+    could not be sent); otherwise its pull request (open, draft, merged,
+    closed, or a red cross when checks fail, changes are requested, or it
+    conflicts), otherwise a branch;
   - a thin bar on the left edge while it works (green, pulsing gently unless
-    the system asks for reduced motion) or needs you (the attention colour);
+    the system asks for reduced motion), needs you (the attention colour) or
+    failed (the destructive red);
   - the title in full weight while something is unread or waiting for you,
-    and quieter once read; a long title is cut in the middle, so its end
-    stays readable;
+    and quieter once read (a failed workspace too, once you have seen it);
+    a long title is cut in the middle, so its end stays readable;
   - the number of chats when there is more than one;
   - lines added and removed against the merge base (`+3.1k -338`), or, with
     no changes, how long ago it was last active (`22m`, `10h`, `7d`);
@@ -36,7 +55,11 @@ install imported from bb keeps the layout it had.
     every chat in the workspace, with bb's undo toast).
 - Clicking a workspace reopens the chat you last had open in it. Right-click
   opens bb's chat menu for its first chat. The row's accessible name includes
-  the branch and the status, so state is never shown by colour alone.
+  the branch and the status ("Unread thread failed", or "Last turn failed"
+  once read), so state is never shown by colour alone.
+- Section labels (**Pinned**, **Projects**) use the secondary text colour at
+  full strength rather than bb's faded label style, so they stay above 4.5:1
+  in both variants of the Multiplex theme.
 
 ## Header and chat tabs
 
@@ -124,7 +147,10 @@ does not change the environment's recorded setup state.
 ## How it works
 
 - The sidebar replaces bb's thread list through
-  `app.slots.experimental_threadList` (`mx-workspace/workspaces`), the header
+  `app.slots.experimental_threadList` (`mx-workspace/workspaces`) and bb's
+  navigation through `experimental_sidebarNavigation`
+  (`mx-workspace/navigation`, drawn from bb's own navigation items, so
+  hidden items, badges and **Customize navigation** keep working), the header
   title through `experimental_threadHeaderTitle` (the strip with the tabs),
   and `experimental_threadHeaderRow` holds the tabs only when another header
   title is chosen. The Untitled page is a hidden `navPanel`
@@ -151,10 +177,15 @@ does not change the environment's recorded setup state.
 - Which projects are expanded and the last chat opened in each workspace are
   kept in this browser's local storage.
 - New installs get `mx-workspace/workspaces` as the installation default of
-  the `sidebar.threadListProvider` preference and `navigation/top-list` for
-  `sidebar.navigationProvider` (the server writes both once, at the first
+  the `sidebar.threadListProvider` preference and `mx-workspace/navigation`
+  for `sidebar.navigationProvider` (the server writes both once, at the first
   boot of a new database). A database that already existed, such as one
   imported from bb, gets `thread-list/thread-list` instead (or stays on
-  Automatic when it has plugins of its own installed) and keeps bb's rail.
+  Automatic when it has plugins of its own installed) and keeps bb's
+  navigation.
+- The app sizes the sidebar (260 px) and the side panel (32% of the content
+  area) for this layout only while this plugin's list is the one shown; with
+  bb's list, or any other, the defaults are bb's 320 px and 50%. A width you
+  set by dragging is kept either way.
   Under Automatic, Multiplex ranks its own bundled plugins after bb's, so
   Automatic resolves as it does in bb. A choice made in Settings always wins.

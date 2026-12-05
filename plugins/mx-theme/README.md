@@ -1,8 +1,8 @@
 # Multiplex theme
 
 The default look of Multiplex, shipped as an ordinary bb theme plugin. It only
-sets the app's CSS custom properties, so it works in Multiplex and in stock bb,
-and every other theme (bb's Default, Nord, Dracula, Solarized, Gruvbox,
+sets CSS custom properties, so it works in Multiplex and in stock bb (where the
+few Multiplex-only hooks below simply have no effect), and every other theme (bb's Default, Nord, Dracula, Solarized, Gruvbox,
 Catppuccin, or your own) stays one click away in **Settings → Appearance**.
 
 ## The look
@@ -22,7 +22,9 @@ transcript and the diff:
   switches and checkboxes, tooltips and the focus ring are dark on light and
   light on dark; selected and hovered rows get a neutral tint.
 - A single clay accent (`--timeline-accent`) picks out links and file
-  references in the transcript, the timeline and the active chat tab.
+  references in the transcript (in Multiplex, through the
+  `--mx-markdown-link` hook; stock bb keeps them in the text colour), the
+  "new" divider in the timeline and the active chat tab.
 - Saturated colour is kept for meaning: green for added lines and passing
   checks, red for removed lines and failures, yellow for modified files and
   work in progress, amber when an agent is waiting for you.
@@ -42,36 +44,43 @@ Control outlines (inputs, checkboxes, the off state of switches) and the focus
 ring clear 3:1 (WCAG 1.4.11). `theme.test.ts` checks these ratios against the
 CSS file, so a palette change that breaks them fails the plugin's tests.
 
-Known gap: bb draws some labels with extra transparency on top of these
-tokens (settings descriptions and a few labels at 60–80%, finished tool-call
-rows in the transcript at 40%). Those faded spots fall below 4.5:1 here, as
-they do with bb's Default palette. Fixing them is an app change (tracked for
-the F6 accessibility pass), not a palette one; the theme keeps secondary text
-visibly lighter than body text instead of darkening it to compensate.
+bb draws some text with extra transparency on top of these tokens. Two of
+those spots are the most common, and Multiplex gives themes a hook for each:
+finished tool-call rows in the transcript (40% in bb), and settings
+descriptions with the section labels of bb's sidebars (75%). This theme raises
+the first to 90% and draws the others at full strength, so both stay above 4.5:1; `theme.test.ts` checks the faded
+tool-call row against the canvas and the sidebar. A few smaller labels bb
+fades (keyboard shortcut hints at 60%, some empty states and menus) are left
+for the F6 accessibility pass.
 
 ## Tokens
 
 `themes/multiplex.css` has the two blocks bb expects: light values in
 `:root, .light` and dark values in `.dark`, plus one `(pointer: fine)` block
-for the strip height. It sets bb's existing variables only; no app code reads
-anything new. Notes on the mapping:
+for the strip height. It sets bb's existing variables plus four hooks the
+Multiplex app reads (each falls back to bb's own look when a theme leaves it
+unset). Notes on the mapping:
 
-| bb variable | What the theme uses it for |
-| --- | --- |
-| `--canvas`, `--background` | chat column and page bodies |
-| `--sidebar` | sidebar and shell strips (one step off the canvas) |
-| `--card`, `--popover` | cards and floating surfaces (lifted in dark mode) |
-| `--foreground`, `--primary`, `--ring` | ink: text, primary buttons, focus ring |
-| `--muted-foreground`, `--readback-foreground`, `--subtle-foreground` | secondary and tertiary text |
-| `--timeline-accent`, `--file-accent` | the clay accent |
-| `--state-hover`, `--state-active`, `--surface-selected` | neutral hover and selection fills |
-| `--border`, `--border-hairline`, `--border-seam`, `--sidebar-border` | hairlines |
-| `--input` | control outlines, kept at 3:1 |
-| `--success`, `--diff-added`, `--destructive`, `--diff-removed`, `--warning`, `--attention` | git and status colours |
-| `--surface-scrim` | page header strips, in the sidebar tone |
-| `--bb-app-chrome-row-height` | 2.25rem top strips for precise pointers |
-| `--shadow-*` | soft elevation for floating surfaces only |
-| `--font-sans` | the system UI font stack |
+| bb variable                                                                                | What the theme uses it for                                                                                                              |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `--canvas`, `--background`                                                                 | chat column and page bodies                                                                                                             |
+| `--sidebar`                                                                                | sidebar and shell strips (one step off the canvas)                                                                                      |
+| `--card`, `--popover`                                                                      | cards and floating surfaces (lifted in dark mode)                                                                                       |
+| `--foreground`, `--primary`, `--ring`                                                      | ink: text, primary buttons, focus ring                                                                                                  |
+| `--muted-foreground`, `--readback-foreground`, `--subtle-foreground`                       | secondary and tertiary text                                                                                                             |
+| `--timeline-accent`, `--file-accent`                                                       | the clay accent                                                                                                                         |
+| `--state-hover`, `--state-active`, `--surface-selected`                                    | neutral hover and selection fills                                                                                                       |
+| `--border`, `--border-hairline`, `--border-seam`, `--sidebar-border`                       | hairlines                                                                                                                               |
+| `--input`                                                                                  | control outlines, kept at 3:1                                                                                                           |
+| `--success`, `--diff-added`, `--destructive`, `--diff-removed`, `--warning`, `--attention` | git and status colours                                                                                                                  |
+| `--surface-scrim`                                                                          | page header strips, in the sidebar tone                                                                                                 |
+| `--bb-app-chrome-row-height`                                                               | 2.25rem top strips for precise pointers                                                                                                 |
+| `--shadow-*`                                                                               | soft elevation for floating surfaces only                                                                                               |
+| `--font-sans`                                                                              | the system UI font stack                                                                                                                |
+| `--mx-markdown-link`                                                                       | colour of links in the transcript (bb: the text colour)                                                                                 |
+| `--mx-strip-hairline`                                                                      | one hairline under the sidebar's top row and the side panel's tab strip, so it runs across the window with the chat header's (bb: none) |
+| `--mx-past-row-opacity`                                                                    | strength of finished tool-call rows (bb: 0.4)                                                                                           |
+| `--mx-faded-text-opacity`                                                                  | strength of settings descriptions and of the section labels in bb's sidebars (bb: 75%)                                                  |
 
 ## Default for new installs
 

@@ -85,6 +85,23 @@ CLI reference client through the relay), all local (`wrangler dev --local`, temp
 cargo build -p mxd && node scripts/e2e-remote.ts    # MX_DAEMON_BIN overrides the multiplexd path
 ```
 
+### Catalog plugins (`plugins-dist` branch)
+
+The `multiplex-official` entries install from the `plugins-dist` branch of this repository, not from
+`main`: bb installs a git plugin with `npm install --omit=dev` in the plugin folder, and the monorepo copies
+of `plugins/mx-*` depend on `workspace:*` packages that npm cannot resolve. Before deploying a catalog change,
+publish install-ready copies from the repository root:
+
+```sh
+node cloud/scripts/prepare-catalog-plugins.ts /tmp/mx-plugins-dist   # runs pnpm check:plugin-forks --keep
+# commit /tmp/mx-plugins-dist/plugins/* as the tree of the plugins-dist branch, push it, then deploy
+```
+
+Each copy is what a fork of the plugin would be (registry components written into the folder, published
+packages only), with `@get-bb/plugin-sdk` moved to `dependencies` at the plugin's `engines.bbPluginSdk` range
+(app code imports `defineRpcContract` from it). Checked against shipped bb 0.51.0: both plugins install from a
+git checkout of such a branch and run.
+
 `@cloudflare/vitest-pool-workers` has been renamed upstream to `@cloudflare/vitest-plugin`; this project uses
 the new name. Tests mock GitHub by intercepting the Worker's global `fetch`, and generate a throwaway signing
 key per run (`vitest.config.ts`); no private key is committed.

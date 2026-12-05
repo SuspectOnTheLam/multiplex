@@ -12,7 +12,9 @@ import {
   resolveOpenThread,
   splitForMiddleTruncation,
   visibleWorkspaces,
+  workspaceStatusLabel,
   workspaceTone,
+  workspaceUnread,
 } from "./model.js";
 
 function project(
@@ -241,25 +243,70 @@ describe("lastActivityAt", () => {
 });
 
 describe("workspaceTone", () => {
-  const quiet = [{ isUnread: false }];
-  it("ranks needing you over working over unread", () => {
+  const calm = {
+    isUnread: false,
+    status: "idle",
+    parentThreadId: null,
+  } as const;
+  const quiet = [calm];
+  it("ranks needing you over working over failed over unread", () => {
     expect(
       workspaceTone({ isWorking: true, indicator: "waiting-for-input" }, quiet),
     ).toBe("needs-you");
-    expect(workspaceTone({ isWorking: true, indicator: "runtime" }, quiet)).toBe(
-      "working",
-    );
+    expect(
+      workspaceTone({ isWorking: true, indicator: "runtime" }, quiet),
+    ).toBe("working");
     expect(
       workspaceTone({ isWorking: false, indicator: "unread-success" }, quiet),
     ).toBe("unread");
     expect(
       workspaceTone({ isWorking: false, indicator: "none" }, [
-        { isUnread: true },
+        { ...calm, isUnread: true },
       ]),
     ).toBe("unread");
     expect(workspaceTone({ isWorking: false, indicator: "none" }, quiet)).toBe(
       "idle",
     );
+  });
+
+  it("marks a failed workspace, read or unread, apart from a success", () => {
+    const failedUnread = [
+      { ...calm, isUnread: true, status: "error" },
+    ] as const;
+    expect(
+      workspaceTone(
+        { isWorking: false, indicator: "unread-error" },
+        failedUnread,
+      ),
+    ).toBe("failed");
+    expect(workspaceUnread({ indicator: "unread-error" }, failedUnread)).toBe(
+      true,
+    );
+    const failedRead = [{ ...calm, status: "error" }] as const;
+    expect(
+      workspaceTone({ isWorking: false, indicator: "none" }, failedRead),
+    ).toBe("failed");
+    expect(workspaceUnread({ indicator: "none" }, failedRead)).toBe(false);
+    expect(
+      workspaceTone({ isWorking: false, indicator: "queued-failed" }, quiet),
+    ).toBe("failed");
+    expect(
+      workspaceTone({ isWorking: false, indicator: "none" }, [
+        calm,
+        { ...calm, status: "error", parentThreadId: "parent" },
+      ]),
+    ).toBe("idle");
+    expect(
+      workspaceTone({ isWorking: true, indicator: "runtime" }, failedRead),
+    ).toBe("working");
+  });
+
+  it("names a read failure when bb's status has no label", () => {
+    expect(workspaceStatusLabel("failed", null)).toBe("Last turn failed");
+    expect(workspaceStatusLabel("failed", "Unread thread failed")).toBe(
+      "Unread thread failed",
+    );
+    expect(workspaceStatusLabel("idle", null)).toBeNull();
   });
 });
 

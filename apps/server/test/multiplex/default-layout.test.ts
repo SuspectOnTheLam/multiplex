@@ -56,20 +56,27 @@ describe("selectWorkspaceLayoutDefault", () => {
     });
   });
 
-  it("puts Home, New thread and Search as rows at the top of a new install's sidebar instead of the icon rail", () => {
+  it("puts the Workspaces navigation (Home, New workspace, Search, More) at the top of a new install's sidebar instead of the icon rail", () => {
     const db = createMigratedConnection();
     selectWorkspaceLayoutDefault({ db, databaseExisted: false });
     expect(storedDefault(db, NAVIGATION_PREFERENCE_KEY)).toBe(
-      "navigation/top-list",
+      "mx-workspace/navigation",
     );
     const entries = readUiPreferences({ db } as unknown as AppDeps);
     expect(entries[NAVIGATION_PREFERENCE_KEY].value).toBe(
-      "navigation/top-list",
+      "mx-workspace/navigation",
     );
     expect(
-      parseUiPreferenceValue(NAVIGATION_PREFERENCE_KEY, "navigation/top-list")
-        .success,
+      parseUiPreferenceValue(
+        NAVIGATION_PREFERENCE_KEY,
+        "mx-workspace/navigation",
+      ).success,
     ).toBe(true);
+    for (const kept of ["navigation/top-list", "navigation/rail"]) {
+      expect(
+        parseUiPreferenceValue(NAVIGATION_PREFERENCE_KEY, kept).success,
+      ).toBe(true);
+    }
   });
 
   it("keeps bb's list on a database that existed, such as an import from bb", () => {

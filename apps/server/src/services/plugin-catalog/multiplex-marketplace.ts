@@ -15,7 +15,7 @@ function multiplexRepositorySource(pluginDirectory: string) {
     git: {
       url: `${BRAND.repositoryUrl}.git`,
       subdir: `plugins/${pluginDirectory}`,
-      ref: "main",
+      ref: "plugins-dist",
     },
   };
 }
