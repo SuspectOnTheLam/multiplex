@@ -1,0 +1,157 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type {
+  ExperimentalSidebarNavigationItem,
+  ExperimentalSidebarNavigationProps,
+} from "@get-bb/plugin-sdk/app";
+import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
+import { moreMenuLabel, rowLabel, splitNavigationItems } from "./model.js";
+
+const app = await loadPluginApp(() => import("../../app"));
+const navigation = app.experimentalSidebarNavigations.find(
+  (registration) => registration.id === "navigation",
+);
+if (navigation === undefined) throw new Error("navigation not registered");
+
+afterEach(cleanup);
+
+function item(
+  id: string,
+  label: string,
+  action: ExperimentalSidebarNavigationItem["action"],
+  overrides: Partial<ExperimentalSidebarNavigationItem> = {},
+): ExperimentalSidebarNavigationItem {
+  return {
+    id,
+    label,
+    icon: { kind: "host", name: "extensions" },
+    action,
+    isDisabled: false,
+    isVisible: true,
+    isLoading: false,
+    pluginId: null,
+    shortcut: null,
+    badge: null,
+    ...overrides,
+  };
+}
+
+const NEW_THREAD = item(
+  "__bb__/new-thread",
+  "New thread",
+  { kind: "new-thread" },
+  { shortcut: { label: "⌘N", ariaKeyShortcuts: "Meta+N" } },
+);
+const SEARCH = item(
+  "__bb__/search-threads",
+  "Search threads",
+  { kind: "search-threads" },
+  { shortcut: { label: "⌘K", ariaKeyShortcuts: "Meta+K" }, isVisible: false },
+);
+const PLUGINS = item("__bb__/extensions", "Plugins", {
+  kind: "open-extensions",
+});
+const SKILLS = item("__bb__/skills", "Skills", { kind: "open-skills" });
+const DOCS = item(
+  "garden/docs",
+  "Docs",
+  { kind: "open-plugin-panel", pluginId: "garden", panelId: "docs" },
+  { pluginId: "garden", badge: { count: 2, label: "2 drafts" } },
+);
+
+const props: ExperimentalSidebarNavigationProps = {
+  isCompactViewport: false,
+  placement: "list",
+  experimental_Original: () => null,
+};
+
+describe("splitNavigationItems", () => {
+  it("keeps New and Search on top and everything else, hidden or not, for More", () => {
+    const split = splitNavigationItems([PLUGINS, SEARCH, NEW_THREAD, DOCS]);
+    expect(split.newWorkspace).toBe(NEW_THREAD);
+    expect(split.search).toBe(SEARCH);
+    expect(split.more).toEqual([PLUGINS, DOCS]);
+    expect(moreMenuLabel(split.more)).toBe("More, 2 drafts");
+    expect(moreMenuLabel([PLUGINS])).toBe("More");
+    expect(rowLabel("Search", SEARCH.shortcut)).toBe("Search (⌘K)");
+  });
+});
+
+describe("workspace navigation", () => {
+  it("registers a list navigation", () => {
+    expect(navigation.placement).toBe("list");
+    expect(navigation.title).toBe("Workspaces");
+  });
+
+  it("draws Home, New workspace and Search with their shortcuts, then More", () => {
+    renderSlot(navigation, props, {
+      sidebarNavigation: {
+        items: [NEW_THREAD, SEARCH, PLUGINS, SKILLS, DOCS],
+        activeItemId: null,
+      },
+    });
+    const rows = [
+      ...screen
+        .getByTestId("mx-workspace-navigation")
+        .querySelectorAll("[data-mx-navigation-row]"),
+    ].map((row) => row.getAttribute("aria-label"));
+    expect(rows).toEqual([
+      "Home",
+      "New workspace (⌘N)",
+      "Search (⌘K)",
+      "More, 2 drafts",
+    ]);
+    expect(
+      screen
+        .getByRole("button", { name: "Search (⌘K)" })
+        .getAttribute("aria-keyshortcuts"),
+    ).toBe("Meta+K");
+    expect(screen.queryByText("Plugins")).toBeNull();
+  });
+
+  it("asks the host to go home, start a new thread and search", () => {
+    const view = renderSlot(navigation, props, {
+      sidebarNavigation: { items: [NEW_THREAD, SEARCH, PLUGINS] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    fireEvent.click(screen.getByRole("button", { name: "Home" }), {
+      metaKey: true,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "New workspace (⌘N)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search (⌘K)" }));
+    expect(view.inspection.sidebarNavigationCalls).toEqual([
+      { method: "goHome", target: "current" },
+      { method: "goHome", target: "tab" },
+      { method: "activate", itemId: NEW_THREAD.id, target: "current" },
+      { method: "activate", itemId: SEARCH.id, target: "current" },
+    ]);
+  });
+
+  it("marks More as the current page while one of its destinations is open", () => {
+    renderSlot(navigation, props, {
+      sidebarNavigation: {
+        items: [NEW_THREAD, SEARCH, PLUGINS],
+        activeItemId: PLUGINS.id,
+      },
+    });
+    expect(
+      screen.getByRole("button", { name: "More" }).getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
+  it("disables New workspace when the host cannot start a thread", () => {
+    renderSlot(navigation, props, {
+      sidebarNavigation: {
+        items: [{ ...NEW_THREAD, isDisabled: true }, SEARCH],
+      },
+    });
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "New workspace (⌘N)",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+});

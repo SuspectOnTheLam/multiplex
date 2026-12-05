@@ -1,0 +1,160 @@
+:root,
+.light {
+  --canvas: #ffffff;
+  --ink: #2b2725;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: #2b2725;
+  --primary-foreground: #f7f6f5;
+  --secondary: #f4f3f2;
+  --secondary-foreground: var(--ink);
+  --accent: #f4f3f2;
+  --accent-foreground: var(--ink);
+  --muted: #efedec;
+  --muted-foreground: #625c58;
+  --readback-foreground: #5f5955;
+  --subtle-foreground: #6b6561;
+  --timeline-accent: #7f5f57;
+  --file-accent: var(--timeline-accent);
+  --state-hover: rgb(43 39 37 / 0.05);
+  --state-active: rgb(43 39 37 / 0.08);
+  --surface-recessed: rgb(43 39 37 / 0.04);
+  --surface-recessed-solid: #f6f5f4;
+  --surface-recessed-soft-solid: #f8f7f6;
+  --surface-raised: rgb(43 39 37 / 0.02);
+  --surface-raised-solid: #fbfafa;
+  --surface-selected: rgb(43 39 37 / 0.08);
+  --surface-selected-border: rgb(43 39 37 / 0.2);
+  --destructive: #c22727;
+  --destructive-foreground: #ffffff;
+  --destructive-text: #c22727;
+  --attention: #c9860c;
+  --attention-foreground: var(--ink);
+  --warning: #dcb802;
+  --warning-text: #7a6000;
+  --success: #18a04a;
+  --success-foreground: #137036;
+  --diff-added: #137036;
+  --diff-removed: #c22727;
+  --pr-merged: #7c3aed;
+  --border: #ebe9e7;
+  --border-hairline: #ebe9e7;
+  --border-seam: #ebe9e7;
+  --input: #8f8985;
+  --ring: var(--primary);
+  --sidebar: #faf9f8;
+  --sidebar-foreground: var(--ink);
+  --sidebar-accent: #f1efee;
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: #ebe9e7;
+  --sidebar-ring: var(--primary);
+  --surface-scrim: color-mix(in oklab, var(--sidebar) 94%, transparent);
+  --shadow-color: rgb(22 18 16 / 0.08);
+  --shadow-2xs: 0 1px 0 0 rgb(22 18 16 / 0.03);
+  --shadow-xs: 0 1px 1px 0 rgb(22 18 16 / 0.04);
+  --shadow-sm: 0 1px 2px 0 rgb(22 18 16 / 0.05);
+  --shadow: 0 1px 3px 0 rgb(22 18 16 / 0.06);
+  --shadow-md:
+    0 4px 16px -2px rgb(22 18 16 / 0.08), 0 1px 2px 0 rgb(22 18 16 / 0.04);
+  --shadow-lg:
+    0 8px 24px -4px rgb(22 18 16 / 0.1), 0 1px 3px 0 rgb(22 18 16 / 0.05);
+  --shadow-xl:
+    0 12px 32px -6px rgb(22 18 16 / 0.12), 0 2px 4px 0 rgb(22 18 16 / 0.05);
+  --shadow-2xl: 0 20px 48px -8px rgb(22 18 16 / 0.16);
+  --shadow-lift: 0 -2px 12px -4px rgb(22 18 16 / 0.06);
+  --pill-shadow: none;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+    "Segoe UI", "Inter Variable", Inter, Roboto, sans-serif;
+  --radius: 0.5rem;
+  --bb-sidebar-row-height: 1.75rem;
+  --mx-markdown-link: var(--timeline-accent);
+  --mx-strip-hairline: var(--border-hairline);
+  --mx-past-row-opacity: 0.9;
+  --mx-faded-text-opacity: 100%;
+}
+
+.dark {
+  --canvas: #151211;
+  --ink: #d9d4d0;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: #1b1816;
+  --card-foreground: var(--ink);
+  --popover: #24201e;
+  --popover-foreground: var(--ink);
+  --primary: #ebe8e6;
+  --primary-foreground: #2b2725;
+  --secondary: #24201e;
+  --secondary-foreground: var(--ink);
+  --accent: #24201e;
+  --accent-foreground: var(--ink);
+  --muted: #2a2624;
+  --muted-foreground: #aaa49f;
+  --readback-foreground: #a8a29e;
+  --subtle-foreground: #9c9692;
+  --timeline-accent: #c9a391;
+  --file-accent: var(--timeline-accent);
+  --state-hover: rgb(255 255 255 / 0.05);
+  --state-active: rgb(255 255 255 / 0.08);
+  --surface-recessed: rgb(255 255 255 / 0.04);
+  --surface-recessed-solid: #1f1c1b;
+  --surface-recessed-soft-solid: #1c1918;
+  --surface-raised: rgb(255 255 255 / 0.02);
+  --surface-raised-solid: #1a1716;
+  --surface-selected: rgb(255 255 255 / 0.08);
+  --surface-selected-border: rgb(255 255 255 / 0.2);
+  --destructive: #f27474;
+  --destructive-foreground: #1d1a18;
+  --destructive-text: #f27474;
+  --attention: #edb036;
+  --attention-foreground: var(--canvas);
+  --warning: #fcd934;
+  --warning-text: #fcd934;
+  --success: #4cd982;
+  --success-foreground: #4cd982;
+  --diff-added: #4cd982;
+  --diff-removed: #f27474;
+  --pr-merged: #b794f6;
+  --border: #2b2725;
+  --border-hairline: #2b2725;
+  --border-seam: #2a2624;
+  --input: #7a7370;
+  --ring: var(--primary);
+  --sidebar: #1d1a18;
+  --sidebar-foreground: var(--ink);
+  --sidebar-accent: #292523;
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: #2b2725;
+  --sidebar-ring: var(--primary);
+  --surface-scrim: color-mix(in oklab, var(--sidebar) 94%, transparent);
+  --shadow-color: rgb(0 0 0 / 0.4);
+  --shadow-2xs: 0 1px 0 0 rgb(0 0 0 / 0.2);
+  --shadow-xs: 0 1px 1px 0 rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.32);
+  --shadow-md: 0 6px 20px -4px rgb(0 0 0 / 0.45), 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 10px 28px -6px rgb(0 0 0 / 0.5), 0 1px 3px 0 rgb(0 0 0 / 0.3);
+  --shadow-xl: 0 14px 36px -8px rgb(0 0 0 / 0.55), 0 2px 4px 0 rgb(0 0 0 / 0.3);
+  --shadow-2xl: 0 20px 48px -8px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 -2px 14px -4px rgb(0 0 0 / 0.35);
+  --pill-shadow: none;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+    "Segoe UI", "Inter Variable", Inter, Roboto, sans-serif;
+  --radius: 0.5rem;
+  --mx-markdown-link: var(--timeline-accent);
+  --mx-strip-hairline: var(--border-hairline);
+  --mx-past-row-opacity: 0.9;
+  --mx-faded-text-opacity: 100%;
+}
+
+@media (pointer: fine) {
+  :root {
+    --bb-app-chrome-row-height: 2.25rem;
+  }
+}
