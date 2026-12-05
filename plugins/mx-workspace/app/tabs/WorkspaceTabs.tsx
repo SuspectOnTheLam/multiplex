@@ -543,8 +543,8 @@ export function TabStrip({
               fit === "tight"
                 ? "sr-only"
                 : compact
-                  ? "min-w-24 shrink-[1000] pr-0"
-                  : "min-w-0 shrink-[1000] pr-2",
+                  ? "min-w-24 shrink-[1000000] pr-0"
+                  : "min-w-0 shrink-[1000000] pr-2",
             )}
           >
             {leading}

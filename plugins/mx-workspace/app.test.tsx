@@ -193,6 +193,29 @@ describe("header", () => {
     ).not.toBeNull();
   });
 
+  it("lets the workspace name take a shortfall whole so no tab title loses a fraction of a pixel", async () => {
+    renderSlot(title, headerProps, {
+      pluginId: "mx-workspace",
+      sdk: layoutSdk("mx-workspace/workspaces"),
+      sidebarThreads,
+    });
+    await screen.findByRole("tablist", { name: "Chats in this workspace" });
+    const strip = document.querySelector("[data-mx-workspace-tabs]");
+    const leading = strip?.firstElementChild;
+    expect(
+      leading?.querySelector("[data-mx-workspace-breadcrumb]"),
+    ).not.toBeNull();
+    const factor = Number(
+      /(?:^|\s)shrink-\[(\d+)\](?:\s|$)/u.exec(leading?.className ?? "")?.[1],
+    );
+    const nameWidth = 96;
+    const tabRowWidth = 6000;
+    const layoutUnit = 1 / 64;
+    const tabRowShare =
+      (nameWidth * tabRowWidth) / (factor * nameWidth + tabRowWidth);
+    expect(tabRowShare).toBeLessThan(layoutUnit);
+  });
+
   it("leaves no second row while the tabs sit in the header", async () => {
     const view = renderSlot(row, headerProps, {
       pluginId: "mx-workspace",
