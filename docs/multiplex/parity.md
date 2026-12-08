@@ -162,14 +162,14 @@ Some features appear in more than one table (for example once as a feature and o
 | 3.3-16 | Popover showing each MCP server's connection status for the chat's agent. | needs core change | core: plugins/provider-claude-code + mx-agent-tools | - |
 | 3.3-17 | Strip above composer: context used, session cost/tokens, 5h/7d limits, auth state. | partial | mx-workspace | - |
 | 3.3-18 | On a usage limit, wait and auto-resume at reset, with send-now/cancel controls. | done (bb) | plugins/provider-retry, plugins/account-pool | plugins/provider-retry/server.test.ts |
-| 3.3-19 | Footer under each turn with the files it changed, a details hover, and buttons to copy the last reply, fork, or reset. | done (Multiplex) | mx-checkpoints (footer, file list on hover, restore) + bb copy and fork | plugins/mx-checkpoints/app.test.tsx |
+| 3.3-19 | Footer under each turn with the files it changed, a details hover, and buttons to copy the last reply, fork, or reset. | done (Multiplex) | mx-checkpoints (footer on the turn's last top-level reply, found within the G26 turn range in pages of 100 events; file list on hover; restore) + bb copy and fork | plugins/mx-checkpoints/server.test.ts |
 | 3.3-20 | Collapse a turn's tool work into one counted row with failures; setting to never collapse. | partial | core: packages/thread-view | - |
 | 3.3-21 | Readable rows for each tool call with details. | done (bb) | packages/thread-view, apps/app | packages/thread-view/test/tool-call-parsing.test.ts |
 | 3.3-22 | Agent reasoning shown as collapsible rows with duration. | done (bb) | apps/app | apps/app/src/components/thread/timeline/TimelineReasoning.test.tsx |
 | 3.3-23 | Agent todo list shown live in the chat. | done (bb) | apps/app | packages/thread-view/test/todo-snapshot-extraction.test.ts |
 | 3.3-24 | Subagent work rows, plus a subagent badge on permission requests they raise. | partial | core: apps/app + packages/domain | - |
 | 3.3-25 | List running background tasks per chat, stop them, show waiting state. | done (bb) | apps/app, packages/agent-runtime | apps/app/src/components/promptbox/banner/ThreadBackgroundCommandsCard.test.tsx |
-| 3.3-26 | Roll a chat back to an earlier turn, optionally restoring files too. | done (Multiplex) | mx-checkpoints | plugins/mx-checkpoints/server.test.ts |
+| 3.3-26 | Roll a chat back to an earlier turn, optionally restoring files too. | done (Multiplex) | mx-checkpoints (offered only when the chat's agent can fork from that turn; a failed fork puts the files back) | plugins/mx-checkpoints/server.test.ts |
 | 3.3-27 | Fork the conversation at a turn into a new chat tab or a new workspace. | done (Multiplex) | apps/app + mx-workspace | apps/server/test/services/threads/thread-fork-history.test.ts |
 | 3.3-28 | Copy a message; concise or full copy of the whole chat. | partial | mx-workspace | - |
 | 3.3-29 | Search chats and find text within the open transcript. | done (bb) | apps/app | packages/db/test/data/thread-search.test.ts |
