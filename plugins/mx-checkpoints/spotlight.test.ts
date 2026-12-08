@@ -151,6 +151,22 @@ describe("spotlight", () => {
     ).toBe(`refs/multiplex/spotlight/${spotlightKey(main)}/before-stop`);
   });
 
+  it("leaves the main checkout clean after stopping when git converts line endings", async () => {
+    sh(main, "config", "core.autocrlf", "true");
+    write(workspace, "app.ts", "export const value = 2;\n");
+    rmSync(path.join(workspace, "README.md"));
+    const spotlight = manager();
+    await spotlight.start(workspace);
+    expect(read(main, "app.ts")).toBe("export const value = 2;\n");
+    expect(existsSync(path.join(main, "README.md"))).toBe(false);
+
+    await spotlight.stop(workspace);
+
+    expect(read(main, "app.ts")).toBe("export const value = 1;\n");
+    expect(read(main, "README.md")).toBe("readme\n");
+    expect(sh(main, "status", "--porcelain")).toBe("");
+  });
+
   it("stops syncing when the main checkout drifts and still restores it", async () => {
     write(workspace, "app.ts", "export const value = 2;\n");
     const spotlight = manager();

@@ -307,21 +307,72 @@ export function createGit(run: GitRunner) {
       removals = removals.filter((file) => tracked.has(file));
     }
     if (writes.length > 0) {
+      const staged = await stagedEntries(root, undefined);
       await withTempIndex(args.tempDir, async (indexFile) => {
         const env = { GIT_INDEX_FILE: indexFile };
         await git(["read-tree", args.target], { cwd: root, env });
-        for (let start = 0; start < writes.length; start += PATH_BATCH) {
-          const batch = writes.slice(start, start + PATH_BATCH);
-          for (const file of batch) await removeBlocking(root, file);
-          await git(["checkout-index", "-f", "--", ...batch], {
-            cwd: root,
-            env,
-          });
+        const wanted = await stagedEntries(root, env);
+        const fromIndex: string[] = [];
+        const fromTarget: string[] = [];
+        for (const file of writes) {
+          const entry = wanted.get(file);
+          if (entry !== undefined && entry === staged.get(file)) {
+            fromIndex.push(file);
+          } else {
+            fromTarget.push(file);
+          }
         }
+        const leftover = await checkoutPaths(root, fromIndex, undefined).then(
+          () => [],
+          (error: unknown) => {
+            if (error instanceof GitCommandError) return fromIndex;
+            throw error;
+          },
+        );
+        await checkoutPaths(root, [...leftover, ...fromTarget], env);
       });
     }
     for (const file of removals) await removeFile(root, file);
     return { written: writes.length, deleted: removals.length };
+  }
+
+  async function stagedEntries(
+    root: string,
+    env: Record<string, string> | undefined,
+  ): Promise<Map<string, string>> {
+    const out = await git(["ls-files", "-s", "-z"], {
+      cwd: root,
+      ...(env === undefined ? {} : { env }),
+      maxBuffer: 256 * 1024 * 1024,
+    });
+    const entries = new Map<string, string>();
+    for (const record of out.split("\0")) {
+      const match = /^(\d+) ([0-9a-f]+) 0\t(.+)$/su.exec(record);
+      if (match === null) continue;
+      entries.set(match[3] ?? "", `${match[1] ?? ""} ${match[2] ?? ""}`);
+    }
+    return entries;
+  }
+
+  async function checkoutPaths(
+    root: string,
+    files: readonly string[],
+    env: Record<string, string> | undefined,
+  ): Promise<void> {
+    for (let start = 0; start < files.length; start += PATH_BATCH) {
+      const batch = files.slice(start, start + PATH_BATCH);
+      for (const file of batch) await removeBlocking(root, file);
+      await git(
+        [
+          "checkout-index",
+          "-f",
+          ...(env === undefined ? ["-u"] : []),
+          "--",
+          ...batch,
+        ],
+        { cwd: root, ...(env === undefined ? {} : { env }) },
+      );
+    }
   }
 
   async function deleteRefs(root: string, prefix: string): Promise<number> {
