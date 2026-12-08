@@ -32,7 +32,13 @@ describe("brand", () => {
       docsUrl: "https://multiplex.build/docs",
       repositoryUrl: "https://github.com/SuspectOnTheLam/multiplex",
       defaultThemeId: "plugin:mx-theme:multiplex",
-      bundledPluginIds: ["mx-theme", "mx-workspace"],
+      bundledPluginIds: [
+        "mx-theme",
+        "mx-workspace",
+        "mx-checkpoints",
+        "mx-files",
+        "mx-linear",
+      ],
       layout: { sidebarDefaultWidth: 260, sidePanelDefaultWidthPercent: 32 },
     });
   });

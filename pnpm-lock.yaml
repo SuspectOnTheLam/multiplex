@@ -1887,6 +1887,15 @@ importers:
       bb-plugin-monaco-editor:
         specifier: workspace:*
         version: link:../../plugins/monaco-editor
+      bb-plugin-mx-checkpoints:
+        specifier: workspace:*
+        version: link:../../plugins/mx-checkpoints
+      bb-plugin-mx-files:
+        specifier: workspace:*
+        version: link:../../plugins/mx-files
+      bb-plugin-mx-linear:
+        specifier: workspace:*
+        version: link:../../plugins/mx-linear
       bb-plugin-mx-theme:
         specifier: workspace:*
         version: link:../../plugins/mx-theme

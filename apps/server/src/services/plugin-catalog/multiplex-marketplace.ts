@@ -42,6 +42,38 @@ export const MULTIPLEX_CATALOG_ENTRIES: MarketplaceManifestV2["plugins"] = [
     author: MULTIPLEX_PLUGIN_AUTHOR,
     source: multiplexRepositorySource("mx-workspace"),
   },
+  {
+    id: "mx-checkpoints",
+    displayName: "Checkpoints",
+    description:
+      "Per-turn file checkpoints for every chat: see what each turn changed, roll a workspace back to any turn, and fork a new workspace from a checkpoint.",
+    icon: "RotateCcw",
+    category: "code-and-reviews",
+    tags: ["checkpoints", "rollback", "git"],
+    author: MULTIPLEX_PLUGIN_AUTHOR,
+    source: multiplexRepositorySource("mx-checkpoints"),
+  },
+  {
+    id: "mx-files",
+    displayName: "Files",
+    description:
+      "Search file contents across a workspace, browse every file in a tree, and see the artifacts agents produced.",
+    icon: "Search",
+    category: "file-viewers-and-editors",
+    tags: ["search", "files", "artifacts"],
+    author: MULTIPLEX_PLUGIN_AUTHOR,
+    source: multiplexRepositorySource("mx-files"),
+  },
+  {
+    id: "mx-linear",
+    displayName: "Linear",
+    description: `Linear issues in ${BRAND.productName} with a personal API key: browse and search your issues, mention them in chats, start a workspace from one, and link its pull request back.`,
+    icon: "ListTodo",
+    category: "tasks-and-workflows",
+    tags: ["linear", "issues"],
+    author: MULTIPLEX_PLUGIN_AUTHOR,
+    source: multiplexRepositorySource("mx-linear"),
+  },
 ];
 
 export const BUNDLED_MULTIPLEX_MARKETPLACE: MarketplaceManifestV2 = {

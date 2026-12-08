@@ -619,6 +619,16 @@ On conflicts, take upstream's code and re-apply the call (one line each in the r
   (`frontend-renderer-slots.md`, `frontend-core-slots.md`, `frontend-navigation.md`, `frontend-thread-list.md`,
   `backend-foundation.md`, `backend-events.md`).
 
+**8s. Wave F4: bundled `mx-checkpoints`, `mx-files` and `mx-linear`**
+- The three plugins live in `plugins/mx-*` (no upstream counterpart). Core files touched to ship them:
+  `apps/server/src/services/plugins/builtin-registry.ts` (`MULTIPLEX_PLUGINS`, auto-installed and
+  enabled), `apps/server/src/services/plugin-catalog/multiplex-marketplace.ts` (catalog entries, mirrored in
+  `cloud/catalog/multiplex-official.json`), `packages/bundled-plugins/package.json` and its `pnpm-lock.yaml`
+  importer, `scripts/forkable-plugins.json`, and `packages/domain/src/brand.ts` (`bundledPluginIds`).
+- Tests: `apps/server/test/services/plugins/builtin-registry.test.ts` (unprefixed id list),
+  `packages/config/test/brand.test.ts`; the catalog tests read `MULTIPLEX_PLUGINS`, so they need no edit.
+  On conflicts, keep upstream's lists and re-add the `mx-*` lines.
+
 **9. Tests that assert the values above**
 - Updated expectations in `packages/config/test`, `packages/bb-app/test`, `apps/cli/src/__tests__`,
   `packages/{domain,server-archive}/test`, `packages/provider-bridge-acp/src/**/*.test.ts`,

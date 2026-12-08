@@ -324,6 +324,21 @@ export const MULTIPLEX_PLUGINS = [
     pluginId: "mx-workspace",
     defaultEnabled: true,
   },
+  {
+    name: "mx-checkpoints",
+    pluginId: "mx-checkpoints",
+    defaultEnabled: true,
+  },
+  {
+    name: "mx-files",
+    pluginId: "mx-files",
+    defaultEnabled: true,
+  },
+  {
+    name: "mx-linear",
+    pluginId: "mx-linear",
+    defaultEnabled: true,
+  },
 ].map((plugin): BundledPluginDefinition => ({
   ...plugin,
   autoInstall: true,
