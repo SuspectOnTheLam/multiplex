@@ -12,9 +12,11 @@
     "name": "Files",
     "description": "Search file contents across a workspace, browse every file in a tree, and see the artifacts agents produced.",
     "branding": {
-      "icon": "FileSearch"
+      "icon": "Search"
     },
-    "server": "./server.ts"
+    "server": "./server.ts",
+    "app": "./app.tsx",
+    "host": "./host.ts"
   },
   "keywords": [
     "bb-plugin"

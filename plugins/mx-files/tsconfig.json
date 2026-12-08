@@ -16,5 +16,5 @@
       "@/*": ["../../packages/shared-ui/src/*"]
     }
   },
-  "include": ["*.ts", "*.tsx", "app/**/*.ts", "app/**/*.tsx"]
+  "include": ["*.ts", "*.tsx", "app/**/*.ts", "app/**/*.tsx", "host/**/*.ts"]
 }
