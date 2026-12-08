@@ -3,18 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Open Linear issues as workspaces: browse and search your issues, start a chat from one, and link the branch back to the issue.",
+  "description": "Linear issues in Multiplex with a personal API key: browse and search your issues, mention them in chats, start a workspace from one, and link its pull request back.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.215"
   },
   "bb": {
     "name": "Linear",
-    "description": "Open Linear issues as workspaces: browse and search your issues, start a chat from one, and link the branch back to the issue.",
+    "description": "Linear issues in Multiplex with a personal API key: browse and search your issues, mention them in chats, start a workspace from one, and link its pull request back.",
     "branding": {
       "icon": "ListTodo"
     },
-    "server": "./server.ts"
+    "server": "./server.ts",
+    "app": "./app.tsx"
   },
   "keywords": [
     "bb-plugin"
