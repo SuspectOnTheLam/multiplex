@@ -77,13 +77,19 @@ export function createCheckpointsPlugin(
       await Promise.race([work, wait(hookBudget)]);
       return { action: "proceed" };
     });
-    bb.events.on("thread.active", ({ thread }) => checkpoints.onActive(thread));
-    bb.events.on("thread.idle", ({ thread }) =>
-      checkpoints.onSettled(thread, false),
+    bb.events.on("experimental_turn.started", ({ thread, sequence }) =>
+      checkpoints.onTurnStarted(thread, sequence),
     );
-    bb.events.on("thread.failed", ({ thread }) =>
-      checkpoints.onSettled(thread, true),
+    bb.events.on(
+      "experimental_turn.completed",
+      ({ thread, sequence, startedSequence, status }) =>
+        checkpoints.onTurnCompleted(
+          thread,
+          { startSeq: startedSequence, endSeq: sequence },
+          status === "failed",
+        ),
     );
+    bb.events.on("thread.failed", ({ thread }) => checkpoints.onFailed(thread));
     bb.events.on("thread.deleted", ({ thread }) =>
       checkpoints.onDeleted(thread.id),
     );

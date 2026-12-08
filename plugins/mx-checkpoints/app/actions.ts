@@ -10,22 +10,43 @@ import {
   restoreRequest,
   rollbackRequest,
 } from "./confirm.js";
-import { useCheckpointList } from "./data.js";
-import { actionTurn, CHECKPOINTS_TAB } from "./model.js";
+import { useCheckpointList, useForkSupport } from "./data.js";
+import {
+  actionTurn,
+  canForkTurn,
+  CHECKPOINTS_TAB,
+  type ForkSupport,
+} from "./model.js";
 
-export type ActionData = readonly CheckpointView[];
+export interface ActionData {
+  checkpoints: readonly CheckpointView[];
+  fork: ForkSupport;
+}
 type ItemInput = ExperimentalMessageActionItemInput<ActionData>;
 
 export function useActionData({
   threadId,
 }: ExperimentalMessageActionDataInput): ActionData {
-  return useCheckpointList(threadId).checkpoints;
+  const { checkpoints } = useCheckpointList(threadId);
+  const fork = useForkSupport(threadId);
+  return { checkpoints, fork };
 }
 
 function turnOf(input: ItemInput): CheckpointView | null {
   if (input.message.role !== "assistant" || !input.message.experimental_settled)
     return null;
-  return actionTurn(input.data, input.message.experimental_messageSeq);
+  return actionTurn(
+    input.data.checkpoints,
+    input.message.experimental_messageSeq,
+  );
+}
+
+function forkableTurnOf(input: ItemInput): CheckpointView | null {
+  const checkpoint = turnOf(input);
+  if (checkpoint === null) return null;
+  return canForkTurn(input.data.checkpoints, checkpoint.turn, input.data.fork)
+    ? checkpoint
+    : null;
 }
 
 export function showChangesItem(
@@ -66,7 +87,7 @@ export function restoreItem(
 export function rollbackItem(
   input: ItemInput,
 ): ExperimentalMessageAction | null {
-  const checkpoint = turnOf(input);
+  const checkpoint = forkableTurnOf(input);
   if (checkpoint === null) return null;
   return {
     label: "Roll back chat and files to here",
@@ -83,7 +104,7 @@ export function rollbackItem(
 }
 
 export function forkItem(input: ItemInput): ExperimentalMessageAction | null {
-  const checkpoint = turnOf(input);
+  const checkpoint = forkableTurnOf(input);
   if (checkpoint === null) return null;
   return {
     label: "Fork to new workspace at this turn",

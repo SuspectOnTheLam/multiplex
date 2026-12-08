@@ -63,16 +63,13 @@ export function restoreRequest(args: {
   turn: number;
   point: "start" | "end";
 }): ConfirmRequest {
-  const where =
-    args.point === "end"
-      ? `as they were after turn ${args.turn}`
-      : `as they were before turn ${args.turn}`;
+  const when = args.point === "end" ? "after" : "before";
   return {
-    title: `Restore files to turn ${args.turn}?`,
-    description: `Every file in this workspace goes back ${where}. Changes made since then are saved in a safety checkpoint first, so you can undo this from the Checkpoints tab. The chat itself is not changed.`,
+    title: `Restore files to ${when} turn ${args.turn}?`,
+    description: `Every file in this workspace goes back to how it was ${when} turn ${args.turn}. Changes made since then are saved in a safety checkpoint first, so you can undo this from the Checkpoints tab. The chat itself is not changed.`,
     confirmLabel: "Restore files",
     destructive: true,
-    success: `Files restored to turn ${args.turn}.`,
+    success: `Files restored to how they were ${when} turn ${args.turn}.`,
     operation: { method: "restore", input: args },
   };
 }

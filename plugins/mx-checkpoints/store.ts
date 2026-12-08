@@ -338,4 +338,10 @@ export class CheckpointStore {
       .get(threadId, id) as RawRestore | undefined;
     return raw === undefined ? null : toRestore(raw);
   }
+
+  removeRestore(threadId: string, id: string): void {
+    this.db
+      .prepare("DELETE FROM restores WHERE thread_id = ? AND id = ?")
+      .run(threadId, id);
+  }
 }

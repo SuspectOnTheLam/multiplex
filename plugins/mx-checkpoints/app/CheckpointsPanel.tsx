@@ -21,14 +21,16 @@ import {
   spotlightStartRequest,
   undoRequest,
 } from "./confirm.js";
-import { useCheckpointList } from "./data.js";
+import { useCheckpointList, useForkSupport } from "./data.js";
 import {
+  canForkTurn,
   CHECKPOINTS_TAB,
   compactCount,
   filesLabel,
   relativeTime,
   statusWord,
   totals,
+  type ForkSupport,
 } from "./model.js";
 
 function SpotlightCard({ environmentId }: { environmentId: string }) {
@@ -195,11 +197,13 @@ function turnState(checkpoint: CheckpointView, now: number): string {
 function TurnRow({
   checkpoint,
   expanded,
+  forkable,
   onToggle,
   now,
 }: {
   checkpoint: CheckpointView;
   expanded: boolean;
+  forkable: boolean;
   onToggle(): void;
   now: number;
 }) {
@@ -270,7 +274,7 @@ function TurnRow({
             >
               Restore to before turn {turn}
             </Button>
-            {sourceSeqEnd !== null && checkpoint.hasEnd ? (
+            {forkable && sourceSeqEnd !== null && checkpoint.hasEnd ? (
               <>
                 <Button
                   size="sm"
@@ -313,9 +317,11 @@ function TurnRow({
 function TurnList({
   checkpoints,
   targetTurn,
+  fork,
 }: {
   checkpoints: readonly CheckpointView[];
   targetTurn: number | null;
+  fork: ForkSupport;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(
     () => new Set(targetTurn === null ? [] : [targetTurn]),
@@ -330,6 +336,7 @@ function TurnList({
           checkpoint={checkpoint}
           now={now}
           expanded={expanded.has(checkpoint.turn)}
+          forkable={canForkTurn(checkpoints, checkpoint.turn, fork)}
           onToggle={() => {
             setExpanded((current) => {
               const next = new Set(current);
@@ -349,6 +356,7 @@ export function CheckpointsPanel({
   environment,
 }: ExperimentalThreadTabProps) {
   const { checkpoints, restores, isLoading } = useCheckpointList(threadId);
+  const fork = useForkSupport(threadId);
   const target = useFixedTabTarget(CHECKPOINTS_TAB);
   const latestRestore = restores[0] ?? null;
   return (
@@ -373,6 +381,7 @@ export function CheckpointsPanel({
           key={target?.sequence ?? "none"}
           checkpoints={checkpoints}
           targetTurn={target?.target.turn ?? null}
+          fork={fork}
         />
       )}
     </div>

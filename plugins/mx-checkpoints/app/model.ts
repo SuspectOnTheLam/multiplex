@@ -59,6 +59,21 @@ export function actionTurn(
   return checkpoint;
 }
 
+export interface ForkSupport {
+  fork: boolean;
+  rewind: boolean;
+}
+
+export function canForkTurn(
+  checkpoints: readonly CheckpointView[],
+  turn: number,
+  support: ForkSupport,
+): boolean {
+  if (!support.fork) return false;
+  if (support.rewind) return true;
+  return checkpoints.at(-1)?.turn === turn;
+}
+
 export function totals(files: readonly FileChange[]): {
   additions: number;
   deletions: number;

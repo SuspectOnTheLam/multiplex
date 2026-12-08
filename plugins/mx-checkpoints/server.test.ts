@@ -37,7 +37,13 @@ let events: Array<{
 let threadStatuses: Record<string, ThreadStatus> = {};
 let environments: Record<string, Environment> = {};
 let forks: unknown[] = [];
+let forkFailure: string | null = null;
+let providerFork = { supportsFork: true, supportsSessionRewind: true };
+let deletedEnvironments: string[] = [];
+let eventLimits: number[] = [];
 let ids = 0;
+
+const EVENT_LIMIT = 100;
 
 function sh(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, {
@@ -139,11 +145,23 @@ async function load() {
             limit?: string;
             types?: readonly string[];
             afterSeq?: string;
+            beforeSeq?: string;
           }) => {
+            const limit = Number(args.limit ?? EVENT_LIMIT);
+            eventLimits.push(limit);
+            if (limit > EVENT_LIMIT) {
+              throw new Error(
+                `Thread event limit cannot exceed ${EVENT_LIMIT}`,
+              );
+            }
             const after =
               args.afterSeq === undefined ? -1 : Number(args.afterSeq);
+            const before =
+              args.beforeSeq === undefined
+                ? Number.POSITIVE_INFINITY
+                : Number(args.beforeSeq);
             const rows = events
-              .filter((row) => row.seq > after)
+              .filter((row) => row.seq > after && row.seq < before)
               .filter(
                 (row) =>
                   args.types === undefined || args.types.includes(row.type),
@@ -153,7 +171,7 @@ async function load() {
                   ? right.seq - left.seq
                   : left.seq - right.seq,
               )
-              .slice(0, Number(args.limit ?? 100));
+              .slice(0, limit);
             return rows.map((row) => ({
               id: `e${row.seq}`,
               scope: "thread",
@@ -167,6 +185,7 @@ async function load() {
           makeThreadResponse({
             id: threadId,
             environmentId: "env-1",
+            providerId: "agent",
             title: "Fix the thing",
           }),
         list: async () =>
@@ -174,9 +193,16 @@ async function load() {
             makeThreadResponse({ id, environmentId: "env-1", status }),
           ),
         fork: async (args: unknown) => {
+          if (forkFailure !== null) throw new Error(forkFailure);
           forks.push(args);
           return makeThreadResponse({ id: `thr_fork_${forks.length}` });
         },
+      },
+      providers: {
+        list: async () => [
+          { id: "other", capabilities: { supportsFork: false } },
+          { id: "agent", capabilities: providerFork },
+        ],
       },
       environments: {
         get: async ({ environmentId }: { environmentId: string }) => {
@@ -191,7 +217,10 @@ async function load() {
           environments["env-2"] = created;
           return created;
         },
-        delete: async () => ({ ok: true }),
+        delete: async ({ environmentId }: { environmentId: string }) => {
+          deletedEnvironments.push(environmentId);
+          return { ok: true };
+        },
       },
     } as never,
   });
@@ -208,6 +237,7 @@ async function load() {
 async function runTurn(
   loaded: Awaited<ReturnType<typeof load>>,
   edit: () => void,
+  options: { toolCallsAfterReply?: number } = {},
 ) {
   event("client/turn/requested");
   await expect(
@@ -218,11 +248,35 @@ async function runTurn(
       }),
     ),
   ).resolves.toEqual({ action: "proceed" });
-  await loaded.host.harness.behavior.emitThreadEvent("thread.active", {
-    thread: thread("active"),
-  });
+  const started = event("turn/started");
+  await loaded.host.harness.behavior.emitThreadEvent(
+    "experimental_turn.started",
+    { thread: thread("active"), turnId: `turn-${started}`, sequence: started },
+  );
   edit();
   const footer = assistantMessage("done");
+  for (let index = 0; index < (options.toolCallsAfterReply ?? 0); index += 1) {
+    event("item/completed", {
+      item: {
+        type: "agentMessage",
+        id: `sub${seq}`,
+        text: "subagent",
+        parentToolCallId: "tool-1",
+      },
+    });
+  }
+  const completed = event("turn/completed");
+  await loaded.host.harness.behavior.emitThreadEvent(
+    "experimental_turn.completed",
+    {
+      thread: thread("active"),
+      turnId: `turn-${started}`,
+      sequence: completed,
+      startedSequence: started,
+      status: "completed",
+    },
+  );
+  event("thread/status");
   await loaded.host.harness.behavior.emitThreadEvent("thread.idle", {
     thread: thread("idle"),
     lastAssistantText: "done",
@@ -247,6 +301,10 @@ beforeEach(() => {
   threadStatuses = { thr_1: "idle" };
   environments = { "env-1": environment("env-1", repo) };
   forks = [];
+  forkFailure = null;
+  providerFork = { supportsFork: true, supportsSessionRewind: true };
+  deletedEnvironments = [];
+  eventLimits = [];
   ids = 0;
 });
 
@@ -272,7 +330,7 @@ describe("turn checkpoints", () => {
           hasStart: true,
           hasEnd: true,
           footerSeq: footer,
-          endSeq: footer,
+          endSeq: footer + 1,
           files: [
             {
               path: "README.md",
@@ -297,6 +355,71 @@ describe("turn checkpoints", () => {
     expect(sh(repo, "status", "--porcelain")).toBe(
       " M README.md\n?? src/new.ts\n",
     );
+  });
+
+  it("finds the turn's last reply among more events than one page holds", async () => {
+    const loaded = await load();
+    const footer = await runTurn(
+      loaded,
+      () => write(repo, "README.md", "paged\n"),
+      { toolCallsAfterReply: 250 },
+    );
+    const list = (await loaded.host.harness.behavior.callRpc("list", {
+      threadId: "thr_1",
+    })) as { checkpoints: Array<{ footerSeq: number | null }> };
+    expect(list.checkpoints[0]?.footerSeq).toBe(footer);
+    expect(eventLimits.length).toBeGreaterThan(0);
+    expect(Math.max(...eventLimits)).toBeLessThanOrEqual(EVENT_LIMIT);
+  });
+
+  it("ignores a late completion of an earlier turn", async () => {
+    const loaded = await load();
+    const footer = await runTurn(loaded, () =>
+      write(repo, "README.md", "one\n"),
+    );
+    event("client/turn/requested");
+    await loaded.hook(
+      makeMessageDispatchHookContext({
+        thread: thread("idle"),
+        environment: environments["env-1"] ?? null,
+      }),
+    );
+    await loaded.host.harness.behavior.emitThreadEvent(
+      "experimental_turn.completed",
+      {
+        thread: thread("idle"),
+        turnId: "turn-old",
+        sequence: footer + 1,
+        startedSequence: 2,
+        status: "completed",
+      },
+    );
+    const list = (await loaded.host.harness.behavior.callRpc("list", {
+      threadId: "thr_1",
+    })) as { checkpoints: Array<{ turn: number; status: string }> };
+    expect(list.checkpoints.map((row) => [row.turn, row.status])).toEqual([
+      [1, "done"],
+      [2, "running"],
+    ]);
+  });
+
+  it("closes a turn when the chat fails before the turn starts", async () => {
+    const loaded = await load();
+    event("client/turn/requested");
+    await loaded.hook(
+      makeMessageDispatchHookContext({
+        thread: thread("idle"),
+        environment: environments["env-1"] ?? null,
+      }),
+    );
+    await loaded.host.harness.behavior.emitThreadEvent("thread.failed", {
+      thread: thread("error"),
+      error: "provider crashed",
+    });
+    const list = (await loaded.host.harness.behavior.callRpc("list", {
+      threadId: "thr_1",
+    })) as { checkpoints: Array<{ status: string }> };
+    expect(list.checkpoints.map((row) => row.status)).toEqual(["failed"]);
   });
 
   it("does not open a second turn when the same dispatch is attempted again", async () => {
@@ -410,7 +533,113 @@ describe("rollback", () => {
   });
 });
 
+describe("rollback without a working fork", () => {
+  it("refuses before touching files when the chat's agent cannot fork", async () => {
+    const loaded = await load();
+    const footer = await runTurn(loaded, () =>
+      write(repo, "notes.txt", "one\n"),
+    );
+    await runTurn(loaded, () => write(repo, "notes.txt", "two\n"));
+    providerFork = { supportsFork: false, supportsSessionRewind: false };
+    await expect(
+      loaded.host.harness.behavior.callRpc("rollbackChat", {
+        threadId: "thr_1",
+        turn: 1,
+        sourceSeqEnd: footer,
+      }),
+    ).rejects.toThrow(/cannot fork/u);
+    expect(read(repo, "notes.txt")).toBe("two\n");
+    const list = (await loaded.host.harness.behavior.callRpc("list", {
+      threadId: "thr_1",
+    })) as { restores: unknown[] };
+    expect(list.restores).toEqual([]);
+  });
+
+  it("refuses an earlier turn when the agent can only fork at the latest one", async () => {
+    const loaded = await load();
+    const first = await runTurn(loaded, () =>
+      write(repo, "notes.txt", "one\n"),
+    );
+    const second = await runTurn(loaded, () =>
+      write(repo, "notes.txt", "two\n"),
+    );
+    providerFork = { supportsFork: true, supportsSessionRewind: false };
+    await expect(
+      loaded.host.harness.behavior.callRpc("rollbackChat", {
+        threadId: "thr_1",
+        turn: 1,
+        sourceSeqEnd: first,
+      }),
+    ).rejects.toThrow(/latest turn/u);
+    expect(read(repo, "notes.txt")).toBe("two\n");
+    await expect(
+      loaded.host.harness.behavior.callRpc("rollbackChat", {
+        threadId: "thr_1",
+        turn: 2,
+        sourceSeqEnd: second,
+      }),
+    ).resolves.toEqual({ threadId: "thr_fork_1" });
+  });
+
+  it("puts the files back when the fork itself fails", async () => {
+    const loaded = await load();
+    const footer = await runTurn(loaded, () =>
+      write(repo, "notes.txt", "one\n"),
+    );
+    await runTurn(loaded, () => {
+      write(repo, "notes.txt", "two\n");
+      write(repo, "extra.txt", "extra\n");
+    });
+    forkFailure = "Provider agent does not support thread forks";
+    await expect(
+      loaded.host.harness.behavior.callRpc("rollbackChat", {
+        threadId: "thr_1",
+        turn: 1,
+        sourceSeqEnd: footer,
+      }),
+    ).rejects.toThrow(/could not be forked/u);
+    expect(read(repo, "notes.txt")).toBe("two\n");
+    expect(read(repo, "extra.txt")).toBe("extra\n");
+    const list = (await loaded.host.harness.behavior.callRpc("list", {
+      threadId: "thr_1",
+    })) as { restores: unknown[] };
+    expect(list.restores).toEqual([]);
+  });
+});
+
 describe("fork to a new workspace", () => {
+  it("deletes the new workspace when the fork fails", async () => {
+    const loaded = await load();
+    const footer = await runTurn(loaded, () =>
+      write(repo, "feature.ts", "feature\n"),
+    );
+    forkFailure = "Provider agent does not support thread forks";
+    await expect(
+      loaded.host.harness.behavior.callRpc("forkToWorkspace", {
+        threadId: "thr_1",
+        turn: 1,
+        sourceSeqEnd: footer,
+      }),
+    ).rejects.toThrow(/could not be forked/u);
+    expect(deletedEnvironments).toEqual(["env-2"]);
+  });
+
+  it("refuses before creating a workspace when the agent cannot fork", async () => {
+    const loaded = await load();
+    const footer = await runTurn(loaded, () =>
+      write(repo, "feature.ts", "feature\n"),
+    );
+    providerFork = { supportsFork: false, supportsSessionRewind: false };
+    await expect(
+      loaded.host.harness.behavior.callRpc("forkToWorkspace", {
+        threadId: "thr_1",
+        turn: 1,
+        sourceSeqEnd: footer,
+      }),
+    ).rejects.toThrow(/cannot fork/u);
+    expect(environments["env-2"]).toBeUndefined();
+  });
+
   it("creates a worktree whose files match the turn's checkpoint", async () => {
     const loaded = await load();
     const footer = await runTurn(loaded, () => {

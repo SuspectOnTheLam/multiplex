@@ -32,6 +32,14 @@ are saved as a safety checkpoint, and the tab offers _Undo restore_ for the most
 recent one. Restores are refused while any chat in the same workspace is
 working.
 
+_Roll back chat_ and _Fork to new workspace_ continue the conversation in a new
+chat, so they are only offered when the chat's agent can fork it from that
+turn: agents that cannot fork at all never show them, and agents that can only
+fork from the end of a conversation show them on the latest turn only. The
+server checks the same thing before it changes any file. If the fork still
+fails, a roll back puts the files back as they were and removes its safety
+entry, and a fork to a new workspace deletes the workspace it created.
+
 ## Spotlight
 
 Spotlight copies a workspace's changes into the project's main checkout so you
@@ -59,10 +67,14 @@ under `refs/multiplex/spotlight/<id>/`. Files your `.gitignore` excludes are
 not saved and are never changed by a restore. When a chat is deleted, its
 checkpoint refs are removed and git can clean up the data.
 
-Turn boundaries come from bb's `message.dispatch` hook (a turn starts) and the
-`thread.active`, `thread.idle` and `thread.failed` events. Turns that skip the
-dispatch hook, such as an edited message being sent again, are picked up when
-the chat becomes active.
+The "before" checkpoint is taken in bb's `message.dispatch` hook, so it is
+saved before the agent can act. The turn's exact range of thread events comes
+from the `experimental_turn.started` and `experimental_turn.completed` events:
+the footer goes on the last top-level reply inside that range, found by paging
+backwards through the turn's events 100 at a time (the most the server returns
+per request). Turns that skip the dispatch hook, such as an edited message
+being sent again, are picked up when their turn starts. `thread.failed` closes a
+turn that failed before it started.
 
 The plugin has three parts:
 

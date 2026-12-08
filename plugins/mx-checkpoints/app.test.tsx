@@ -9,9 +9,14 @@ import {
 import type { ComponentType } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
-import { experimental_makeActionContext as makeActionContext } from "@get-bb/plugin-sdk/testing";
+import {
+  experimental_makeActionContext as makeActionContext,
+  makeThreadResponse,
+} from "@get-bb/plugin-sdk/testing";
 import type {
   ExperimentalMessageActionItemInput,
+  ExperimentalThreadState,
+  PluginProvidersState,
   ExperimentalMessageMetadataProps,
   ExperimentalThreadTabProps,
   ThreadChatMessageReference,
@@ -19,7 +24,14 @@ import type {
 import type { CheckpointView, SpotlightStatus } from "./contract.js";
 import { checkpointsRpcContract } from "./contract.js";
 import { clearConfirm, currentConfirm } from "./app/confirm.js";
-import { actionTurn, footerTurn, turnForSeq } from "./app/model.js";
+import type { ActionData } from "./app/actions.js";
+import {
+  actionTurn,
+  canForkTurn,
+  footerTurn,
+  turnForSeq,
+  type ForkSupport,
+} from "./app/model.js";
 
 const app = await loadPluginApp(() => import("./app"));
 
@@ -82,6 +94,46 @@ const noSpotlight: SpotlightStatus = {
   session: null,
 };
 
+type Provider = PluginProvidersState["providers"][number];
+
+function provider(fork: ForkSupport): Provider {
+  return {
+    id: "agent",
+    pluginId: "agent",
+    displayName: "Agent",
+    logoUrl: null,
+    available: true,
+    maintenance: { health: false, usage: false, installation: false },
+    capabilities: {
+      supportsThreadArchive: false,
+      supportsThreadRename: false,
+      supportsServiceTier: false,
+      supportsNativeUserQuestion: false,
+      supportsFork: fork.fork,
+      supportsSessionRewind: fork.rewind,
+      modelCatalogScope: "workspace",
+      permissionModes: ["full"],
+    },
+    composerActions: [],
+    completedTurnDisplay: "collapse",
+  } as Provider;
+}
+
+function forkEnv(fork: ForkSupport) {
+  const threads: Record<string, ExperimentalThreadState> = {
+    thr_1: {
+      status: "ready",
+      thread: makeThreadResponse({
+        id: "thr_1",
+        providerId: "agent",
+      }) as unknown as NonNullable<ExperimentalThreadState["thread"]>,
+    },
+  };
+  return { providers: { providers: [provider(fork)] }, threads };
+}
+
+const FULL_FORK: ForkSupport = { fork: true, rewind: true };
+
 function listRpc() {
   return { checkpoints, restores: [] };
 }
@@ -105,7 +157,9 @@ function message(
 
 function itemInput(
   overrides: Partial<ThreadChatMessageReference> = {},
-): ExperimentalMessageActionItemInput<readonly CheckpointView[]> & {
+  fork: ForkSupport = FULL_FORK,
+  list: readonly CheckpointView[] = checkpoints,
+): ExperimentalMessageActionItemInput<ActionData> & {
   calls: ReturnType<typeof makeActionContext>["calls"];
 } {
   const context = makeActionContext();
@@ -113,7 +167,7 @@ function itemInput(
     ...context,
     message: message(overrides),
     requestEdit: null,
-    data: checkpoints,
+    data: { checkpoints: list, fork },
   };
 }
 
@@ -210,7 +264,7 @@ describe("message actions", () => {
       throw new Error(`missing ${id}`);
     }
     return registration.experimental_item as (
-      input: ExperimentalMessageActionItemInput<readonly CheckpointView[]>,
+      input: ExperimentalMessageActionItemInput<ActionData>,
     ) => { label: string; run(input: unknown): void } | null;
   };
 
@@ -229,13 +283,41 @@ describe("message actions", () => {
     }
   });
 
+  it("offers roll back and fork only when the chat's agent can fork from that turn", () => {
+    const finished = checkpoints.slice(0, 2);
+    for (const id of ["rollback-chat", "fork-workspace-at-turn"]) {
+      const none = { fork: false, rewind: false };
+      expect(item(id)(itemInput({}, none))).toBeNull();
+      const tip = { fork: true, rewind: false };
+      expect(item(id)(itemInput({}, tip))).toBeNull();
+      expect(item(id)(itemInput({}, tip, finished))).toBeNull();
+      expect(
+        item(id)(
+          itemInput(
+            { sourceSeqEnd: 38, experimental_messageSeq: 38 },
+            tip,
+            finished,
+          ),
+        ),
+      ).not.toBeNull();
+    }
+    expect(
+      item("restore-files")(itemInput({}, { fork: false, rewind: false })),
+    ).not.toBeNull();
+    expect(canForkTurn(checkpoints, 2, { fork: true, rewind: false })).toBe(
+      false,
+    );
+    expect(canForkTurn(checkpoints, 1, FULL_FORK)).toBe(true);
+  });
+
   it("asks for confirmation before restoring files", () => {
     item("restore-files")(itemInput())?.run({
       invokedFrom: "menu",
       confirm() {},
     });
     expect(currentConfirm()).toMatchObject({
-      title: "Restore files to turn 1?",
+      title: "Restore files to after turn 1?",
+      success: "Files restored to how they were after turn 1.",
       operation: {
         method: "restore",
         input: { threadId: "thr_1", turn: 1, point: "end" },
@@ -315,7 +397,7 @@ describe("confirm overlay", () => {
       (entry) => entry.id === "fork-workspace-at-turn",
     );
     return registration?.experimental_item?.(
-      itemInput() as ExperimentalMessageActionItemInput<unknown>,
+      itemInput() as unknown as ExperimentalMessageActionItemInput<unknown>,
     );
   }
 
@@ -325,7 +407,7 @@ describe("confirm overlay", () => {
     );
     void registration
       ?.experimental_item?.(
-        itemInput() as ExperimentalMessageActionItemInput<unknown>,
+        itemInput() as unknown as ExperimentalMessageActionItemInput<unknown>,
       )
       ?.run({ invokedFrom: "menu", confirm() {} });
   }
@@ -366,6 +448,7 @@ describe("checkpoints tab", () => {
         tabId: "checkpoints",
         target: { turn: 2 },
       },
+      ...forkEnv(FULL_FORK),
     });
     const rows = await screen.findAllByRole("button", { expanded: false });
     expect(rows.map((row) => row.textContent?.slice(0, 6))).toEqual([
@@ -394,6 +477,30 @@ describe("checkpoints tab", () => {
       method: "rollbackChat",
       input: { threadId: "thr_1", turn: 2, sourceSeqEnd: 38 },
     });
+  });
+
+  it("hides roll back and fork when the chat's agent cannot fork from the turn", async () => {
+    renderSlot(tab, props, {
+      pluginId: "mx-checkpoints",
+      experimental_rpcContract: checkpointsRpcContract,
+      rpc: {
+        list: listRpc,
+        spotlightStatus: () => noSpotlight,
+        turnDiff: () => ({ truncated: false, files: [] }),
+      },
+      experimental_fixedTabTarget: {
+        tabId: "checkpoints",
+        target: { turn: 2 },
+      },
+      ...forkEnv({ fork: true, rewind: false }),
+    });
+    expect(
+      await screen.findByRole("button", { name: "Restore to after turn 2" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Roll back chat" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Fork to new workspace" }),
+    ).toBeNull();
   });
 
   it("offers spotlight for a worktree and undo for the last restore", async () => {
