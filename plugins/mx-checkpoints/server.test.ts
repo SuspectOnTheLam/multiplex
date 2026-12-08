@@ -65,7 +65,7 @@ function write(root: string, file: string, text: string): void {
 }
 
 function read(root: string, file: string): string {
-  return readFileSync(path.join(root, file), "utf8");
+  return readFileSync(path.join(root, file), "utf8").replace(/\r\n/gu, "\n");
 }
 
 function environment(id: string, root: string): Environment {

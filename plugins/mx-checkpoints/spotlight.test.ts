@@ -48,7 +48,7 @@ function write(root: string, file: string, text: string): void {
 }
 
 function read(root: string, file: string): string {
-  return readFileSync(path.join(root, file), "utf8");
+  return readFileSync(path.join(root, file), "utf8").replace(/\r\n/gu, "\n");
 }
 
 function manager(): SpotlightManager {
@@ -131,6 +131,7 @@ describe("spotlight", () => {
 
     write(workspace, "new.ts", "export const fresh = false;\n");
     rmSync(path.join(workspace, "README.md"));
+    expect(triggers).toHaveLength(1);
     triggers[0]?.();
     await spotlight.sync(spotlightKey(main));
     expect(read(main, "new.ts")).toBe("export const fresh = false;\n");

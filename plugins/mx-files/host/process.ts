@@ -40,13 +40,13 @@ export type CaptureRunner = (
   },
 ) => Promise<CaptureResult>;
 
-export type ToolResolver = (command: string) => string | null;
+export type ToolCheck = (command: string) => boolean;
 
 const STDERR_MAX_BYTES = 4_096;
 const NEWLINE = 10;
 
-export const resolveTool: ToolResolver = (command) =>
-  hostToolchain.resolve(command);
+export const hasTool: ToolCheck = (command) =>
+  hostToolchain.resolve(command) !== null;
 
 export const runLines: LineRunner = (command, args, options) =>
   new Promise((resolve) => {

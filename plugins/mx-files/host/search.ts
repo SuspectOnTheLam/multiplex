@@ -15,7 +15,7 @@ import {
   isAscii,
   type Range,
 } from "./matcher.js";
-import type { LineRunner, ToolResolver } from "./process.js";
+import type { LineRunner, ToolCheck } from "./process.js";
 import { ResultCollector, type RawMatch } from "./results.js";
 
 export const SEARCH_TIMEOUT_MS = 20_000;
@@ -29,7 +29,7 @@ export interface SearchRequest extends SearchOptions {
 }
 
 export interface SearchDependencies {
-  resolveTool: ToolResolver;
+  hasTool: ToolCheck;
   runLines: LineRunner;
   now(): number;
 }
@@ -54,7 +54,10 @@ function decodeRgText(value: unknown): string | null {
   return null;
 }
 
-export function parseRipgrepLine(line: string): RawMatch | null {
+export function parseRipgrepLine(
+  line: string,
+  separator: string = path.sep,
+): RawMatch | null {
   if (!line.startsWith('{"type":"match"')) return null;
   let parsed: unknown;
   try {
@@ -90,7 +93,12 @@ export function parseRipgrepLine(line: string): RawMatch | null {
       if (to > from) ranges.push([from, to]);
     }
   }
-  return { path: stripDotSlash(file), line: lineNumber, text, ranges };
+  return {
+    path: stripDotSlash(separator === "\\" ? file.replace(/\\/gu, "/") : file),
+    line: lineNumber,
+    text,
+    ranges,
+  };
 }
 
 export function ripgrepArgs(
@@ -264,14 +272,12 @@ async function scanFiles(
   });
 }
 
-export function pickEngine(resolveTool: ToolResolver): {
+export function pickEngine(hasTool: ToolCheck): {
   engine: SearchEngine;
   command: string | null;
 } {
-  const rg = resolveTool("rg");
-  if (rg !== null) return { engine: "ripgrep", command: rg };
-  const git = resolveTool("git");
-  if (git !== null) return { engine: "git-grep", command: git };
+  if (hasTool("rg")) return { engine: "ripgrep", command: "rg" };
+  if (hasTool("git")) return { engine: "git-grep", command: "git" };
   return { engine: "scan", command: null };
 }
 
@@ -286,7 +292,7 @@ export async function searchWorkspace(
     maxResults: request.maxResults ?? SEARCH_DEFAULT_MAX_RESULTS,
     maxPerFile: SEARCH_MAX_PER_FILE,
   });
-  const { engine, command } = pickEngine(deps.resolveTool);
+  const { engine, command } = pickEngine(deps.hasTool);
   const done = (error: string | null, cut = false): SearchResult => {
     const finished = collector.finish(request.query, !request.regex);
     return {

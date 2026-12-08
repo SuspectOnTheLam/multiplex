@@ -8,14 +8,14 @@ import {
   type FileChange,
   type FileListing,
 } from "../contract.js";
-import type { CaptureRunner, ToolResolver } from "./process.js";
+import type { CaptureRunner, ToolCheck } from "./process.js";
 
 const LIST_TIMEOUT_MS = 15_000;
 const LIST_MAX_BYTES = 6 * 1024 * 1024;
 const WALK_LAZY_DIRECTORIES = new Set(["node_modules"]);
 
 export interface ListingDependencies {
-  resolveTool: ToolResolver;
+  hasTool: ToolCheck;
   capture: CaptureRunner;
 }
 
@@ -112,10 +112,9 @@ export async function listWorkspaceFiles(
   signal: AbortSignal,
   deps: ListingDependencies,
 ): Promise<FileListing> {
-  const git = deps.resolveTool("git");
-  if (git !== null) {
+  if (deps.hasTool("git")) {
     const tagged = await deps.capture(
-      git,
+      "git",
       ["ls-files", "-z", "-t", "-c", "-o", "-m", "-d", "--exclude-standard"],
       {
         cwd: root,
@@ -128,7 +127,7 @@ export async function listWorkspaceFiles(
       const listing = parseTaggedFiles(tagged.stdout, tagged.truncated);
       if (!includeIgnored) return { git: true, ...listing, ignored: [] };
       const ignoredOutput = await deps.capture(
-        git,
+        "git",
         ["ls-files", "-z", "-o", "-i", "--exclude-standard", "--directory"],
         {
           cwd: root,

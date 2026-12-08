@@ -4,17 +4,17 @@ import { filesHostContract, filesHostSignals } from "./contract.js";
 import { listDirectory, listWorkspaceFiles } from "./host/listing.js";
 import {
   captureOutput,
-  resolveTool,
+  hasTool,
   runLines,
   type CaptureRunner,
   type LineRunner,
-  type ToolResolver,
+  type ToolCheck,
 } from "./host/process.js";
 import { searchWorkspace } from "./host/search.js";
 import { WATCH_IGNORED_PATHS, WatchRegistry } from "./host/watches.js";
 
 export interface FilesHostDependencies {
-  resolveTool: ToolResolver;
+  hasTool: ToolCheck;
   runLines: LineRunner;
   capture: CaptureRunner;
   now(): number;
@@ -75,7 +75,7 @@ export function createFilesHostEntry(deps: FilesHostDependencies) {
 }
 
 export default createFilesHostEntry({
-  resolveTool,
+  hasTool,
   runLines,
   capture: captureOutput,
   now: () => Date.now(),

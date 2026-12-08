@@ -1,4 +1,13 @@
-import { copyFile, lstat, mkdtemp, readdir, rm, rmdir } from "node:fs/promises";
+import {
+  copyFile,
+  lstat,
+  mkdtemp,
+  readdir,
+  rm,
+  rmdir,
+  stat,
+  utimes,
+} from "node:fs/promises";
 import path from "node:path";
 import {
   MAX_FILE_PATCH_BYTES,
@@ -84,7 +93,9 @@ export function createGit(run: GitRunner) {
   }
 
   async function topLevel(dir: string): Promise<string> {
-    return (await git(["rev-parse", "--show-toplevel"], { cwd: dir })).trim();
+    return path.resolve(
+      (await git(["rev-parse", "--show-toplevel"], { cwd: dir })).trim(),
+    );
   }
 
   async function head(root: string): Promise<string | null> {
@@ -126,7 +137,7 @@ export function createGit(run: GitRunner) {
     const { root } = args;
     const realIndex = await gitPath(root, "index");
     return withTempIndex(args.tempDir, async (indexFile) => {
-      await copyFile(realIndex, indexFile).catch(() => undefined);
+      await copyIndex(realIndex, indexFile);
       const env = { GIT_INDEX_FILE: indexFile };
       await git(["add", "-A", "--ignore-errors", "--", "."], {
         cwd: root,
@@ -428,6 +439,16 @@ function statusFromCode(code: string): FileStatus {
       return "type";
     default:
       return "modified";
+  }
+}
+
+async function copyIndex(from: string, to: string): Promise<void> {
+  try {
+    const stats = await stat(from);
+    await copyFile(from, to);
+    await utimes(to, stats.atime, stats.mtime);
+  } catch {
+    await rm(to, { force: true });
   }
 }
 

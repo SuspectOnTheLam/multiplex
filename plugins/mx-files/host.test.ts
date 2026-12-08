@@ -1,5 +1,6 @@
 import { experimental_createHostEntryHarness } from "@get-bb/plugin-sdk/testing/host";
 import type { ExperimentalHostWatchListener } from "@get-bb/plugin-sdk/host";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createFilesHostEntry, type FilesHostDependencies } from "./host.js";
 
@@ -7,7 +8,7 @@ function deps(
   overrides: Partial<FilesHostDependencies> = {},
 ): FilesHostDependencies {
   return {
-    resolveTool: () => null,
+    hasTool: () => false,
     runLines: async () => ({ code: 0, stderr: "", stopped: false }),
     capture: async () => ({
       code: 0,
@@ -37,7 +38,7 @@ describe("files host entry", () => {
     const harness = experimental_createHostEntryHarness(
       createFilesHostEntry(
         deps({
-          resolveTool: (command) => (command === "git" ? "/usr/bin/git" : null),
+          hasTool: (command) => command === "git",
           capture: async () => ({
             code: 0,
             stdout: "H a.ts\0? b.ts\0",
@@ -62,13 +63,14 @@ describe("files host entry", () => {
   });
 
   it("watches a workspace and signals changes", async () => {
+    const root = path.resolve("/w");
     const listeners: ExperimentalHostWatchListener[] = [];
     const harness = experimental_createHostEntryHarness(
       createFilesHostEntry(deps()),
       {
         experimental_watch: (options, listener) => {
           expect(options).toMatchObject({
-            rootPath: "/w",
+            rootPath: root,
             ignoredPaths: [".git", "node_modules"],
           });
           listeners.push(listener);
@@ -76,19 +78,19 @@ describe("files host entry", () => {
         },
       },
     );
-    await expect(
-      harness.experimental_call("watch", { root: "/w" }),
-    ).resolves.toEqual({
-      watching: true,
-      message: null,
-    });
+    await expect(harness.experimental_call("watch", { root })).resolves.toEqual(
+      {
+        watching: true,
+        message: null,
+      },
+    );
     await listeners[0]?.({
       kind: "changed",
-      changes: [{ path: "/w/a.ts", type: "create" }],
+      changes: [{ path: path.join(root, "a.ts"), type: "create" }],
     });
     await expect
       .poll(() => harness.experimental_getSignals())
-      .toEqual([{ signal: "changed", payload: { root: "/w", rescan: false } }]);
+      .toEqual([{ signal: "changed", payload: { root, rescan: false } }]);
     await harness.experimental_dispose();
   });
 });

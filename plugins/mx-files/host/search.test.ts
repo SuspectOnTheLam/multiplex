@@ -71,8 +71,8 @@ function rgMatch(
   });
 }
 
-const deps = (runner: LineRunner, tools: Record<string, string>) => ({
-  resolveTool: (command: string) => tools[command] ?? null,
+const deps = (runner: LineRunner, tools: readonly string[]) => ({
+  hasTool: (command: string) => tools.includes(command),
   runLines: runner,
   now: () => 0,
 });
@@ -94,6 +94,20 @@ describe("parseRipgrepLine", () => {
       text: "é hello",
       ranges: [[2, 7]],
     });
+  });
+
+  it("turns Windows separators into forward slashes", () => {
+    const line = JSON.stringify({
+      type: "match",
+      data: {
+        path: { text: ".\\src\\app.ts" },
+        lines: { text: "hello\r\n" },
+        line_number: 1,
+        submatches: [{ start: 0, end: 5 }],
+      },
+    });
+    expect(parseRipgrepLine(line, "\\")?.path).toBe("src/app.ts");
+    expect(parseRipgrepLine(line, "/")?.path).toBe(".\\src\\app.ts");
   });
 
   it("ignores begin, end and summary records", () => {
@@ -173,13 +187,13 @@ describe("engine arguments", () => {
 
   it("prefers ripgrep, then git, then the built-in scan", () => {
     expect(
-      pickEngine((command) => (command === "rg" ? "/bin/rg" : "/bin/git"))
-        .engine,
-    ).toBe("ripgrep");
-    expect(
-      pickEngine((command) => (command === "git" ? "/bin/git" : null)).engine,
-    ).toBe("git-grep");
-    expect(pickEngine(() => null).engine).toBe("scan");
+      pickEngine((command) => command === "rg" || command === "git"),
+    ).toEqual({ engine: "ripgrep", command: "rg" });
+    expect(pickEngine((command) => command === "git")).toEqual({
+      engine: "git-grep",
+      command: "git",
+    });
+    expect(pickEngine(() => false)).toEqual({ engine: "scan", command: null });
   });
 });
 
@@ -194,9 +208,10 @@ describe("searchWorkspace with a fake engine", () => {
     const result = await searchWorkspace(
       request({ maxResults: 3 }),
       new AbortController().signal,
-      deps(runner, { rg: "/bin/rg", git: "/bin/git" }),
+      deps(runner, ["rg", "git"]),
     );
     expect(result.engine).toBe("ripgrep");
+    expect(runner.calls[0]?.[0]).toBe("rg");
     expect(result.truncated).toBe(true);
     expect(result.matchCount).toBe(3);
     expect(
@@ -212,7 +227,7 @@ describe("searchWorkspace with a fake engine", () => {
     const result = await searchWorkspace(
       request({ regex: true, query: "(" }),
       new AbortController().signal,
-      deps(fakeRunner([], 2), { rg: "/bin/rg" }),
+      deps(fakeRunner([], 2), ["rg"]),
     );
     expect(result.error).toBe("regex parse error: bad");
   });
@@ -222,7 +237,7 @@ describe("searchWorkspace with a fake engine", () => {
     const result = await searchWorkspace(
       request({ regex: true, query: "(" }),
       new AbortController().signal,
-      deps(runner, { git: "/bin/git" }),
+      deps(runner, ["git"]),
     );
     expect(result.error).not.toBeNull();
     expect(runner.calls).toEqual([]);
@@ -272,7 +287,7 @@ describe("searchWorkspace on disk", () => {
     const result = await searchWorkspace(
       request({ root, exclude: ["dist"] }),
       new AbortController().signal,
-      { resolveTool: () => null, runLines, now: () => 0 },
+      { hasTool: () => false, runLines, now: () => 0 },
     );
     expect(result.engine).toBe("scan");
     expect(result.files.map((file) => file.path)).toEqual([
@@ -287,11 +302,8 @@ describe("searchWorkspace on disk", () => {
     async () => {
       execFileSync("git", ["init", "-q"], { cwd: root });
       execFileSync("git", ["add", "src", ".gitignore"], { cwd: root });
-      const git = execFileSync("sh", ["-c", "command -v git"])
-        .toString()
-        .trim();
       const searchDeps = {
-        resolveTool: (command: string) => (command === "git" ? git : null),
+        hasTool: (command: string) => command === "git",
         runLines,
         now: () => 0,
       };

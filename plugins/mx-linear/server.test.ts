@@ -137,7 +137,9 @@ describe("connection", () => {
       true,
     );
     expect(readFileSync(keyFile(host), "utf8")).toBe(GOOD_KEY);
-    expect(statSync(keyFile(host)).mode & 0o777).toBe(0o600);
+    expect(statSync(keyFile(host)).mode & 0o777).toBe(
+      process.platform === "win32" ? 0o666 : 0o600,
+    );
     await expect(
       host.harness.behavior.callRpc("disconnect", null),
     ).resolves.toMatchObject({ state: "disconnected" });

@@ -86,7 +86,7 @@ describe("listing on disk", () => {
       true,
       new AbortController().signal,
       {
-        resolveTool: () => null,
+        hasTool: () => false,
         capture: captureOutput,
       },
     );
@@ -118,9 +118,8 @@ describe("listing on disk", () => {
   });
 
   it("uses git for tracked, changed, untracked and ignored files", async () => {
-    let git: string;
     try {
-      git = execFileSync("sh", ["-c", "command -v git"]).toString().trim();
+      execFileSync("git", ["--version"], { stdio: "ignore" });
     } catch {
       return;
     }
@@ -129,7 +128,7 @@ describe("listing on disk", () => {
     fs.writeFileSync(path.join(root, "src", "a.ts"), "changed\n");
     fs.writeFileSync(path.join(root, "new.ts"), "new\n");
     const deps = {
-      resolveTool: (command: string) => (command === "git" ? git : null),
+      hasTool: (command: string) => command === "git",
       capture: captureOutput,
     };
     const plain = await listWorkspaceFiles(

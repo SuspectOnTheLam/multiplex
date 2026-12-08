@@ -125,9 +125,14 @@ describe("host entry", () => {
       changes: [{ path: path.join(root, "a.txt"), type: "update" }],
     });
     await expect
-      .poll(() => readFileSync(path.join(repo, "a.txt"), "utf8"), {
-        timeout: 15_000,
-      })
+      .poll(
+        () =>
+          readFileSync(path.join(repo, "a.txt"), "utf8").replace(
+            /\r\n/gu,
+            "\n",
+          ),
+        { timeout: 15_000 },
+      )
       .toBe("changed\n");
     await expect
       .poll(() => harness.experimental_getSignals().length, {

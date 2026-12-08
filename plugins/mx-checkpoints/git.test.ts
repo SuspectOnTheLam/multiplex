@@ -6,6 +6,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,7 +39,7 @@ function write(root: string, file: string, text: string): void {
 }
 
 function read(root: string, file: string): string {
-  return readFileSync(path.join(root, file), "utf8");
+  return readFileSync(path.join(root, file), "utf8").replace(/\r\n/gu, "\n");
 }
 
 function makeRepo(name: string): string {
@@ -99,6 +100,24 @@ describe("snapshot", () => {
     expect(
       sh(root, "log", "--oneline", "main").trim().split("\n"),
     ).toHaveLength(1);
+  });
+
+  it("records a same-size edit that only the index timestamp can reveal", async () => {
+    const root = makeRepo("racy");
+    sh(root, "config", "core.trustctime", "false");
+    const file = path.join(root, "src/app.ts");
+    const stamp = new Date(1_700_000_000_000);
+    utimesSync(file, stamp, stamp);
+    sh(root, "update-index", "-q", "--refresh");
+    writeFileSync(file, "export const a = 2;\n");
+    utimesSync(file, stamp, stamp);
+    utimesSync(path.join(root, ".git", "index"), stamp, stamp);
+
+    const snap = await git.snapshot({ root, ref: null, message: "m", tempDir });
+
+    expect(sh(root, "show", `${snap.commit}:src/app.ts`)).toBe(
+      "export const a = 2;\n",
+    );
   });
 
   it("works in a repository without commits", async () => {

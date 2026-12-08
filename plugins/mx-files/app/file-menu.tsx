@@ -23,8 +23,11 @@ export interface FileMenuTarget {
 }
 
 export function absolutePath(root: string, path: string): string {
-  const base = root.endsWith("/") ? root.slice(0, -1) : root;
-  return path === "" ? base : `${base}/${path}`;
+  const windows = /^[A-Za-z]:[\\/]|^\\\\/u.test(root);
+  const separator = windows ? "\\" : "/";
+  const base = root.replace(windows ? /[\\/]+$/u : /\/+$/u, "");
+  if (path === "") return /^(?:[A-Za-z]:)?$/u.test(base) ? root : base;
+  return `${base}${separator}${windows ? path.replace(/\//gu, "\\") : path}`;
 }
 
 export function baseName(path: string): string {
