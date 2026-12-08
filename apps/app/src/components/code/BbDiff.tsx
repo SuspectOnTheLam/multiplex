@@ -16,6 +16,10 @@ import { useResolvedCodeThemePair } from "@/lib/code-theme";
 import { usePreferredTheme } from "@/hooks/useTheme";
 import { cn } from "@bb/shared-ui/lib/utils";
 import type { BbDiffProps } from "./code-rendering";
+import {
+  useDiffLineAnnotations,
+  type DiffLineAnnotationMetadata,
+} from "./diff-line-annotations";
 
 const DIFF_VIEW_STYLE = {
   "--diffs-font-size": "12px",
@@ -36,7 +40,14 @@ function BbDiff({
   showLineNumbers,
   className,
   onSelectionAddToChat,
+  annotationSource,
 }: BbDiffProps) {
+  const annotations = useDiffLineAnnotations({
+    path: file.name,
+    source: annotationSource,
+  });
+  const hasLineActions = annotations.lineActions.length > 0;
+  const selectionEnabled = onSelectionAddToChat !== undefined || hasLineActions;
   const oldPath = fullFileContents?.old.path;
   const oldContent = fullFileContents?.old.content;
   const newPath = fullFileContents?.new.path;
@@ -87,10 +98,11 @@ function BbDiff({
     buildFallbackSelectionText,
     buildSelectionText,
     containerRef,
-    enabled: onSelectionAddToChat !== undefined,
+    enabled: selectionEnabled,
     onSelectionAddToChat,
+    lineActions: annotations.lineActions,
   });
-  const baseOptions = useMemo<FileDiffOptions<undefined>>(
+  const baseOptions = useMemo<FileDiffOptions<DiffLineAnnotationMetadata>>(
     () => ({
       diffStyle: view,
       overflow,
@@ -99,14 +111,12 @@ function BbDiff({
       ...(expansionLineCount === undefined ? {} : { expansionLineCount }),
       themeType,
       theme: codeTheme,
-      enableGutterUtility: onSelectionAddToChat !== undefined,
-      enableLineSelection: onSelectionAddToChat !== undefined,
-      lineHoverHighlight:
-        onSelectionAddToChat === undefined ? "disabled" : "number",
-      onGutterUtilityClick:
-        onSelectionAddToChat === undefined
-          ? undefined
-          : lineSelectionActions.onGutterUtilityClick,
+      enableGutterUtility: selectionEnabled,
+      enableLineSelection: selectionEnabled,
+      lineHoverHighlight: selectionEnabled ? "number" : "disabled",
+      onGutterUtilityClick: selectionEnabled
+        ? lineSelectionActions.onGutterUtilityClick
+        : undefined,
       onLineSelectionChange: lineSelectionActions.onLineSelectionChange,
       onLineSelectionEnd: lineSelectionActions.onLineSelectionEnd,
       onLineSelectionStart: lineSelectionActions.onLineSelectionStart,
@@ -119,7 +129,7 @@ function BbDiff({
       lineSelectionActions.onLineSelectionChange,
       lineSelectionActions.onLineSelectionEnd,
       lineSelectionActions.onLineSelectionStart,
-      onSelectionAddToChat,
+      selectionEnabled,
       overflow,
       showLineNumbers,
       themeType,
@@ -145,9 +155,16 @@ function BbDiff({
             fileDiff={resolvedFile}
             options={options}
             selectedLines={lineSelectionActions.selectedRange}
+            {...(annotations.lineAnnotations.length === 0
+              ? {}
+              : {
+                  lineAnnotations: annotations.lineAnnotations,
+                  renderAnnotation: annotations.renderAnnotation,
+                })}
           />
         </PierreWorkerPoolBoundary>
       </div>
+      {annotations.collectors}
       {lineSelectionActions.menu}
     </div>
   );

@@ -62,10 +62,13 @@ Slot props contracts (versioned, additive-only):
 
 - `homepageSection` → `{ projectId: string | null }` (project in view on
   the compose surface). Registration: `{ id, title, component }`.
-- `settingsSection` → `{}` (deliberately no props in V1). Rendered on the
+- `settingsSection` → `{ experimental_projectId? }`. Rendered on the
   plugin detail page below the host-rendered declarative settings
-  form for running, needs-configuration, and degraded plugins. Registration:
-  `{ id, title?, description?, component }`; `title` is an optional host-rendered
+  form for running, needs-configuration, and degraded plugins. With
+  `experimental_page: "project"` it renders instead on every project's
+  settings page, under the plugin's name in the Plugins group, with
+  `experimental_projectId` set (`"mobile"` puts it on Mobile settings).
+  Registration: `{ id, title?, description?, experimental_page?, component }`; `title` is an optional host-rendered
   section heading and `description` is optional supporting copy rendered with
   that heading; put your heading there instead of your own `h3`. Build the
   body from `npx shadcn add @bb/settings-section`, the primitives bb's own

@@ -10,7 +10,12 @@ import type {
   PluginSettingDescriptors,
   PluginSettingValue,
 } from "@get-bb/plugin-sdk";
-import { coerceStoredPluginSettingValue } from "@get-bb/plugin-sdk/internal/host-policy";
+import {
+  coerceStoredPluginSettingValue,
+  overlayProjectSettingsValues,
+  projectScopedSettingDescriptors,
+  projectSettingStorageKey,
+} from "@get-bb/plugin-sdk/internal/host-policy";
 import type { PluginSettingDescriptor as PublicPluginSettingDescriptor } from "@bb/server-contract";
 import { deleteSecretFile, writeSecretFile } from "@bb/secret-storage";
 import { pluginDirectory } from "./plugin-directory.js";
@@ -158,5 +163,81 @@ export async function buildPluginSettingsView(
       ]),
     ),
     values,
+  };
+}
+
+function parseStoredJson(raw: string | undefined): unknown {
+  if (raw === undefined) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function readProjectPluginSettingsState(
+  args: PluginSettingsStoreArgs & { projectId: string },
+): Promise<{
+  values: Record<string, PluginSettingValue | undefined>;
+  overrides: string[];
+}> {
+  const globalValues = await readPluginSettingsValues(args);
+  const stored = getPluginSettingsValues(args.db, args.pluginId);
+  return overlayProjectSettingsValues(args.descriptors, globalValues, (key) => {
+    const storageKey = projectSettingStorageKey(args.projectId, key);
+    return parseStoredJson(
+      Object.hasOwn(stored, storageKey) ? stored[storageKey] : undefined,
+    );
+  });
+}
+
+export async function readProjectPluginSettingsValues(
+  args: PluginSettingsStoreArgs & { projectId: string },
+): Promise<Record<string, PluginSettingValue | undefined>> {
+  return (await readProjectPluginSettingsState(args)).values;
+}
+
+export function writeProjectPluginSettingsUpdate(
+  args: Omit<PluginSettingsStoreArgs, "dataDir"> & {
+    projectId: string;
+    values: Record<string, unknown>;
+  },
+): void {
+  const rowUpdates: Record<string, string | null> = {};
+  for (const [key, value] of Object.entries(args.values)) {
+    const descriptor = Object.hasOwn(args.descriptors, key)
+      ? args.descriptors[key]
+      : undefined;
+    if (descriptor?.experimental_projectScope !== true) continue;
+    rowUpdates[projectSettingStorageKey(args.projectId, key)] =
+      value === null ? null : JSON.stringify(value);
+  }
+  if (Object.keys(rowUpdates).length > 0) {
+    setPluginSettingsValues(args.db, args.pluginId, rowUpdates);
+  }
+}
+
+export interface ProjectPluginSettingsView extends PluginSettingsView {
+  projectOverrides: string[];
+}
+
+export async function buildProjectPluginSettingsView(
+  args: PluginSettingsStoreArgs & { projectId: string },
+): Promise<ProjectPluginSettingsView> {
+  const scoped = projectScopedSettingDescriptors(args.descriptors);
+  const state = await readProjectPluginSettingsState(args);
+  const values: Record<string, unknown> = {};
+  for (const key of Object.keys(scoped)) {
+    if (state.values[key] !== undefined) values[key] = state.values[key];
+  }
+  return {
+    schema: Object.fromEntries(
+      Object.entries(scoped).map(([key, descriptor]) => [
+        key,
+        publicSettingDescriptor(descriptor),
+      ]),
+    ),
+    values,
+    projectOverrides: state.overrides,
   };
 }

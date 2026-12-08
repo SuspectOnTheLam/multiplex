@@ -122,6 +122,15 @@ to the browser. `experimental_set` accepts only the fields defined by that
 handle, accepts `null` to unset one, fires `onChange`, and returns the handle's
 effective values.
 
+A descriptor with `experimental_projectScope: true` can also be set per
+project, on that project's settings page (Settings → Projects → the project →
+Plugins) or by the plugin. Read one project's effective values with
+`await settings.experimental_getForProject(projectId)` (the project's value,
+else the global one) and write them with
+`settings.experimental_setForProject(projectId, { key: value | null })`; `null`
+clears the project's value, keys without the flag are refused, and secrets
+cannot be project-scoped. `onChange` fires for global values only.
+
 Saving settings does not reload a healthy or degraded plugin; its `onChange`
 listeners receive the new values. A save retries the load of a plugin in
 `needs-configuration`. Use `bb plugin reload <id>` only when the change or

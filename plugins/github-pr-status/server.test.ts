@@ -597,4 +597,168 @@ describe("GitHub PR Status server", () => {
       expect(environmentChangeEffect(changes)).toBe(effect);
     },
   );
+
+  describe("full check list", () => {
+    const details = {
+      outcome: "found" as const,
+      headRefOid: "abc123",
+      checks: [
+        {
+          name: "test",
+          kind: "check_run" as const,
+          workflowName: "CI",
+          status: "completed" as const,
+          conclusion: "failure" as const,
+          required: true,
+          url: "https://github.com/acme/bb/actions/runs/1",
+          startedAt: "2026-10-01T00:00:00Z",
+          completedAt: "2026-10-01T00:02:05Z",
+          durationMs: 125_000,
+        },
+      ],
+      deployments: [
+        {
+          environment: "preview",
+          state: "success" as const,
+          url: "https://preview.example.com/",
+          logUrl: null,
+          createdAt: "2026-10-01T00:03:00Z",
+          updatedAt: null,
+        },
+      ],
+      truncated: false,
+    };
+
+    it("reads every check and deployment of the environment's pull request from its machine", async () => {
+      const fake = await setup({
+        callHost: (call) =>
+          call.method === "views" ? viewResults(call) : details,
+      });
+      await expect(
+        fake.harness.callRpc("checks", { keys: ["env-1"] }),
+      ).resolves.toEqual({
+        "env-1": {
+          outcome: "available",
+          url: "https://github.com/acme/bb/pull/7",
+          headRefOid: "abc123",
+          checks: details.checks,
+          deployments: details.deployments,
+          truncated: false,
+        },
+      });
+      expect(
+        fake.harness.experimental_hostRpcCalls
+          .filter((call) => call.method === "checks")
+          .map((call) => call.input),
+      ).toEqual([
+        { path: "/work/env-1", url: "https://github.com/acme/bb/pull/7" },
+      ]);
+      const cli = await fake.harness.runCli(["checks", "env-1"]);
+      expect(cli.stdout).toContain("* failure test 2m05s");
+      expect(cli.stdout).toContain(
+        "Deployment preview: success https://preview.example.com/",
+      );
+    });
+
+    it("answers absent without asking the machine when there is no pull request", async () => {
+      const fake = await setup({
+        callHost: (call) =>
+          call.method === "views"
+            ? viewResults(call, () => ({ outcome: "none" }))
+            : details,
+      });
+      await expect(
+        fake.harness.callRpc("checks", { keys: ["env-1"] }),
+      ).resolves.toEqual({ "env-1": { outcome: "absent" } });
+      expect(
+        fake.harness.experimental_hostRpcCalls.some(
+          (call) => call.method === "checks",
+        ),
+      ).toBe(false);
+    });
+  });
+
+  describe("manual pull request link", () => {
+    const linkedUrl = "https://github.com/acme/other/pull/42";
+
+    it("pins a linked pull request whatever the branch finds, and survives a reload", async () => {
+      const fake = await setup({
+        callHost: (call) =>
+          call.method === "views"
+            ? viewResults(call, (read) =>
+                read.known?.url === linkedUrl
+                  ? {
+                      outcome: "found",
+                      pullRequest: view({ number: 42, url: linkedUrl }),
+                    }
+                  : { outcome: "found", pullRequest: view() },
+              )
+            : { ok: true },
+      });
+      await fake.harness.callRpc("pullRequests", { keys: ["env-1"] });
+      await expect(
+        fake.harness.callRpc("setPullRequestLink", {
+          environmentId: "env-1",
+          link: { kind: "url", url: linkedUrl },
+        }),
+      ).resolves.toEqual({ link: { kind: "url", url: linkedUrl } });
+      await expect(
+        fake.harness.callRpc("pullRequests", { keys: ["env-1"] }),
+      ).resolves.toMatchObject({
+        "env-1": { outcome: "available", pullRequest: { number: 42 } },
+      });
+      const pinnedRead = fake.harness.experimental_hostRpcCalls
+        .filter((call) => call.method === "views")
+        .at(-1)?.input as { reads: ViewRead[] } | undefined;
+      expect(pinnedRead?.reads[0]?.known).toEqual({
+        url: linkedUrl,
+        branchName: null,
+        pinned: true,
+      });
+
+      const next = await fake.harness.reload(plugin);
+      await expect(
+        next.harness.callRpc("pullRequestLink", { environmentId: "env-1" }),
+      ).resolves.toEqual({ link: { kind: "url", url: linkedUrl } });
+      await next.harness.dispose();
+    });
+
+    it("shows no pull request when unlinked and finds it from the branch again on automatic", async () => {
+      const fake = await setup({});
+      await fake.harness.callRpc("setPullRequestLink", {
+        environmentId: "env-1",
+        link: { kind: "none" },
+      });
+      await expect(
+        fake.harness.callRpc("pullRequests", { keys: ["env-1"] }),
+      ).resolves.toEqual({ "env-1": { outcome: "absent" } });
+      await expect(
+        fake.harness.runCli(["link", "env-1", "auto"]),
+      ).resolves.toMatchObject({
+        exitCode: 0,
+        stdout: "Pull request found from the branch",
+      });
+      await expect(
+        fake.harness.callRpc("pullRequests", { keys: ["env-1"] }),
+      ).resolves.toMatchObject({
+        "env-1": { outcome: "available", pullRequest: { number: 7 } },
+      });
+    });
+
+    it("refuses a URL that is not a pull request and an unknown environment", async () => {
+      const fake = await setup({});
+      await expect(
+        fake.harness.callRpc("setPullRequestLink", {
+          environmentId: "env-1",
+          link: { kind: "url", url: "https://github.com/acme/bb/issues/3" },
+        }),
+      ).rejects.toMatchObject({ code: "invalid_input" });
+      await expect(
+        fake.harness.callRpc("setPullRequestLink", {
+          environmentId: "env-missing",
+          link: { kind: "none" },
+        }),
+      ).rejects.toMatchObject({ code: "not_found" });
+    });
+  });
 });

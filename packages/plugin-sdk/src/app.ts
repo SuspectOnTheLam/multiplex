@@ -376,6 +376,9 @@ export const useSidebarSplitLayout = runtimeFunction("useSidebarSplitLayout");
 export const useSidebarThreadShortcut = runtimeFunction(
   "useSidebarThreadShortcut",
 );
+export const experimental_sidebarThreadNavigationProps = runtimeFunction(
+  "experimental_sidebarThreadNavigationProps",
+);
 export const ThreadTitle = runtimeComponent("ThreadTitle");
 export const experimental_ThreadStatusGlyph = runtimeComponent(
   "experimental_ThreadStatusGlyph",

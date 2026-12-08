@@ -270,6 +270,16 @@ function pluginAppSurfaceItems(
     ),
     ...namedSlotItems(
       pluginId,
+      slots.diffLineAnnotations.map(({ pluginId, id, lineAction }) => ({
+        pluginId,
+        id,
+        ...(lineAction === undefined ? {} : { title: lineAction.label }),
+      })),
+      "diff-line-annotations",
+      "Adds notes under diff lines and an action on picked lines.",
+    ),
+    ...namedSlotItems(
+      pluginId,
       slots.composers,
       "composer",
       "Can replace the thread composer; configured in Appearance.",

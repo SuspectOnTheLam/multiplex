@@ -16,6 +16,7 @@ import { gitRpcContract } from "../../rpc-contract.js";
 import type { GitStatusRow } from "../../contract.js";
 import { makeDiffFileEntry } from "./diff-file-fixtures.js";
 import { DiffTab } from "./DiffTab.js";
+import { gitDiffTabTarget } from "../diff-tab-target.js";
 import { useDiffTabVisible } from "./diff-tab-visible.js";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -298,6 +299,102 @@ describe("DiffTab", () => {
       );
       await new Promise((resolve) => setTimeout(resolve, 200));
       expect(previewCalls(rendered)).toEqual([]);
+    });
+  });
+
+  it("tells diff line annotations which environment, thread and view a diff shows", async () => {
+    const patch = [
+      "diff --git a/a.ts b/a.ts",
+      "--- a/a.ts",
+      "+++ b/a.ts",
+      "@@ -1 +1 @@",
+      "-const a = 1;",
+      "+const a = 2;",
+      "",
+    ].join("\n");
+    renderTab(
+      {
+        files: () => ({
+          outcome: "available",
+          files: [makeDiffFileEntry({ path: "a.ts", revision: "rev-a" })],
+          truncated: false,
+          shortstat: "",
+          mergeBaseRef: null,
+          initialPatches: [{ path: "a.ts", patch, truncated: false }],
+          repos: [],
+        }),
+        patches: ({ keys }) =>
+          Object.fromEntries(
+            keys.map((key) => [
+              key,
+              {
+                outcome: "available" as const,
+                patch: { path: "a.ts", patch, truncated: false },
+              },
+            ]),
+          ),
+      },
+      { environmentId: "env-annotated" },
+    );
+    const diff = await screen.findByTestId("bb-diff");
+    expect(
+      JSON.parse(diff.getAttribute("data-annotation-source") ?? "null"),
+    ).toEqual({
+      environmentId: "env-annotated",
+      threadId: "thr-1",
+      target: { kind: "all", mergeBaseBranch: "main" },
+    });
+  });
+
+  describe("opening a scope from outside the panel", () => {
+    const committedStatus = () =>
+      makeWorkspaceStatus({
+        workingTree: { ...makeWorkspaceStatus().workingTree, fileCount: 1 },
+      });
+
+    it.each([
+      ["uncommitted", { type: "uncommitted" }],
+      ["all", { type: "all" }],
+    ] as const)(
+      "requests the %s files when another plugin opens that scope",
+      async (scope, target) => {
+        const rendered = renderTab(
+          {
+            status: ({ keys }) =>
+              Object.fromEntries(
+                keys.map((key) => [
+                  key,
+                  {
+                    outcome: "available" as const,
+                    workspace: committedStatus(),
+                  },
+                ]),
+              ),
+          },
+          {
+            environmentId: `env-scope-${scope}`,
+            experimental_fixedTabTarget: {
+              tabId: "diff",
+              target: { kind: "scope", scope },
+            },
+          },
+        );
+        await waitFor(() =>
+          expect(
+            rendered.rpcCalls.filter((call) => call.method === "files").at(-1)
+              ?.input,
+          ).toMatchObject({ target }),
+        );
+      },
+    );
+
+    it("rejects an unknown scope", () => {
+      expect(
+        gitDiffTabTarget.validate({ kind: "scope", scope: "staged" }),
+      ).toBe(false);
+      expect(
+        gitDiffTabTarget.validate({ kind: "scope", scope: "branch" }),
+      ).toBe(true);
     });
   });
 

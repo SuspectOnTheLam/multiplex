@@ -12,11 +12,14 @@ import {
   githubPrStatusHostContract,
   githubPrStatusRpcContract,
   SHOW_PULL_REQUEST_SETTING,
+  gitHubPullRequestUrlSchema,
   type EnvironmentPullRequest,
+  type EnvironmentPullRequestChecks,
   type HostPullRequestAction,
   type HostPullRequestLookup,
   type HostRefs,
   type PullRequest,
+  type PullRequestLink,
 } from "./contract.js";
 import { createPullRequestPersistence } from "./persistence.js";
 import { environmentPullRequestTag } from "./read-contract.js";
@@ -116,6 +119,50 @@ function describeEnvironmentPullRequest(
   }
 }
 
+export function describeLink(link: PullRequestLink): string {
+  switch (link.kind) {
+    case "automatic":
+      return "Pull request found from the branch";
+    case "url":
+      return `Pull request linked: ${link.url}`;
+    case "none":
+      return "No pull request shown for this environment";
+  }
+}
+
+function formatDuration(durationMs: number | null): string {
+  if (durationMs === null) return "";
+  const seconds = Math.round(durationMs / 1000);
+  return seconds < 60
+    ? ` ${seconds}s`
+    : ` ${Math.floor(seconds / 60)}m${String(seconds % 60).padStart(2, "0")}s`;
+}
+
+export function describeChecks(result: EnvironmentPullRequestChecks): string {
+  switch (result.outcome) {
+    case "absent":
+      return "No pull request found";
+    case "unavailable":
+      return `Checks unavailable: ${result.message}`;
+    case "available": {
+      const lines = [`Pull request: ${result.url}`];
+      for (const check of result.checks) {
+        lines.push(
+          `${check.required ? "*" : " "} ${check.conclusion ?? check.status} ${check.name}${formatDuration(check.durationMs)}${check.url === null ? "" : ` ${check.url}`}`,
+        );
+      }
+      if (result.checks.length === 0) lines.push("No checks");
+      if (result.truncated) lines.push("(more checks on GitHub)");
+      for (const deployment of result.deployments) {
+        lines.push(
+          `Deployment ${deployment.environment}: ${deployment.state}${deployment.url === null ? "" : ` ${deployment.url}`}`,
+        );
+      }
+      return lines.join("\n");
+    }
+  }
+}
+
 export default function githubPrStatusPlugin(bb: BbPluginApi): void {
   bb.settings.define({
     [SHOW_PULL_REQUEST_SETTING]: {
@@ -144,6 +191,11 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
 
   const persistence = createPullRequestPersistence(bb.storage);
   const savedLinks = persistence.links();
+  const linkOverrides = new Map<string, PullRequestLink>(
+    persistence
+      .overrides()
+      .map(({ environmentId, link }) => [environmentId, link]),
+  );
   const lookedUpBranches = new Map<string, string | null>(
     savedLinks.map((link) => [link.environmentId, link.branch]),
   );
@@ -184,7 +236,7 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
 
   type ViewRead = {
     path: string;
-    known: { url: string; branchName: string | null } | null;
+    known: { url: string; branchName: string | null; pinned?: true } | null;
     refresh: boolean;
   };
   type PreparedLoad =
@@ -196,6 +248,9 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
     url: string | null,
     refresh: boolean,
   ): Promise<PreparedLoad> {
+    const override = linkOverrides.get(environmentId);
+    if (override?.kind === "none")
+      return { kind: "done", result: { outcome: "absent" } };
     let environment: Environment | null;
     try {
       environment = await getEnvironment(environmentId);
@@ -233,6 +288,16 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
         result: { outcome: "unavailable", message: errorMessage(error) },
       };
     }
+    if (override?.kind === "url")
+      return {
+        kind: "view",
+        hostId: environment.hostId,
+        read: {
+          path: environment.path,
+          known: { url: override.url, branchName: null, pinned: true },
+          refresh,
+        },
+      };
     const rediscover =
       url !== null &&
       store.currentUrl(environmentId) === url &&
@@ -416,6 +481,7 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
     clearTimeout(loadTimer);
   });
   bb.events.on("experimental_environment.removed", ({ removal }) => {
+    linkOverrides.delete(removal.environmentId);
     store.remove(removal.environmentId);
     lookedUpBranches.delete(removal.environmentId);
     upstreams.delete(removal.environmentId);
@@ -568,6 +634,66 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
     return { message: "Pull request merge started" };
   }
 
+  function currentLink(environmentId: string): PullRequestLink {
+    return linkOverrides.get(environmentId) ?? { kind: "automatic" };
+  }
+
+  async function setLink(
+    environmentId: string,
+    link: PullRequestLink,
+  ): Promise<PullRequestLink> {
+    const environment = await getEnvironment(environmentId);
+    if (environment === null) {
+      throw new experimental_PluginRpcRefusal({
+        code: "not_found",
+        message: `Environment not found: ${environmentId}`,
+      });
+    }
+    if (
+      link.kind === "url" &&
+      !gitHubPullRequestUrlSchema.safeParse(link.url).success
+    )
+      refuse(`Not a pull request URL: ${link.url}`);
+    persistence.setOverride(environmentId, link);
+    if (link.kind === "automatic") linkOverrides.delete(environmentId);
+    else linkOverrides.set(environmentId, link);
+    store.refresh(environmentId, true);
+    bb.rpc.experimental_invalidate([environmentPullRequestTag(environmentId)]);
+    return currentLink(environmentId);
+  }
+
+  async function readChecks(
+    environmentId: string,
+  ): Promise<EnvironmentPullRequestChecks> {
+    let url = store.currentUrl(environmentId);
+    if (url === null) {
+      const current = await store.read(environmentId, { viewer: false });
+      if (current.outcome !== "available") return current;
+      url = current.pullRequest.url;
+    }
+    const environment = await getEnvironment(environmentId).catch(() => null);
+    if (environment === null || environment.path === null)
+      return { outcome: "unavailable", message: "Environment is not ready" };
+    try {
+      const details = await host.call(
+        "checks",
+        { path: environment.path, url },
+        { hostId: environment.hostId },
+      );
+      if (details.outcome === "unavailable") return details;
+      return {
+        outcome: "available",
+        url,
+        headRefOid: details.headRefOid,
+        checks: details.checks,
+        deployments: details.deployments,
+        truncated: details.truncated,
+      };
+    } catch (error) {
+      return { outcome: "unavailable", message: errorMessage(error) };
+    }
+  }
+
   bb.rpc.register(
     githubPrStatusRpcContract,
     {
@@ -587,6 +713,18 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
       markReady: ({ environmentId }) => markReady(environmentId),
       markDraft: ({ environmentId }) => markDraft(environmentId),
       merge: ({ environmentId, method }) => merge(environmentId, method),
+      async checks({ keys }) {
+        const results = await Promise.all(
+          keys.map(async (key) => [key, await readChecks(key)] as const),
+        );
+        return Object.fromEntries(results);
+      },
+      pullRequestLink: ({ environmentId }) => ({
+        link: currentLink(environmentId),
+      }),
+      async setPullRequestLink({ environmentId, link }) {
+        return { link: await setLink(environmentId, link) };
+      },
     },
     {
       experimental_discoverable: true,
@@ -682,6 +820,51 @@ export default function githubPrStatusPlugin(bb: BbPluginApi): void {
               () => markDraft(input.positionals["environment-id"]),
               input.options.json,
             ),
+        }),
+        checks: cliCommand({
+          summary: "List every check and deployment on a pull request",
+          positionals: ENVIRONMENT_POSITIONAL,
+          options: { json: JSON_OPTION },
+          async run(input) {
+            const result = await readChecks(
+              input.positionals["environment-id"],
+            );
+            return {
+              exitCode: 0,
+              stdout: input.options.json
+                ? JSON.stringify(result)
+                : describeChecks(result),
+            };
+          },
+        }),
+        link: cliCommand({
+          summary: "Link an environment to a pull request URL",
+          positionals: [
+            ...ENVIRONMENT_POSITIONAL,
+            {
+              name: "url",
+              description:
+                "Pull request URL, or 'none' to show no pull request, or 'auto' to find it from the branch again",
+              required: true,
+            },
+          ],
+          options: { json: JSON_OPTION },
+          async run(input) {
+            const raw = input.positionals.url;
+            const link: PullRequestLink =
+              raw === "none"
+                ? { kind: "none" }
+                : raw === "auto"
+                  ? { kind: "automatic" }
+                  : { kind: "url", url: raw };
+            return runCliAction(async () => {
+              const next = await setLink(
+                input.positionals["environment-id"],
+                link,
+              );
+              return { message: describeLink(next) };
+            }, input.options.json);
+          },
         }),
         merge: cliCommand({
           summary: "Merge a pull request",

@@ -96,6 +96,8 @@ function recordPendingAnnouncements(): string[] {
     emitThreadUnarchived: () => {},
     emitThreadParentChanged: () => {},
     emitTurnFailed: () => {},
+    emitTurnStarted: () => {},
+    emitTurnCompleted: () => {},
   });
   return announced;
 }

@@ -50,6 +50,10 @@ import { getActiveComposerHandle } from "@/lib/active-composer";
 import { initialPromptSeedFromComposer } from "@/lib/initial-prompt-seed";
 import { bindThreadRequests } from "@/lib/thread-requests";
 import { openPluginManagement } from "@/lib/plugin-management-navigation";
+import {
+  useOptionalQuickCreateProjectController,
+  type QuickCreateProjectController,
+} from "@/hooks/useQuickCreateProject";
 
 export function useSdk(): PluginBrowserBbSdk {
   const pluginId = usePluginId();
@@ -71,6 +75,7 @@ interface BbNavigateDeps {
   store: ReturnType<typeof useStore>;
   queryClient: QueryClient;
   isCompact: boolean;
+  quickCreateProject: QuickCreateProjectController | null;
 }
 
 function assertMessageSeq(messageSeq: number): void {
@@ -90,6 +95,18 @@ function settingsTarget(
     throw new RangeError(
       `Unknown settings section "${String(target.section)}"`,
     );
+  }
+  const projectId = target.experimental_projectId;
+  if (projectId !== undefined) {
+    if (target.section !== "projects") {
+      throw new RangeError(
+        `experimental_projectId needs section "projects", got "${target.section}"`,
+      );
+    }
+    if (typeof projectId !== "string" || projectId.length === 0) {
+      throw new RangeError("experimental_projectId must be a project id");
+    }
+    return { projectId };
   }
   return { section: target.section };
 }
@@ -265,6 +282,16 @@ function createBbNavigate(
     experimental_settingsHref(target) {
       return getSettingsTargetPath(settingsTarget(pluginId, target));
     },
+    experimental_addProject(options) {
+      const { quickCreateProject } = latest();
+      if (quickCreateProject === null || !quickCreateProject.isAvailable) {
+        return false;
+      }
+      const onCreated = options?.onCreated;
+      if (onCreated === undefined) quickCreateProject.openCreateDialog();
+      else quickCreateProject.openCreateDialogThen(onCreated);
+      return true;
+    },
     async experimental_openTerminal({ terminalId }) {
       const session = await sdk.terminals
         .get({ terminalId })
@@ -287,6 +314,7 @@ export function usePluginActionContextBinder(): BindPluginActionContext {
     store: useStore(),
     queryClient: useQueryClient(),
     isCompact: useIsCompactViewport(),
+    quickCreateProject: useOptionalQuickCreateProjectController(),
   };
   const latest = useRef(deps);
   useLayoutEffect(() => {

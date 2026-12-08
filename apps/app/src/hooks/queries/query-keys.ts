@@ -1178,6 +1178,18 @@ export function pluginSettingsViewQueryKey(pluginId: string) {
   return [PLUGIN_SETTINGS_VIEW_QUERY_KEY, pluginId] as const;
 }
 
+export function pluginProjectSettingsViewQueryKey(
+  pluginId: string,
+  projectId: string,
+) {
+  return [
+    PLUGIN_SETTINGS_VIEW_QUERY_KEY,
+    pluginId,
+    "project",
+    projectId,
+  ] as const;
+}
+
 export function allPluginSettingsViewQueryKeyPrefix() {
   return [PLUGIN_SETTINGS_VIEW_QUERY_KEY] as const;
 }

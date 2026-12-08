@@ -262,10 +262,11 @@ Returns: `({ state: "queued"; id: string; pluginId: string; displayName: string;
 ```ts
 {
   pluginId: string;
+  projectId?: string;
 }
 ```
 
-Returns: `{ ok: true; schema: Record<string, { type: "string"; label: string; secret?: true | undefined; experimental_multiline?: boolean | undefined; default?: string | undefined; description?: string | undefined; } | { type: "boolean"; label: string; default?: boolean | undefined; description?: string | un…`
+Returns: `{ ok: true; schema: Record<string, { type: "string"; label: string; secret?: true | undefined; experimental_multiline?: boolean | undefined; default?: string | undefined; description?: string | undefined; experimental_projectScope?: true | undefined; } | { type: "boolean"; label: string; default?: …`
 
 ## plugins.getSource
 
@@ -469,11 +470,12 @@ Returns: `{ ok: true; token: string; }`
 ```ts
 {
   pluginId: string;
+  projectId?: string;
   values: { [key: string]: unknown };
 }
 ```
 
-Returns: `{ ok: true; schema: Record<string, { type: "string"; label: string; secret?: true | undefined; experimental_multiline?: boolean | undefined; default?: string | undefined; description?: string | undefined; } | { type: "boolean"; label: string; default?: boolean | undefined; description?: string | un…`
+Returns: `{ ok: true; schema: Record<string, { type: "string"; label: string; secret?: true | undefined; experimental_multiline?: boolean | undefined; default?: string | undefined; description?: string | undefined; experimental_projectScope?: true | undefined; } | { type: "boolean"; label: string; default?: …`
 
 ## Types named above
 
@@ -560,6 +562,7 @@ Returns: `{ ok: true; schema: Record<string, { type: "string"; label: string; se
 ```ts
 {
   pluginId: string;
+  projectId?: string;
 }
 ```
 
@@ -697,6 +700,7 @@ Returns: `{ ok: true; schema: Record<string, { type: "string"; label: string; se
 ```ts
 {
   pluginId: string;
+  projectId?: string;
   values: { [key: string]: unknown };
 }
 ```

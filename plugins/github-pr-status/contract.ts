@@ -209,6 +209,113 @@ const environmentActionInputSchema = z
   .strict();
 const actionOutputSchema = z.object({ message: z.string() }).strict();
 
+const GITHUB_PULL_REQUEST_URL_PATTERN =
+  /^https:\/\/[^/\s]+\/[^/\s]+\/[^/\s]+\/pull\/[1-9][0-9]*\/?$/u;
+
+export const gitHubPullRequestUrlSchema = z
+  .string()
+  .url()
+  .regex(
+    GITHUB_PULL_REQUEST_URL_PATTERN,
+    "expected a pull request URL like https://github.com/owner/repo/pull/123",
+  );
+
+export const pullRequestLinkSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("automatic") }).strict(),
+  z
+    .object({ kind: z.literal("url"), url: gitHubPullRequestUrlSchema })
+    .strict(),
+  z.object({ kind: z.literal("none") }).strict(),
+]);
+export type PullRequestLink = z.infer<typeof pullRequestLinkSchema>;
+
+const checkKindSchema = z.enum(["check_run", "status_context"]);
+
+export const pullRequestCheckDetailSchema = z
+  .object({
+    name: z.string().min(1),
+    kind: checkKindSchema,
+    workflowName: z.string().nullable(),
+    status: checkStatusSchema,
+    conclusion: checkConclusionSchema.nullable(),
+    required: z.boolean(),
+    url: z.string().url().nullable(),
+    startedAt: z.string().datetime().nullable(),
+    completedAt: z.string().datetime().nullable(),
+    durationMs: z.number().int().nonnegative().nullable(),
+  })
+  .strict();
+export type PullRequestCheckDetail = z.infer<
+  typeof pullRequestCheckDetailSchema
+>;
+
+const deploymentStateSchema = z.enum([
+  "pending",
+  "queued",
+  "in_progress",
+  "success",
+  "failure",
+  "error",
+  "inactive",
+  "unknown",
+]);
+
+export const pullRequestDeploymentSchema = z
+  .object({
+    environment: z.string().min(1),
+    state: deploymentStateSchema,
+    url: z.string().url().nullable(),
+    logUrl: z.string().url().nullable(),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime().nullable(),
+  })
+  .strict();
+export type PullRequestDeployment = z.infer<typeof pullRequestDeploymentSchema>;
+
+export const hostPullRequestCheckDetailsSchema = z.discriminatedUnion(
+  "outcome",
+  [
+    z
+      .object({
+        outcome: z.literal("found"),
+        headRefOid: z.string().nullable(),
+        checks: z.array(pullRequestCheckDetailSchema),
+        deployments: z.array(pullRequestDeploymentSchema),
+        truncated: z.boolean(),
+      })
+      .strict(),
+    z
+      .object({ outcome: z.literal("unavailable"), message: z.string().min(1) })
+      .strict(),
+  ],
+);
+export type HostPullRequestCheckDetails = z.infer<
+  typeof hostPullRequestCheckDetailsSchema
+>;
+
+export const environmentPullRequestChecksSchema = z.discriminatedUnion(
+  "outcome",
+  [
+    z
+      .object({
+        outcome: z.literal("available"),
+        url: z.string().url(),
+        headRefOid: z.string().nullable(),
+        checks: z.array(pullRequestCheckDetailSchema),
+        deployments: z.array(pullRequestDeploymentSchema),
+        truncated: z.boolean(),
+      })
+      .strict(),
+    z.object({ outcome: z.literal("absent") }).strict(),
+    z
+      .object({ outcome: z.literal("unavailable"), message: z.string().min(1) })
+      .strict(),
+  ],
+);
+export type EnvironmentPullRequestChecks = z.infer<
+  typeof environmentPullRequestChecksSchema
+>;
+
 export const githubPrStatusRpcContract = defineRpcContract({
   pullRequests: {
     experimental_description:
@@ -246,6 +353,31 @@ export const githubPrStatusRpcContract = defineRpcContract({
       .extend({ method: pullRequestMergeMethodSchema })
       .strict(),
     output: actionOutputSchema,
+  },
+  checks: {
+    experimental_description:
+      "Every check on the head commit of each environment's pull request (required flag, links, start, end and duration) and the commit's deployments, keyed by environment id.",
+    input: z
+      .object({
+        keys: z.array(z.string().min(1)).min(1).max(PULL_REQUESTS_MAX_KEYS),
+      })
+      .strict(),
+    output: z.record(z.string(), environmentPullRequestChecksSchema),
+    keyTags: (key) => [environmentPullRequestTag(key)],
+  },
+  pullRequestLink: {
+    experimental_description:
+      "How the environment's pull request is chosen: automatic (from its branch), a linked URL, or none.",
+    input: environmentActionInputSchema,
+    output: z.object({ link: pullRequestLinkSchema }).strict(),
+  },
+  setPullRequestLink: {
+    experimental_description:
+      "Link the environment to a pull request URL, show no pull request for it, or go back to finding it from the branch.",
+    input: environmentActionInputSchema
+      .extend({ link: pullRequestLinkSchema })
+      .strict(),
+    output: z.object({ link: pullRequestLinkSchema }).strict(),
   },
 });
 
@@ -299,6 +431,7 @@ export const githubPrStatusHostContract = defineRpcContract({
                   .object({
                     url: z.string().url(),
                     branchName: z.string().nullable(),
+                    pinned: z.literal(true).optional(),
                   })
                   .strict()
                   .nullable(),
@@ -332,5 +465,12 @@ export const githubPrStatusHostContract = defineRpcContract({
       })
       .strict(),
     output: hostPullRequestActionResultSchema,
+  },
+  checks: {
+    experimental_retryable: true,
+    input: z
+      .object({ path: z.string().min(1), url: gitHubPullRequestUrlSchema })
+      .strict(),
+    output: hostPullRequestCheckDetailsSchema,
   },
 });

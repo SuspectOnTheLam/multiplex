@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getSidebarThreadNavigationTargets,
   getSidebarThreadShortcutTargets,
+  sidebarThreadNavigationProps,
 } from "./sidebarThreadShortcuts";
 
 function appendShortcutTarget(root: HTMLElement, threadId?: string) {
@@ -138,5 +139,37 @@ describe("sidebar thread shortcuts", () => {
         { threadId: "thr_b", key: "2" },
       ]);
     }
+  });
+
+  it("numbers plugin rows enrolled with the navigation props, whatever their element", () => {
+    const root = document.createElement("aside");
+    appendShortcutTarget(root, "thr_core");
+    const pluginRow = document.createElement("div");
+    pluginRow.setAttribute("role", "button");
+    for (const [name, value] of Object.entries(
+      sidebarThreadNavigationProps({
+        threadId: "thr_plugin",
+        projectId: "proj_9",
+      }),
+    )) {
+      pluginRow.setAttribute(name, value);
+    }
+    root.append(pluginRow);
+    const bare = document.createElement("button");
+    for (const [name, value] of Object.entries(
+      sidebarThreadNavigationProps({ threadId: "thr_bare" }),
+    )) {
+      bare.setAttribute(name, value);
+    }
+    root.append(bare);
+
+    expect(getSidebarThreadShortcutTargets(root)).toEqual([
+      { key: "1", threadId: "thr_core", projectId: null },
+      { key: "2", threadId: "thr_plugin", projectId: "proj_9" },
+      { key: "3", threadId: "thr_bare", projectId: null },
+    ]);
+    expect(
+      getSidebarThreadNavigationTargets(root).map((target) => target.threadId),
+    ).toEqual(["thr_core", "thr_plugin", "thr_bare"]);
   });
 });

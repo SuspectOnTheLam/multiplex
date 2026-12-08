@@ -345,6 +345,52 @@ describe("storage", () => {
 });
 
 describe("settings", () => {
+  it("keeps project values of project-scoped settings apart from the global ones", async () => {
+    const { bb, harness } = createFakePluginHost();
+    const settings = bb.settings.define({
+      prompt: {
+        type: "string",
+        label: "Prompt",
+        default: "global",
+        experimental_projectScope: true,
+      },
+      plain: { type: "string", label: "Plain" },
+    });
+    await settings.experimental_setForProject("proj_a", { prompt: "for a" });
+    await harness.experimental_setProjectSettings("proj_b", {
+      prompt: "for b",
+    });
+    expect(await settings.experimental_getForProject("proj_a")).toEqual({
+      prompt: "for a",
+      plain: undefined,
+    });
+    expect(await settings.experimental_getForProject("proj_b")).toMatchObject({
+      prompt: "for b",
+    });
+    expect(await settings.get()).toMatchObject({ prompt: "global" });
+    await expect(
+      settings.experimental_setForProject("proj_a", { plain: "x" }),
+    ).rejects.toThrow('setting "plain" is not project-scoped');
+    await settings.experimental_setForProject("proj_a", { prompt: null });
+    expect(await settings.experimental_getForProject("proj_a")).toMatchObject({
+      prompt: "global",
+    });
+  });
+
+  it("refuses a project-scoped secret at define time", () => {
+    const { bb } = createFakePluginHost();
+    expect(() =>
+      bb.settings.define({
+        token: {
+          type: "string",
+          label: "Token",
+          secret: true,
+          experimental_projectScope: true,
+        },
+      }),
+    ).toThrow("a secret setting cannot be experimental_projectScope");
+  });
+
   function defineSettings(bb: BbPluginApi) {
     return bb.settings.define({
       token: { type: "string", label: "Token", secret: true },
@@ -1090,6 +1136,44 @@ describe("thread events", () => {
     expect(harness.logEntries).toContainEqual({
       level: "warn",
       message: "thread.idle handler failed: handler exploded",
+    });
+  });
+
+  it("delivers turn boundaries with their stored sequences", async () => {
+    const { bb, harness } = createFakePluginHost();
+    const seen: string[] = [];
+    bb.events.on(
+      "experimental_turn.started",
+      ({ thread, turnId, sequence }) => {
+        seen.push(`start:${thread.id}:${turnId}:${sequence}`);
+      },
+    );
+    bb.events.on(
+      "experimental_turn.completed",
+      ({ turnId, sequence, startedSequence, status }) => {
+        seen.push(`end:${turnId}:${startedSequence}-${sequence}:${status}`);
+      },
+    );
+    const thread = makeThreadResponse({ id: "th_turns" });
+    await harness.emitThreadEvent("experimental_turn.started", {
+      thread,
+      turnId: "turn-1",
+      sequence: 4,
+    });
+    await harness.emitThreadEvent("experimental_turn.completed", {
+      thread,
+      turnId: "turn-1",
+      sequence: 9,
+      startedSequence: 4,
+      status: "completed",
+    });
+    expect(seen).toEqual([
+      "start:th_turns:turn-1:4",
+      "end:turn-1:4-9:completed",
+    ]);
+    expect(harness.registrations.threadEventHandlers).toMatchObject({
+      "experimental_turn.started": 1,
+      "experimental_turn.completed": 1,
     });
   });
 

@@ -1,15 +1,22 @@
 import { access } from "node:fs/promises";
 import { experimental_defineHostEntry } from "@get-bb/plugin-sdk/host";
 import { getCurrentBranch, runGit } from "bb-environment-provider-host/git";
-import { githubPrStatusHostContract, type HostRefs } from "./contract.js";
 import {
+  githubPrStatusHostContract,
+  type HostPullRequestCheckDetails,
+  type HostRefs,
+} from "./contract.js";
+import {
+  describeGhReadFailure,
   prepareCurrentBranchRead,
   prepareUrlRead,
   preparedResult,
   readPullRequests,
   runPullRequestAction,
+  runPullRequestGraphQL,
   type PreparedRead,
 } from "./host/git-host.js";
+import { readPullRequestCheckDetails } from "./host/check-details.js";
 
 async function pathExists(path: string): Promise<boolean> {
   try {
@@ -42,7 +49,7 @@ async function prepareView({
   refresh,
 }: {
   path: string;
-  known: { url: string; branchName: string | null } | null;
+  known: { url: string; branchName: string | null; pinned?: true } | null;
   refresh: boolean;
 }): Promise<PreparedView> {
   if (!(await pathExists(path)))
@@ -68,7 +75,10 @@ async function prepareView({
       refs: null,
     };
   }
-  if (known !== null && known.branchName === refs.branchName)
+  if (
+    known !== null &&
+    (known.pinned === true || known.branchName === refs.branchName)
+  )
     return { read: await prepareUrlRead(known.url, path), refs };
   if (refs.branchName === null)
     return { read: preparedResult({ outcome: "none" }), refs };
@@ -99,6 +109,24 @@ export default experimental_defineHostEntry({
     upstream: ({ path }) => readRefs(path),
     act({ path, url, action }) {
       return runPullRequestAction({ cwd: path, url, action });
+    },
+    async checks({ path, url }): Promise<HostPullRequestCheckDetails> {
+      if (!(await pathExists(path)))
+        return {
+          outcome: "unavailable",
+          message: `Workspace path no longer exists: ${path}`,
+        };
+      try {
+        return await readPullRequestCheckDetails({
+          url,
+          run: (query) => runPullRequestGraphQL(query, { cwd: path, url }),
+        });
+      } catch (error) {
+        return {
+          outcome: "unavailable",
+          message: `gh api graphql failed: ${describeGhReadFailure(error)}`,
+        };
+      }
     },
   },
 });

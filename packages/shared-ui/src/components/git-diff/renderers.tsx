@@ -12,6 +12,7 @@ import {
 import type {
   CodeOverflowMode,
   DiffViewMode,
+  ExperimentalDiffAnnotationSource,
   ExperimentalDiffFullFileContents,
   ExperimentalImageLightboxProps,
 } from "@get-bb/plugin-sdk";
@@ -45,6 +46,23 @@ export interface GitDiffRenderers {
   CopyButton: ComponentType<GitDiffCopyButtonProps>;
 }
 
+const GitDiffAnnotationSourceContext =
+  createContext<ExperimentalDiffAnnotationSource | null>(null);
+
+export function GitDiffAnnotationSourceProvider({
+  source,
+  children,
+}: {
+  source: ExperimentalDiffAnnotationSource;
+  children: ReactNode;
+}) {
+  return (
+    <GitDiffAnnotationSourceContext.Provider value={source}>
+      {children}
+    </GitDiffAnnotationSourceContext.Provider>
+  );
+}
+
 function SdkDiff({
   file,
   patchText,
@@ -53,6 +71,7 @@ function SdkDiff({
   overflow,
   showLineNumbers,
 }: GitDiffRendererProps) {
+  const annotationSource = useContext(GitDiffAnnotationSourceContext);
   const patch = useMemo(
     () => patchText ?? buildFileDiffPatchText(file),
     [file, patchText],
@@ -66,6 +85,9 @@ function SdkDiff({
       overflow={overflow}
       showLineNumbers={showLineNumbers}
       experimental_fullFileContents={fullFileContents ?? undefined}
+      {...(annotationSource === null
+        ? {}
+        : { experimental_annotationSource: annotationSource })}
     />
   );
 }

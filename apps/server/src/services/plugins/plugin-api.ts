@@ -116,6 +116,7 @@ import {
   undeclaredIconProblem,
   validateProviderEnvContribution,
   validateScheduleRegistration,
+  validateProjectSettingsUpdate,
   validateSettingsUpdate,
   validatePluginAiServiceDeclaration,
   validatePluginProviderDeclaration,
@@ -145,7 +146,9 @@ import type { PluginInteractionResult } from "../interactions/pending-interactio
 import type { PluginEventLog } from "./plugin-log.js";
 import {
   readPluginSettingsValues,
+  readProjectPluginSettingsValues,
   writePluginSettingsUpdate,
+  writeProjectPluginSettingsUpdate,
 } from "./plugin-settings.js";
 import { BRAND } from "@bb/config/brand";
 
@@ -660,6 +663,8 @@ export function createPluginApi(options: {
     "message.cancelled": [],
     "experimental_thread.settled": [],
     "thread.unarchived": [],
+    "experimental_turn.started": [],
+    "experimental_turn.completed": [],
   };
   const hooks: PluginHookRecords = {
     "message.dispatch": null,
@@ -862,6 +867,46 @@ export function createPluginApi(options: {
             dataDir,
             pluginId,
             descriptors: validated,
+          })) as Values;
+        },
+        async experimental_getForProject(projectId) {
+          assertLive();
+          return (await readProjectPluginSettingsValues({
+            db,
+            dataDir,
+            pluginId,
+            descriptors: validated,
+            projectId,
+          })) as Values;
+        },
+        async experimental_setForProject(projectId, values) {
+          assertLive();
+          const rawValues: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(values)) {
+            rawValues[key] = value;
+          }
+          const errors = validateProjectSettingsUpdate(
+            validated,
+            projectId,
+            rawValues,
+          );
+          if (errors.length > 0) {
+            throw new Error(errors.join("; "));
+          }
+          writeProjectPluginSettingsUpdate({
+            db,
+            pluginId,
+            descriptors: validated,
+            projectId,
+            values: rawValues,
+          });
+          if (activated) settingsChanged();
+          return (await readProjectPluginSettingsValues({
+            db,
+            dataDir,
+            pluginId,
+            descriptors: validated,
+            projectId,
           })) as Values;
         },
         onChange(listener) {

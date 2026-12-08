@@ -17,7 +17,7 @@ import {
   type Location,
   type NavigationType,
 } from "react-router-dom";
-import { afterEach, describe, expect, expectTypeOf, it } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import type {
   BbNavigate,
   ExperimentalSettingsSection,
@@ -38,6 +38,10 @@ import { TimelineViewportProvider } from "@/lib/timeline-viewport";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { makeThreadResponse } from "@/test/fixtures/thread-responses";
 import { useBbNavigate } from "./plugin-navigation-hooks";
+import {
+  quickCreateProjectContext,
+  type QuickCreateProjectController,
+} from "@/hooks/useQuickCreateProject";
 
 afterEach(() => {
   cleanup();
@@ -58,12 +62,14 @@ function renderNavigate({
   initialPath = "/plugins/demo/home",
   layout = null,
   paneThreadId = null,
+  quickCreateProject = null,
   renderLink,
 }: {
   compact?: boolean;
   initialPath?: string;
   layout?: SplitLayout | null;
   paneThreadId?: string | null;
+  quickCreateProject?: QuickCreateProjectController | null;
   renderLink?: (navigate: BbNavigate) => string;
 } = {}): Harness {
   const { queryClient } = createQueryClientTestHarness();
@@ -99,30 +105,32 @@ function renderNavigate({
     return null;
   }
   render(
-    <QueryClientProvider client={queryClient}>
-      <CompactViewportOverrideProvider isCompactViewport={compact}>
-        <JotaiProvider store={store}>
-          <MemoryRouter initialEntries={[initialPath]}>
-            <RouteNavigationProvider>
-              <PluginSlotMount pluginId="demo" slotKind="test" slotId="probe">
-                {paneThreadId === null ? (
-                  <Probe />
-                ) : (
-                  <TimelineViewportProvider
-                    messageIds={new Set()}
-                    threadId={paneThreadId}
-                  >
+    <quickCreateProjectContext.Provider value={quickCreateProject}>
+      <QueryClientProvider client={queryClient}>
+        <CompactViewportOverrideProvider isCompactViewport={compact}>
+          <JotaiProvider store={store}>
+            <MemoryRouter initialEntries={[initialPath]}>
+              <RouteNavigationProvider>
+                <PluginSlotMount pluginId="demo" slotKind="test" slotId="probe">
+                  {paneThreadId === null ? (
                     <Probe />
-                  </TimelineViewportProvider>
-                )}
-              </PluginSlotMount>
-              <LocationProbe />
-              <ComposeProjectProbe />
-            </RouteNavigationProvider>
-          </MemoryRouter>
-        </JotaiProvider>
-      </CompactViewportOverrideProvider>
-    </QueryClientProvider>,
+                  ) : (
+                    <TimelineViewportProvider
+                      messageIds={new Set()}
+                      threadId={paneThreadId}
+                    >
+                      <Probe />
+                    </TimelineViewportProvider>
+                  )}
+                </PluginSlotMount>
+                <LocationProbe />
+                <ComposeProjectProbe />
+              </RouteNavigationProvider>
+            </MemoryRouter>
+          </JotaiProvider>
+        </CompactViewportOverrideProvider>
+      </QueryClientProvider>
+    </quickCreateProjectContext.Provider>,
   );
   return {
     queryClient,
@@ -393,6 +401,31 @@ describe("useBbNavigate thread and settings locations", () => {
     });
   });
 
+  it("opens one project's settings page", () => {
+    const { navigate, locations } = renderNavigate();
+    const target = {
+      section: "projects",
+      experimental_projectId: "proj 1/a",
+    } as const;
+    act(() => navigate().experimental_toSettings(target));
+    expect(href(locations.at(-1)!)).toBe("/settings/projects/proj%201%2Fa");
+    expect(navigate().experimental_settingsHref(target)).toBe(
+      "/settings/projects/proj%201%2Fa",
+    );
+    expect(() =>
+      navigate().experimental_settingsHref({
+        section: "appearance",
+        experimental_projectId: "proj_1",
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      navigate().experimental_settingsHref({
+        section: "projects",
+        experimental_projectId: "",
+      }),
+    ).toThrow(RangeError);
+  });
+
   it("rejects a settings section bb does not have", () => {
     const { navigate } = renderNavigate();
     const target = JSON.parse('{"section":"billing"}') as {
@@ -485,5 +518,61 @@ describe("useBbNavigate New thread screen", () => {
     });
     expect(store.get(splitLayoutAtom)).toBe(layout);
     expect(locations.at(-1)?.pathname).toBe("/");
+  });
+});
+
+function fakeQuickCreateProject(
+  isAvailable: boolean,
+): QuickCreateProjectController {
+  return {
+    isAvailable,
+    isCreating: false,
+    openCreateDialog: vi.fn(),
+    openObservedCreateDialog: vi.fn(),
+    openCreateDialogThen: vi.fn(),
+    platform: null,
+    hostId: isAvailable ? "host-1" : null,
+    hostName: null,
+    hosts: [],
+    projectPathDialog: { isOpen: false, onOpenChange: () => {}, target: null },
+    submitProjectPath: () => {},
+  };
+}
+
+describe("experimental_addProject", () => {
+  it("opens bb's Add project dialog, which then opens the new project", () => {
+    const quickCreateProject = fakeQuickCreateProject(true);
+    const { navigate } = renderNavigate({ quickCreateProject });
+    let opened = false;
+    act(() => {
+      opened = navigate().experimental_addProject();
+    });
+    expect(opened).toBe(true);
+    expect(quickCreateProject.openCreateDialog).toHaveBeenCalledTimes(1);
+    expect(quickCreateProject.openCreateDialogThen).not.toHaveBeenCalled();
+  });
+
+  it("hands the new project to onCreated instead of navigating", () => {
+    const quickCreateProject = fakeQuickCreateProject(true);
+    const { navigate } = renderNavigate({ quickCreateProject });
+    const onCreated = vi.fn();
+    act(() => {
+      navigate().experimental_addProject({ onCreated });
+    });
+    expect(quickCreateProject.openCreateDialogThen).toHaveBeenCalledWith(
+      onCreated,
+    );
+    expect(quickCreateProject.openCreateDialog).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no machine can add one", fakeQuickCreateProject(false)],
+    ["the app has no Add project flow", null],
+  ])("returns false when %s", (_, quickCreateProject) => {
+    const { navigate } = renderNavigate({ quickCreateProject });
+    expect(navigate().experimental_addProject()).toBe(false);
+    if (quickCreateProject !== null) {
+      expect(quickCreateProject.openCreateDialog).not.toHaveBeenCalled();
+    }
   });
 });

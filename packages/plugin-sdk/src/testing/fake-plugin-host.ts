@@ -40,6 +40,8 @@ import {
   providerDeclarationIconRefusal,
   providerIconRefusalMessage,
   providerWithoutBridgeMessage,
+  overlayProjectSettingsValues,
+  projectSettingStorageKey,
   registerSettingDescriptors,
   runPluginStorageMigrations,
   undeclaredIconProblem,
@@ -50,6 +52,7 @@ import {
   validateProviderEnvContribution,
   validateRpcValue,
   validateScheduleRegistration,
+  validateProjectSettingsUpdate,
   validateSettingsUpdate,
   type NormalizedPluginProviderDeclaration,
 } from "../internal/host-policy.js";
@@ -402,6 +405,15 @@ export interface FakePluginBehaviorDrivers {
    * unknown keys or wrong value types.
    */
   setSettings(values: Record<string, PluginSettingValue | null>): Promise<void>;
+  /**
+   * Apply one project's settings update the way a project's settings page
+   * does: only `experimental_projectScope` settings, `null` clears the
+   * project's value. Throws like `setSettings`. Experimental.
+   */
+  experimental_setProjectSettings(
+    projectId: string,
+    values: Record<string, PluginSettingValue | null>,
+  ): Promise<void>;
   /**
    * Invoke a registered rpc method with host semantics: input/output schemas,
    * strict JSON result normalization, and structured failure codes. Rejects
@@ -855,6 +867,42 @@ function createFakePluginHostInternal(
     }
   }
 
+  function readProjectSettingsValues(
+    descriptors: PluginSettingDescriptors,
+    projectId: string,
+  ): Record<string, PluginSettingValue | undefined> {
+    return overlayProjectSettingsValues(
+      descriptors,
+      readSettingsValues(descriptors, storedSettings),
+      (key) => storedSettings.get(projectSettingStorageKey(projectId, key)),
+    ).values;
+  }
+
+  function setProjectSettingsValues(
+    projectId: string,
+    values: Record<string, unknown>,
+  ): void {
+    const errors = validateProjectSettingsUpdate(
+      settingsDescriptors,
+      projectId,
+      values,
+    );
+    if (errors.length > 0) {
+      throw new Error(errors.join("; "));
+    }
+    for (const [key, value] of Object.entries(values)) {
+      const storageKey = projectSettingStorageKey(projectId, key);
+      if (value === null) storedSettings.delete(storageKey);
+      else if (
+        typeof value === "string" ||
+        typeof value === "number" ||
+        typeof value === "boolean"
+      ) {
+        storedSettings.set(storageKey, value);
+      }
+    }
+  }
+
   const settings: PluginSettings = {
     define(descriptors) {
       assertLive();
@@ -880,6 +928,27 @@ function createFakePluginHostInternal(
           }
           await setSettingsValues(rawValues);
           return readSettingsValues(validated, storedSettings) as Values;
+        },
+        async experimental_getForProject(projectId) {
+          assertLive();
+          return readProjectSettingsValues(validated, projectId) as Values;
+        },
+        async experimental_setForProject(projectId, values) {
+          assertLive();
+          const rawValues: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(values)) {
+            rawValues[key] = value;
+          }
+          const errors = validateProjectSettingsUpdate(
+            validated,
+            projectId,
+            rawValues,
+          );
+          if (errors.length > 0) {
+            throw new Error(errors.join("; "));
+          }
+          setProjectSettingsValues(projectId, rawValues);
+          return readProjectSettingsValues(validated, projectId) as Values;
         },
         onChange(listener) {
           assertLive();
@@ -1245,6 +1314,8 @@ function createFakePluginHostInternal(
     "message.cancelled": [],
     "experimental_thread.settled": [],
     "thread.unarchived": [],
+    "experimental_turn.started": [],
+    "experimental_turn.completed": [],
   };
   function deliverThreadEvent<E extends PluginThreadEventName>(
     event: E,
@@ -1841,6 +1912,10 @@ function createFakePluginHostInternal(
           "experimental_thread.settled":
             threadEventHandlers["experimental_thread.settled"].length,
           "thread.unarchived": threadEventHandlers["thread.unarchived"].length,
+          "experimental_turn.started":
+            threadEventHandlers["experimental_turn.started"].length,
+          "experimental_turn.completed":
+            threadEventHandlers["experimental_turn.completed"].length,
         };
       },
       get hooks() {
@@ -1960,6 +2035,10 @@ function createFakePluginHostInternal(
 
     async setSettings(values) {
       await setSettingsValues(values);
+    },
+
+    async experimental_setProjectSettings(projectId, values) {
+      setProjectSettingsValues(projectId, values);
     },
 
     experimental_watchRpc(method, read) {

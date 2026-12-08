@@ -28,6 +28,7 @@ import type {
   PluginWebSocketRouteRecord,
 } from "../services/plugins/plugin-api.js";
 import { PluginSettingsValidationError } from "../services/plugins/plugin-settings.js";
+import { validateSettingsProjectId } from "@get-bb/plugin-sdk/internal/host-policy";
 import { PLUGIN_RPC_CALLER_HEADER } from "../services/plugins/plugin-rpc-caller.js";
 import type { PluginInstallJobs } from "../services/plugins/plugin-install-jobs.js";
 import {
@@ -896,6 +897,19 @@ export function registerPluginRoutes(
   };
 
   app.get("/plugins/:id/settings", async (context) => {
+    const projectId = context.req.query("projectId");
+    if (projectId !== undefined) {
+      const projectError = validateSettingsProjectId(projectId);
+      if (projectError !== null) {
+        return context.json({ ok: false, error: projectError }, 400);
+      }
+      const projectView = await plugins.getProjectSettings(
+        context.req.param("id"),
+        projectId,
+      );
+      if (!projectView) return context.json(NOT_RUNNING, 404);
+      return context.json({ ok: true, ...projectView });
+    }
     const view = await plugins.getSettings(context.req.param("id"));
     if (!view) return context.json(NOT_RUNNING, 404);
     return context.json({ ok: true, ...view });
@@ -909,6 +923,23 @@ export function registerPluginRoutes(
         { ok: false, error: "expected { values: Record<string, unknown> }" },
         400,
       );
+    }
+    const projectId = context.req.query("projectId");
+    if (projectId !== undefined) {
+      try {
+        const projectView = await plugins.updateProjectSettings(
+          context.req.param("id"),
+          projectId,
+          body.data.values,
+        );
+        if (!projectView) return context.json(NOT_RUNNING, 404);
+        return context.json({ ok: true, ...projectView });
+      } catch (error) {
+        if (error instanceof PluginSettingsValidationError) {
+          return context.json({ ok: false, error: error.message }, 400);
+        }
+        throw error;
+      }
     }
     try {
       const outcome = await plugins.updateSettings(

@@ -35,7 +35,7 @@ interface ProjectCreateObserver {
   ) => void;
 }
 
-interface QuickCreateProjectController {
+export interface QuickCreateProjectController {
   isAvailable: boolean;
   isCreating: boolean;
   openCreateDialog: () => void;
@@ -49,7 +49,7 @@ interface QuickCreateProjectController {
   submitProjectPath: ProjectPathDialogSubmitHandler;
 }
 
-const quickCreateProjectContext =
+export const quickCreateProjectContext =
   createContext<QuickCreateProjectController | null>(null);
 
 export function useQuickCreateProject(): QuickCreateProjectController {
@@ -167,6 +167,10 @@ export function QuickCreateProjectProvider({
       {children}
     </quickCreateProjectContext.Provider>
   );
+}
+
+export function useOptionalQuickCreateProjectController(): QuickCreateProjectController | null {
+  return useContext(quickCreateProjectContext);
 }
 
 export function useQuickCreateProjectController(): QuickCreateProjectController {

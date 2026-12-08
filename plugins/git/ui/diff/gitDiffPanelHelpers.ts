@@ -1,5 +1,6 @@
 import type { GitDiffSelectionOption } from "./GitDiffToolbar.js";
 import type {
+  GitDiffTabScope,
   WorkspaceCommitSummary,
   WorkspaceDiffTarget,
 } from "../../contract.js";
@@ -50,6 +51,23 @@ export const COMMITTED_GIT_DIFF_SELECTION = "branch_committed";
 export const UNCOMMITTED_GIT_DIFF_SELECTION = "uncommitted";
 
 export type GitDiffSelectionValue = string | null;
+
+export function gitDiffSelectionForScope(
+  scope: GitDiffTabScope,
+): GitDiffSelectionValue {
+  switch (scope) {
+    case "uncommitted":
+      return UNCOMMITTED_GIT_DIFF_SELECTION;
+    case "branch":
+      return COMMITTED_GIT_DIFF_SELECTION;
+    case "all":
+      return null;
+    default: {
+      const _exhaustive: never = scope;
+      return _exhaustive;
+    }
+  }
+}
 
 interface GitDiffSelectionAvailability {
   hasUncommittedChanges: boolean;

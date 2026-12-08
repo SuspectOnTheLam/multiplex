@@ -25,10 +25,14 @@ import {
 import { PluginIcon } from "@/components/plugin/PluginIcon";
 import { PluginNameTagSlot } from "@/components/plugin/management/PluginNameTag";
 import { splitPluginDisplayName } from "@bb/domain/plugin-display-name";
-import { applyPluginSettingsView } from "@/hooks/cache-owners/plugin-cache-owner";
+import {
+  applyPluginProjectSettingsView,
+  applyPluginSettingsView,
+} from "@/hooks/cache-owners/plugin-cache-owner";
 import {
   updatePluginSettings,
   usePluginList,
+  usePluginProjectSettingsView,
   usePluginSettingsView,
   type PluginListItem,
   type PluginSettingFieldDescriptor,
@@ -295,11 +299,17 @@ function initialSettingDraft(
   return typeof storedValue === "string" ? storedValue : "";
 }
 
+interface ProjectSettingScope {
+  projectId: string;
+  isOverridden: boolean;
+}
+
 interface AutosavingPluginSettingProps {
   descriptor: PluginSettingFieldDescriptor;
   pluginId: string;
   settingKey: string;
   storedValue: unknown;
+  project?: ProjectSettingScope;
 }
 
 function AutosavingPluginSetting({
@@ -307,7 +317,9 @@ function AutosavingPluginSetting({
   pluginId,
   settingKey,
   storedValue,
+  project,
 }: AutosavingPluginSettingProps) {
+  const projectId = project?.projectId;
   const queryClient = useQueryClient();
   const messageId = useId();
   const initialDraft = initialSettingDraft(descriptor, storedValue);
@@ -317,12 +329,19 @@ function AutosavingPluginSetting({
   });
   const draft = draftState.value;
   const save = useMutation({
-    scope: { id: `plugin-setting:${pluginId}:${settingKey}` },
-    mutationFn: (value: string | boolean | typeof INVALID_NUMBER_DRAFT) => {
+    scope: {
+      id:
+        projectId === undefined
+          ? `plugin-setting:${pluginId}:${settingKey}`
+          : `plugin-setting:${pluginId}:${settingKey}:${projectId}`,
+    },
+    mutationFn: (
+      value: string | boolean | null | typeof INVALID_NUMBER_DRAFT,
+    ) => {
       if (value === INVALID_NUMBER_DRAFT)
         throw new Error("Enter a finite number");
       let settingValue: string | number | boolean | null = value;
-      if (descriptor.type === "number") {
+      if (descriptor.type === "number" && value !== null) {
         const trimmed = typeof value === "string" ? value.trim() : "";
         const parsed = Number(trimmed);
         if (trimmed.length > 0 && !Number.isFinite(parsed)) {
@@ -330,11 +349,23 @@ function AutosavingPluginSetting({
         }
         settingValue = trimmed.length === 0 ? null : parsed;
       }
-      return updatePluginSettings(fetch, pluginId, {
-        [settingKey]: settingValue,
-      });
+      return updatePluginSettings(
+        fetch,
+        pluginId,
+        { [settingKey]: settingValue },
+        projectId,
+      );
     },
     onSuccess: (view) => {
+      if (projectId !== undefined) {
+        applyPluginProjectSettingsView({
+          queryClient,
+          pluginId,
+          projectId,
+          view,
+        });
+        return;
+      }
       applyPluginSettingsView({ queryClient, pluginId, view });
       void invalidateMachineProviders({ queryClient });
     },
@@ -448,6 +479,25 @@ function AutosavingPluginSetting({
             {saveError}
           </p>
         ) : null}
+        {project === undefined ? null : project.isOverridden ? (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            disabled={save.isPending}
+            onClick={() => {
+              setDraftState({ value: initialDraft, hasNewerDraft: false });
+              save.mutate(null);
+            }}
+          >
+            Use the global value
+          </Button>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Same as the global value
+          </p>
+        )}
       </div>
     </SettingsWithControl>
   );
@@ -467,6 +517,33 @@ export function PluginSettingsForm({ pluginId }: { pluginId: string }) {
           pluginId={pluginId}
           settingKey={key}
           storedValue={view.values[key]}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function PluginProjectSettingsForm({
+  pluginId,
+  projectId,
+}: {
+  pluginId: string;
+  projectId: string;
+}) {
+  const viewQuery = usePluginProjectSettingsView(pluginId, projectId);
+  const view = viewQuery.data ?? null;
+  if (view === null || Object.keys(view.schema).length === 0) return null;
+  const overrides = new Set(view.projectOverrides ?? []);
+  return (
+    <div className="space-y-4">
+      {Object.entries(view.schema).map(([key, descriptor]) => (
+        <AutosavingPluginSetting
+          key={key}
+          descriptor={descriptor}
+          pluginId={pluginId}
+          settingKey={key}
+          storedValue={view.values[key]}
+          project={{ projectId, isOverridden: overrides.has(key) }}
         />
       ))}
     </div>

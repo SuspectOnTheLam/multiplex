@@ -85,6 +85,7 @@ export const PLUGIN_APP_COMPONENT_FIELDS: {
   fileOpeners: ["component"],
   sourceCodeRenderers: ["component"],
   diffRenderers: ["component"],
+  diffLineAnnotations: ["component"],
   composers: ["component"],
   messageDirectives: ["component"],
   codeFenceRenderers: ["component"],

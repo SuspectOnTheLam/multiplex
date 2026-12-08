@@ -272,6 +272,8 @@ export const installedPluginSchema = z.object({
   cliCommand: z.object({ name: z.string(), summary: z.string() }).nullable(),
   capabilities: pluginCapabilitySummarySchema.default([]),
   hasSettings: z.boolean(),
+  /** Whether any setting is `experimental_projectScope`; absent from older servers. */
+  hasProjectSettings: z.boolean().optional(),
   app: pluginAppStateSchema,
   logoUrl: z.string().nullable(),
   logoDarkUrl: z.string().nullable(),
@@ -407,6 +409,7 @@ export type PluginRemoveResponse = z.infer<typeof pluginRemoveResponseSchema>;
 const pluginSettingBaseSchema = {
   label: z.string().min(1),
   description: z.string().min(1).optional(),
+  experimental_projectScope: z.literal(true).optional(),
 };
 
 export const pluginSettingDescriptorSchema = z.discriminatedUnion("type", [
@@ -460,6 +463,11 @@ export const pluginSettingsResponseSchema = z.object({
   ok: z.literal(true),
   schema: z.record(z.string(), pluginSettingDescriptorSchema),
   values: z.record(z.string(), jsonValueSchema),
+  /**
+   * Present on a project's view (`?projectId=`): the keys that project sets
+   * itself; the others show the global value.
+   */
+  projectOverrides: z.array(z.string()).optional(),
 });
 export type PluginSettingsResponse = z.infer<
   typeof pluginSettingsResponseSchema

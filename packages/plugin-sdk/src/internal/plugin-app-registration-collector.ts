@@ -46,6 +46,7 @@ import type {
   ExperimentalThreadHeaderRowRegistration,
   ExperimentalThreadHeaderTitleRegistration,
   ExperimentalThreadRailRegistration,
+  ExperimentalDiffLineAnnotationsRegistration,
   ExperimentalThreadRailOutlineRegistration,
   ExperimentalThreadContextCardRowRegistration,
   ExperimentalThreadContextCardSectionRegistration,
@@ -633,6 +634,7 @@ export interface CollectedPluginAppRegistrations {
   fileOpeners: PluginFileOpenerRegistration[];
   sourceCodeRenderers: PluginSourceCodeRendererRegistration[];
   diffRenderers: PluginDiffRendererRegistration[];
+  diffLineAnnotations: ExperimentalDiffLineAnnotationsRegistration[];
   composers: ExperimentalComposerRegistration[];
   messageDirectives: PluginMessageDirectiveRegistration[];
   codeFenceRenderers: ExperimentalCodeFenceRendererRegistration[];
@@ -782,6 +784,7 @@ export function collectPluginAppRegistrations(
     fileOpeners: [],
     sourceCodeRenderers: [],
     diffRenderers: [],
+    diffLineAnnotations: [],
     composers: [],
     messageDirectives: [],
     codeFenceRenderers: [],
@@ -828,6 +831,7 @@ export function collectPluginAppRegistrations(
     fileOpener: new Set<string>(),
     sourceCodeRenderer: new Set<string>(),
     diffRenderer: new Set<string>(),
+    diffLineAnnotations: new Set<string>(),
     composer: new Set<string>(),
     messageDirective: new Set<string>(),
     codeFenceRenderer: new Set<string>(),
@@ -1080,8 +1084,10 @@ export function collectPluginAppRegistrations(
           registration.description,
         );
         const page = registration.experimental_page;
-        if (page !== undefined && page !== "mobile") {
-          throw new Error(`${kind}: experimental_page must be "mobile"`);
+        if (page !== undefined && page !== "mobile" && page !== "project") {
+          throw new Error(
+            `${kind}: experimental_page must be "mobile" or "project"`,
+          );
         }
         collected.settingsSections.push({
           ...(page !== undefined ? { experimental_page: page } : {}),
@@ -1602,6 +1608,56 @@ export function collectPluginAppRegistrations(
             registration,
           ),
         );
+      },
+      experimental_diffLineAnnotations(registration) {
+        const kind = "slots.experimental_diffLineAnnotations";
+        const id = requireSlotId(kind, registration?.id);
+        requireUniqueId(kind, seenIds.diffLineAnnotations, id);
+        if (
+          registration.useAnnotations !== undefined &&
+          typeof registration.useAnnotations !== "function"
+        ) {
+          throw new Error(`${kind}: "useAnnotations" must be a function`);
+        }
+        const lineAction = registration.lineAction;
+        if (lineAction !== undefined) {
+          if (typeof lineAction !== "object" || lineAction === null) {
+            throw new Error(`${kind}: "lineAction" must be an object`);
+          }
+          if (typeof lineAction.onSelect !== "function") {
+            throw new Error(
+              `${kind}: "lineAction.onSelect" must be a function`,
+            );
+          }
+        }
+        collected.diffLineAnnotations.push({
+          id,
+          ...(registration.useAnnotations !== undefined
+            ? { useAnnotations: registration.useAnnotations }
+            : {}),
+          component: requireComponent(kind, registration.component),
+          ...(lineAction !== undefined
+            ? {
+                lineAction: {
+                  label: requireNonEmptyString(
+                    kind,
+                    "lineAction.label",
+                    lineAction.label,
+                  ),
+                  ...(lineAction.icon !== undefined
+                    ? {
+                        icon: requireNonEmptyString(
+                          kind,
+                          "lineAction.icon",
+                          lineAction.icon,
+                        ),
+                      }
+                    : {}),
+                  onSelect: lineAction.onSelect,
+                },
+              }
+            : {}),
+        });
       },
       experimental_composer(registration) {
         collected.composers.push(

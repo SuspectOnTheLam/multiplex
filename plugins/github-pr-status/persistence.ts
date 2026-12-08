@@ -1,6 +1,11 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
-import { pullRequestSchema, type PullRequest } from "./contract.js";
+import {
+  pullRequestLinkSchema,
+  pullRequestSchema,
+  type PullRequest,
+  type PullRequestLink,
+} from "./contract.js";
 
 const PERSISTENCE_ENABLED = true;
 const PERSISTENCE_VERSION = 1;
@@ -20,6 +25,20 @@ const snapshotRow = z.object({
     .pipe(pullRequestSchema),
   fetched_at: z.number(),
 });
+const overrideRow = z.object({
+  environment_id: z.string(),
+  link: z
+    .string()
+    .transform((value, ctx): unknown => {
+      try {
+        return JSON.parse(value);
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Invalid link JSON" });
+        return z.NEVER;
+      }
+    })
+    .pipe(pullRequestLinkSchema),
+});
 const linkRow = z.object({
   environment_id: z.string(),
   url: z.string().url().nullable(),
@@ -32,8 +51,10 @@ export function createPullRequestPersistence(storage: BbPluginApi["storage"]) {
     return {
       snapshots: () => [],
       links: () => [],
+      overrides: (): { environmentId: string; link: PullRequestLink }[] => [],
       saveSnapshot() {},
       link() {},
+      setOverride() {},
       removeEnvironment() {},
     };
   const db = storage.database();
@@ -50,6 +71,11 @@ export function createPullRequestPersistence(storage: BbPluginApi["storage"]) {
       discovered_at INTEGER NOT NULL
     );
     CREATE INDEX links_url ON links(url);`,
+    `CREATE TABLE overrides (
+      environment_id TEXT PRIMARY KEY,
+      link TEXT NOT NULL,
+      set_at INTEGER NOT NULL
+    );`,
   ]);
   if (db.pragma("user_version", { simple: true }) !== PERSISTENCE_VERSION)
     db.transaction(() => {
@@ -62,7 +88,10 @@ export function createPullRequestPersistence(storage: BbPluginApi["storage"]) {
         "DELETE FROM snapshots WHERE NOT EXISTS (SELECT 1 FROM links WHERE links.url = snapshots.url)",
       )
       .run();
-  function readRows<T>(table: "snapshots" | "links", schema: z.ZodType<T>) {
+  function readRows<T>(
+    table: "snapshots" | "links" | "overrides",
+    schema: z.ZodType<T>,
+  ) {
     const valid: T[] = [];
     for (const raw of db
       .prepare(`SELECT rowid AS row_id, * FROM ${table}`)
@@ -104,6 +133,24 @@ export function createPullRequestPersistence(storage: BbPluginApi["storage"]) {
       prune();
       return links;
     },
+    overrides(): { environmentId: string; link: PullRequestLink }[] {
+      return readRows("overrides", overrideRow).map((row) => ({
+        environmentId: row.environment_id,
+        link: row.link,
+      }));
+    },
+    setOverride(environmentId: string, link: PullRequestLink) {
+      if (link.kind === "automatic") {
+        db.prepare("DELETE FROM overrides WHERE environment_id = ?").run(
+          environmentId,
+        );
+        return;
+      }
+      db.prepare(
+        `INSERT INTO overrides (environment_id, link, set_at) VALUES (?, ?, ?)
+        ON CONFLICT(environment_id) DO UPDATE SET link = excluded.link, set_at = excluded.set_at`,
+      ).run(environmentId, JSON.stringify(link), Date.now());
+    },
     saveSnapshot(pullRequest: PullRequest, fetchedAt: number) {
       db.prepare(
         `INSERT INTO snapshots (url, content, fetched_at) VALUES (?, ?, ?)
@@ -132,6 +179,9 @@ export function createPullRequestPersistence(storage: BbPluginApi["storage"]) {
     removeEnvironment(environmentId: string) {
       db.transaction(() => {
         db.prepare("DELETE FROM links WHERE environment_id = ?").run(
+          environmentId,
+        );
+        db.prepare("DELETE FROM overrides WHERE environment_id = ?").run(
           environmentId,
         );
         prune();

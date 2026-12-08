@@ -93,6 +93,8 @@ function recordQueuedAnnouncements(): ThreadQueuedMessage[] {
     emitThreadUnarchived: () => {},
     emitThreadParentChanged: () => {},
     emitTurnFailed: () => {},
+    emitTurnStarted: () => {},
+    emitTurnCompleted: () => {},
   });
   return announced;
 }

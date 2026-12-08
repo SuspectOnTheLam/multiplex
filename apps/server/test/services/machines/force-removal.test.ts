@@ -62,6 +62,8 @@ function captureEnvironmentRemovals(): string[] {
     emitMessageCancelled: ignore,
     emitInteractionPending: ignore,
     emitTurnFailed: ignore,
+    emitTurnStarted: ignore,
+    emitTurnCompleted: ignore,
   });
   return removed;
 }

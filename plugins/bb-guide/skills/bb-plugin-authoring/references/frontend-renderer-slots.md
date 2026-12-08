@@ -36,6 +36,33 @@ Original }`. `experimental_fullFileContents` is either
 
   Experimental: see `docs/api_to_audit.md`.
 
+- `experimental_diffLineAnnotations` → draw content under diff lines (review
+  comments, notes) and add a line action next to Add to chat in the menu the
+  gutter `+` and a line selection open. Registration:
+  `{ id, useAnnotations?(input), component, lineAction?: { label, icon?, onSelect(input) } }`.
+  `useAnnotations` is a React hook bb calls once per rendered file diff with
+  `{ environmentId, threadId, target, path }` (`target` is the view: uncommitted,
+  branch, all or a commit) and returns `{ id, side: "old" | "new", lineNumber, data? }`
+  items; `component` gets `{ annotation, input }` and renders full width under
+  the line. `onSelect` gets the input plus the picked `side`, `lineNumber`,
+  `endLineNumber` and `selectedText`. Additive; applies to bb's Diff tab and to any
+  `experimental_Diff` given `experimental_annotationSource`. A crash hides only
+  that registration.
+
+  ```tsx
+  app.slots.experimental_diffLineAnnotations({
+    id: "comments",
+    useAnnotations: (input) => useComments(input), // your keyed query
+    component: ({ annotation }) => <ReviewComment id={annotation.id} />,
+    lineAction: {
+      label: "Add comment",
+      onSelect: (input) => startDraft(input),
+    },
+  });
+  ```
+
+  Experimental: see `docs/api_to_audit.md`.
+
 - `experimental_composer` → `{}` — draw bb's composer input box everywhere
   bb shows a composer (a thread's composer, the New thread screen, queued and
   sent message editors): the editor, @-mention and slash-command menus,

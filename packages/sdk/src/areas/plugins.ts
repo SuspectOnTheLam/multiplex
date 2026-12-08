@@ -179,6 +179,11 @@ export interface PluginReloadArgs {
 
 export interface PluginSettingsUpdateArgs extends PluginIdArgs {
   values: Record<string, JsonValue>;
+  /**
+   * Set this project's values of project-scoped settings instead of the
+   * global ones; `null` clears a project value.
+   */
+  projectId?: string;
 }
 
 export interface PluginTokenArgs extends PluginIdArgs {
@@ -207,6 +212,8 @@ export interface PluginCatalogStatusArgs {
 }
 
 export interface PluginGetSettingsArgs extends PluginIdArgs {
+  /** Read this project's view of the plugin's project-scoped settings. */
+  projectId?: string;
   signal?: AbortSignal;
 }
 
@@ -355,6 +362,12 @@ function pluginSourceSelection(
   }
   if (args.plugin !== undefined) return { kind: "entry", name: args.plugin };
   return undefined;
+}
+
+function settingsSuffix(projectId: string | undefined): string {
+  return projectId === undefined
+    ? "/settings"
+    : `/settings?projectId=${encodeURIComponent(z.string().min(1).parse(projectId))}`;
 }
 
 function pluginPath(pluginId: string, suffix = ""): string {
@@ -714,7 +727,7 @@ export function createPluginsArea(args: CreateSdkAreaArgs): PluginsArea {
     },
     async getSettings(input) {
       return requestParsed(
-        pluginPath(input.pluginId, "/settings"),
+        pluginPath(input.pluginId, settingsSuffix(input.projectId)),
         pluginSettingsResponseSchema,
         { signal: input.signal },
       );
@@ -781,7 +794,7 @@ export function createPluginsArea(args: CreateSdkAreaArgs): PluginsArea {
         values: input.values,
       });
       return requestParsed(
-        pluginPath(input.pluginId, "/settings"),
+        pluginPath(input.pluginId, settingsSuffix(input.projectId)),
         pluginSettingsResponseSchema,
         jsonInit("PUT", body),
       );

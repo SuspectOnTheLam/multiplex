@@ -42,6 +42,7 @@ const {
   experimental_useSidebarNavigation,
   experimental_useSidebarNavigationSplit,
   experimental_SidebarNavigationIcon: SidebarNavigationIcon,
+  experimental_sidebarThreadNavigationProps,
 } = await import("../../app.js");
 
 function SdkProbe() {
@@ -571,6 +572,53 @@ describe("loadPluginApp", () => {
         }),
       ),
     ).rejects.toThrow('slots.experimental_appOverlay: duplicate id "office"');
+  });
+
+  it("captures and validates diff line annotation registrations", async () => {
+    function Note() {
+      return <p>note</p>;
+    }
+    const useAnnotations = () => [];
+    const onSelect = () => {};
+    const captured = await loadPluginApp(
+      definePluginApp((builder) => {
+        builder.slots.experimental_diffLineAnnotations({
+          id: "comments",
+          useAnnotations,
+          component: Note,
+          lineAction: { label: "Add comment", onSelect },
+        });
+        builder.slots.settingsSection({
+          id: "repo",
+          experimental_page: "project",
+          component: Note,
+        });
+      }),
+    );
+    expect(captured.diffLineAnnotations).toEqual([
+      {
+        id: "comments",
+        useAnnotations,
+        component: Note,
+        lineAction: { label: "Add comment", onSelect },
+      },
+    ]);
+    expect(captured.settingsSections).toEqual([
+      { id: "repo", experimental_page: "project", component: Note },
+    ]);
+    await expect(
+      loadPluginApp(
+        definePluginApp((builder) => {
+          builder.slots.experimental_diffLineAnnotations({
+            id: "comments",
+            component: Note,
+            lineAction: { label: "", onSelect },
+          });
+        }),
+      ),
+    ).rejects.toThrow(
+      'slots.experimental_diffLineAnnotations: "lineAction.label" must be a non-empty string',
+    );
   });
 
   it("captures and validates setup guide section registrations", async () => {
@@ -1805,6 +1853,18 @@ describe("renderSlot", () => {
     expect(() =>
       nav().experimental_toPluginManagement("marketplace/listing"),
     ).toThrow();
+    expect(() =>
+      nav().experimental_settingsHref({
+        section: "appearance",
+        experimental_projectId: "proj_1",
+      }),
+    ).toThrow(RangeError);
+    expect(
+      nav().experimental_settingsHref({
+        section: "projects",
+        experimental_projectId: "proj 1",
+      }),
+    ).toBe("/settings/projects/proj%201");
     nav().experimental_toPluginManagement("bb--skills");
     nav().toThread("thr_1", { messageSeq: 3 });
     nav().experimental_toSettings({ section: "appearance" });
@@ -1820,6 +1880,68 @@ describe("renderSlot", () => {
       },
       { method: "experimental_toSettings", target: { section: "appearance" } },
     ]);
+  });
+
+  it("records Add project and hands a created project to onCreated", () => {
+    let navigate: ReturnType<typeof useBbNavigate> | null = null;
+    const slot = renderSlot(
+      {
+        component: () => {
+          navigate = useBbNavigate();
+          return null;
+        },
+      },
+      {},
+      { experimental_addProject: () => "proj_new" },
+    );
+    const nav = (): ReturnType<typeof useBbNavigate> => {
+      if (navigate === null) throw new Error("navigate probe did not render");
+      return navigate;
+    };
+    const created: string[] = [];
+    expect(nav().experimental_addProject()).toBe(true);
+    expect(
+      nav().experimental_addProject({ onCreated: (id) => created.push(id) }),
+    ).toBe(true);
+    expect(created).toEqual(["proj_new"]);
+    expect(slot.inspection.navigateCalls).toEqual([
+      { method: "experimental_addProject", withOnCreated: false },
+      { method: "experimental_addProject", withOnCreated: true },
+    ]);
+  });
+
+  it("returns false from Add project where no machine can add one", () => {
+    let navigate: ReturnType<typeof useBbNavigate> | null = null;
+    renderSlot(
+      {
+        component: () => {
+          navigate = useBbNavigate();
+          return null;
+        },
+      },
+      {},
+      { experimental_addProject: () => false },
+    );
+    expect(navigate!.experimental_addProject()).toBe(false);
+  });
+
+  it("gives plugin thread rows the attributes bb's thread keys read", () => {
+    expect(
+      experimental_sidebarThreadNavigationProps({
+        threadId: "thr_1",
+        projectId: "proj_1",
+      }),
+    ).toEqual({
+      "data-sidebar-thread-shortcut-target": "",
+      "data-sidebar-thread-id": "thr_1",
+      "data-sidebar-thread-project-id": "proj_1",
+    });
+    expect(
+      experimental_sidebarThreadNavigationProps({ threadId: "thr_2" }),
+    ).toEqual({
+      "data-sidebar-thread-shortcut-target": "",
+      "data-sidebar-thread-id": "thr_2",
+    });
   });
 
   it("records panel calls and retains target state until the owner clears it", () => {

@@ -93,6 +93,12 @@ await sdk.threads.update({ threadId: thread.id, sectionId });
 const { hasUnsubmittedDraft } = useSidebarThreadDraft(thread.id);
 const rowStatus = useSidebarThreadRowStatus(thread.id); // { icon, label, tone? } | null
 const shortcut = useSidebarThreadShortcut(thread.id); // { label, ariaKeyshortcuts } | null
+// Enroll the row in bb's thread keys (jump 1-9, previous/next); spread onto
+// the row's focusable element. Without it the row gets no shortcut.
+const navProps = experimental_sidebarThreadNavigationProps({
+  threadId: thread.id,
+  projectId: thread.projectId,
+});
 const draftIds = useSidebarThreadDraftIds(); // ReadonlySet<string>, for group rollups
 const rowStatuses = useSidebarThreadRowStatuses(); // ReadonlyMap, for group rollups
 const splitLayout = useSidebarSplitLayout(); // { panes: [{ paneId, rect, threadId, isFocused }] } | null

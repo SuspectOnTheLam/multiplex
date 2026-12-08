@@ -35,10 +35,30 @@ export function PluginMobileSettingsSections({
   return <PluginSettingsSectionList sections={sections} />;
 }
 
+export function PluginProjectSettingsSections({
+  pluginId,
+  projectId,
+}: {
+  pluginId: string;
+  projectId: string;
+}) {
+  const settingsSections = usePluginSlotKind("settingsSections");
+  const sections = settingsSections.filter(
+    (section) =>
+      section.experimental_page === "project" && section.pluginId === pluginId,
+  );
+  if (sections.length === 0) return null;
+  return (
+    <PluginSettingsSectionList sections={sections} projectId={projectId} />
+  );
+}
+
 function PluginSettingsSectionList({
   sections,
+  projectId,
 }: {
   sections: readonly PluginSettingsSectionSlot[];
+  projectId?: string;
 }) {
   const revealed = useOrderedReveal(sections, ORDERED_SETTINGS_SECTIONS);
   return (
@@ -62,7 +82,11 @@ function PluginSettingsSectionList({
               slotKind="settingsSection"
               slotId={section.id}
             >
-              <section.component />
+              {projectId === undefined ? (
+                <section.component />
+              ) : (
+                <section.component experimental_projectId={projectId} />
+              )}
             </PluginSlotMount>
           </div>
         );

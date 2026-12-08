@@ -36,6 +36,8 @@ function recordTurnFailedAnnouncements(): string[] {
     emitThreadUnarchived: () => {},
     emitThreadParentChanged: () => {},
     emitTurnFailed: (threadId) => announced.push(threadId),
+    emitTurnStarted: () => {},
+    emitTurnCompleted: () => {},
   });
   return announced;
 }

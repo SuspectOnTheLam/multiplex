@@ -13,6 +13,7 @@ import type {
   ReasoningLevel,
   ServiceTier,
   ThreadCreateOrigin,
+  ThreadEventTurnStatus,
   ThreadQueuedMessage,
   ThreadTurnInitiator,
   WorkspaceProvisionType,
@@ -83,6 +84,14 @@ export type PluginSettingDescriptor =
       type: "string";
       label: string;
       description?: string;
+      /**
+       * Also settable per project. A project's value, set on that project's
+       * settings page or with `experimental_setForProject`, overrides the
+       * global value for that project; read it with
+       * `experimental_getForProject`. Secrets cannot be project-scoped.
+       * Experimental: see docs/api_to_audit.md.
+       */
+      experimental_projectScope?: true;
       /** Stored in a 0600 file under <dataDir>/plugins/<id>/secrets/, never in the db or sent to the frontend. */
       secret?: true;
       /**
@@ -98,6 +107,8 @@ export type PluginSettingDescriptor =
       type: "boolean";
       label: string;
       description?: string;
+      /** See `experimental_projectScope` on the string setting. */
+      experimental_projectScope?: true;
       /** Synchronously validate without transforming a proposed value. */
       experimental_schema?: StandardSchemaV1<boolean, boolean>;
       default?: boolean;
@@ -106,6 +117,8 @@ export type PluginSettingDescriptor =
       type: "number";
       label: string;
       description?: string;
+      /** See `experimental_projectScope` on the string setting. */
+      experimental_projectScope?: true;
       experimental_schema?: StandardSchemaV1<number, number>;
       default?: number;
     }
@@ -113,6 +126,8 @@ export type PluginSettingDescriptor =
       type: "select";
       label: string;
       description?: string;
+      /** See `experimental_projectScope` on the string setting. */
+      experimental_projectScope?: true;
       options: string[];
       /** Display labels keyed by option value; options without one show the value itself. */
       experimental_optionLabels?: Record<string, string>;
@@ -124,6 +139,8 @@ export type PluginSettingDescriptor =
       type: "project";
       label: string;
       description?: string;
+      /** See `experimental_projectScope` on the string setting. */
+      experimental_projectScope?: true;
       /** Synchronously validate without transforming a proposed value. */
       experimental_schema?: StandardSchemaV1<string, string>;
       default?: string;
@@ -161,7 +178,28 @@ export interface PluginSettingsHandle<
       [K in keyof Ds]: PluginSettingValueOf<Ds[K]> | null;
     }>,
   ): Promise<PluginSettingsValues<Ds>>;
-  /** Fires after effective values change through any settings write. */
+  /**
+   * One project's effective values: the project's own value of each
+   * `experimental_projectScope` setting, else the global value. Load-safe.
+   * Experimental: see docs/api_to_audit.md.
+   */
+  experimental_getForProject(
+    projectId: string,
+  ): Promise<PluginSettingsValues<Ds>>;
+  /**
+   * Validate and persist one project's values of `experimental_projectScope`
+   * settings; `null` clears the project's value so the global one applies
+   * again. Other keys are refused. `onChange` does not fire for project
+   * values. Returns the project's effective values. Experimental: see
+   * docs/api_to_audit.md.
+   */
+  experimental_setForProject(
+    projectId: string,
+    values: Partial<{
+      [K in keyof Ds]: PluginSettingValueOf<Ds[K]> | null;
+    }>,
+  ): Promise<PluginSettingsValues<Ds>>;
+  /** Fires after effective global values change through any settings write. */
   onChange(
     listener: (
       next: PluginSettingsValues<Ds>,
@@ -244,6 +282,34 @@ export type PluginThreadSettledEvent =
   | { outcome: "cancelled"; thread: ThreadResponse; entry: ThreadQueuedMessage }
   | { outcome: "archived"; thread: ThreadResponse }
   | { outcome: "deleted"; thread: ThreadResponse };
+
+/**
+ * A top-level turn on a thread began: core stored its `turn/started` event at
+ * `sequence`. Turns that subagents run inside a tool call do not fire it.
+ * Experimental: see docs/api_to_audit.md.
+ */
+export interface PluginTurnStartedEvent {
+  thread: ThreadResponse;
+  /** The provider turn id, as on the thread's events (`turnId`). */
+  turnId: string;
+  /** The thread event sequence of the stored `turn/started` event. */
+  sequence: number;
+}
+
+/**
+ * A top-level turn on a thread ended: core stored its `turn/completed` event
+ * at `sequence`. `startedSequence` is the turn's `turn/started` sequence, so
+ * `(startedSequence, sequence]` spans every event the turn produced; null only
+ * when core has no stored start for it. Experimental: see
+ * docs/api_to_audit.md.
+ */
+export interface PluginTurnCompletedEvent {
+  thread: ThreadResponse;
+  turnId: string;
+  sequence: number;
+  startedSequence: number | null;
+  status: ThreadEventTurnStatus;
+}
 
 /**
  * Why a turn failed, assembled by core from the failed turn's own records so a
@@ -425,6 +491,23 @@ export interface PluginThreadEventPayloads {
    * docs/api_to_audit.md.
    */
   "experimental_thread.settled": PluginThreadSettledEvent;
+  /**
+   * Fired once per top-level turn, after core stores its `turn/started`
+   * event (see {@link PluginTurnStartedEvent}). Delivery is asynchronous, so
+   * the agent may already be acting when a handler runs: state that must
+   * predate the turn belongs in the `message.dispatch` hook. Use `sequence`
+   * to tie what a plugin records to the turn. Experimental: see
+   * docs/api_to_audit.md.
+   */
+  "experimental_turn.started": PluginTurnStartedEvent;
+  /**
+   * Fired once per top-level turn, after core stores its `turn/completed`
+   * event, whether the turn completed, failed or was
+   * interrupted (see {@link PluginTurnCompletedEvent}). The thread may still
+   * be settling: `thread.idle` and `thread.failed` follow separately.
+   * Experimental: see docs/api_to_audit.md.
+   */
+  "experimental_turn.completed": PluginTurnCompletedEvent;
 }
 
 export type PluginThreadEventName = keyof PluginThreadEventPayloads;

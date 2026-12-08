@@ -13,6 +13,7 @@ import {
   pluginUpdateJobsQueryKey,
   pluginListQueryKey,
   pluginMarketplacesQueryKey,
+  pluginProjectSettingsViewQueryKey,
   pluginSafeModeQueryKey,
   pluginSettingsViewQueryKey,
 } from "../queries/query-keys";
@@ -26,6 +27,19 @@ export function applyPluginSettingsView(args: {
   setQueryDataOverInFlightFetch<PluginSettingsView>(
     args.queryClient,
     pluginSettingsViewQueryKey(args.pluginId),
+    args.view,
+  );
+}
+
+export function applyPluginProjectSettingsView(args: {
+  queryClient: QueryClient;
+  pluginId: string;
+  projectId: string;
+  view: PluginSettingsView;
+}): void {
+  setQueryDataOverInFlightFetch<PluginSettingsView>(
+    args.queryClient,
+    pluginProjectSettingsViewQueryKey(args.pluginId, args.projectId),
     args.view,
   );
 }

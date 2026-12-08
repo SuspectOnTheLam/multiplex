@@ -30,6 +30,8 @@ export function recordQueuedMessageEvents(): RecordedQueuedMessageEvent[] {
     emitMessageCancelled: (entry) =>
       events.push({ event: "cancelled", id: entry.id }),
     emitTurnFailed: noop,
+    emitTurnStarted: noop,
+    emitTurnCompleted: noop,
   });
   return events;
 }

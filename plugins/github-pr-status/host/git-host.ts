@@ -49,14 +49,14 @@ type GitHubPullRequestCheckConclusion = NonNullable<
 
 type JsonObject = Record<string, unknown>;
 
-function asObject(value: unknown): JsonObject | null {
+export function asObject(value: unknown): JsonObject | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }
   return value as JsonObject;
 }
 
-function getString(object: JsonObject, key: string): string | null {
+export function getString(object: JsonObject, key: string): string | null {
   const value = object[key];
   return typeof value === "string" ? value : null;
 }
@@ -130,7 +130,9 @@ function normalizeMergeable(value: unknown): GitHubPullRequestMergeable | null {
   }
 }
 
-function normalizeCheckStatus(value: unknown): GitHubPullRequestCheckStatus {
+export function normalizeCheckStatus(
+  value: unknown,
+): GitHubPullRequestCheckStatus {
   switch (normalizeUppercase(value)) {
     case "QUEUED":
     case "REQUESTED":
@@ -153,7 +155,7 @@ function normalizeCheckStatus(value: unknown): GitHubPullRequestCheckStatus {
   }
 }
 
-function normalizeCheckConclusion(
+export function normalizeCheckConclusion(
   value: unknown,
 ): GitHubPullRequestCheckConclusion | null {
   switch (normalizeUppercase(value)) {
@@ -183,7 +185,7 @@ function normalizeCheckConclusion(
   }
 }
 
-function getNullableUrl(object: JsonObject, key: string): string | null {
+export function getNullableUrl(object: JsonObject, key: string): string | null {
   const value = object[key];
   if (typeof value !== "string" || value.length === 0) {
     return null;
@@ -195,7 +197,10 @@ function getNullableUrl(object: JsonObject, key: string): string | null {
   }
 }
 
-function getNullableDateTime(object: JsonObject, key: string): string | null {
+export function getNullableDateTime(
+  object: JsonObject,
+  key: string,
+): string | null {
   const value = getString(object, key);
   if (!value || Number.isNaN(Date.parse(value))) {
     return null;
@@ -203,7 +208,7 @@ function getNullableDateTime(object: JsonObject, key: string): string | null {
   return value;
 }
 
-function normalizeCheckName(object: JsonObject): string {
+export function normalizeCheckName(object: JsonObject): string {
   const explicitName = getString(object, "name");
   if (explicitName && explicitName.trim()) return explicitName.trim();
   const context = getString(object, "context");
@@ -1100,6 +1105,50 @@ async function decodeRead(
   }
   view.checks = dropSupersededWorkflowRuns(view.checks);
   return { outcome: "found", pullRequest: view };
+}
+
+export async function runPullRequestGraphQL(
+  query: string,
+  { cwd, url }: { cwd: string; url: string },
+): Promise<unknown> {
+  const directory = await mkdtemp(join(tmpdir(), "bb-pr-checks-"));
+  try {
+    const inputPath = join(directory, "query.json");
+    await writeFile(inputPath, JSON.stringify({ query }), { mode: 0o600 });
+    const { stdout } = await runGh(
+      [
+        "api",
+        "graphql",
+        "--hostname",
+        new URL(url).hostname,
+        "--method",
+        "POST",
+        "--input",
+        inputPath,
+      ],
+      {
+        cwd,
+        priority: "background",
+        timeoutMs: GH_PR_VIEW_TIMEOUT_MS,
+        maxBuffer: GH_PR_VIEW_MAX_BUFFER_BYTES,
+      },
+    ).catch((error: unknown) => {
+      if (
+        error instanceof GhCommandError &&
+        error.reason === "failed" &&
+        error.stdout.trim().startsWith("{")
+      )
+        return { stdout: error.stdout };
+      throw error;
+    });
+    return JSON.parse(stdout);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+export function describeGhReadFailure(error: unknown): string {
+  return ghFailureDetail(error);
 }
 
 async function runGraphQLRead(

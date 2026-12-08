@@ -1,4 +1,5 @@
 import { ScopedMachineEnvironmentSettings } from "@/components/settings/MachineEnvironmentSettings";
+import { PluginProjectSettings } from "@/components/plugin/PluginProjectSettings";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import "@bb/shared-ui/icon-extended";
@@ -709,6 +710,8 @@ export function ProjectDetailSettingsView() {
         </SettingsSection>
 
         <ScopedMachineEnvironmentSettings projectId={project.id} />
+
+        <PluginProjectSettings projectId={project.id} />
 
         <SettingsSection
           title="Danger zone"

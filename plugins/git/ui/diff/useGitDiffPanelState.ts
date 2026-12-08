@@ -4,10 +4,11 @@ import {
   ALL_GIT_DIFF_SELECTION,
   buildGitDiffSelectionOptions,
   buildGitDiffTarget,
+  gitDiffSelectionForScope,
   shouldResetSelectedGitDiffSelection,
   type GitDiffSelectionValue,
 } from "./gitDiffPanelHelpers.js";
-import type { WorkspaceStatus } from "../../contract.js";
+import type { GitDiffTabScope, WorkspaceStatus } from "../../contract.js";
 
 interface UseGitDiffPanelStateParams {
   environmentId: string | null;
@@ -15,6 +16,7 @@ interface UseGitDiffPanelStateParams {
   workspaceStatus: WorkspaceStatus | undefined;
   pendingScrollPath: string | null;
   pendingCommitSha: string | null;
+  pendingScope: GitDiffTabScope | null;
   pendingSequence: number | null;
   onClearPendingIntent: () => void;
 }
@@ -25,6 +27,7 @@ export function useGitDiffPanelState({
   workspaceStatus,
   pendingScrollPath,
   pendingCommitSha,
+  pendingScope,
   pendingSequence,
   onClearPendingIntent,
 }: UseGitDiffPanelStateParams) {
@@ -58,6 +61,13 @@ export function useGitDiffPanelState({
       onClearPendingIntent();
     }
   }, [onClearPendingIntent, pendingCommitSha, pendingSequence]);
+
+  useEffect(() => {
+    if (pendingScope === null) return;
+    setSelectedGitDiffSelection(gitDiffSelectionForScope(pendingScope));
+    setGitDiffFileFilter(null);
+    onClearPendingIntent();
+  }, [onClearPendingIntent, pendingScope, pendingSequence]);
 
   const hasUncommittedChanges =
     (workspaceStatus?.workingTree.fileCount ?? 0) > 0;

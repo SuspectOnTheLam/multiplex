@@ -32,6 +32,7 @@ import type {
   ExperimentalThreadHeaderRowRegistration,
   ExperimentalThreadHeaderTitleRegistration,
   ExperimentalThreadRailRegistration,
+  ExperimentalDiffLineAnnotationsRegistration,
   ExperimentalThreadRailOutlineRegistration,
   ExperimentalThreadContextCardRowRegistration,
   PluginThreadActionRegistration,
@@ -105,6 +106,7 @@ export interface PluginRegistrationSet {
   fileOpeners: readonly PluginFileOpenerRegistration[];
   sourceCodeRenderers?: readonly PluginSourceCodeRendererRegistration[];
   diffRenderers?: readonly PluginDiffRendererRegistration[];
+  diffLineAnnotations?: readonly ExperimentalDiffLineAnnotationsRegistration[];
   composers?: readonly ExperimentalComposerRegistration[];
   messageDirectives: readonly PluginMessageDirectiveRegistration[];
   codeFenceRenderers?: readonly ExperimentalCodeFenceRendererRegistration[];
@@ -195,6 +197,8 @@ export interface PluginSourceCodeRendererSlot
   extends PluginSourceCodeRendererRegistration, PluginSlotBase {}
 export interface PluginDiffRendererSlot
   extends PluginDiffRendererRegistration, PluginSlotBase {}
+export interface PluginDiffLineAnnotationsSlot
+  extends ExperimentalDiffLineAnnotationsRegistration, PluginSlotBase {}
 export interface PluginComposerSlot
   extends ExperimentalComposerRegistration, PluginSlotBase {}
 export interface PluginMessageDirectiveSlot
@@ -245,6 +249,7 @@ export interface PluginSlotSnapshot {
   fileOpeners: readonly PluginFileOpenerSlot[];
   sourceCodeRenderers: readonly PluginSourceCodeRendererSlot[];
   diffRenderers: readonly PluginDiffRendererSlot[];
+  diffLineAnnotations: readonly PluginDiffLineAnnotationsSlot[];
   composers: readonly PluginComposerSlot[];
   messageDirectives: readonly PluginMessageDirectiveSlot[];
   codeFenceRenderers: readonly PluginCodeFenceRendererSlot[];
@@ -286,6 +291,7 @@ export const EMPTY_PLUGIN_SLOT_SNAPSHOT: PluginSlotSnapshot = {
   fileOpeners: [],
   sourceCodeRenderers: [],
   diffRenderers: [],
+  diffLineAnnotations: [],
   composers: [],
   messageDirectives: [],
   codeFenceRenderers: [],
@@ -335,6 +341,7 @@ const SLOT_KINDS: readonly SlotKind[] = [
   "fileOpeners",
   "sourceCodeRenderers",
   "diffRenderers",
+  "diffLineAnnotations",
   "composers",
   "messageDirectives",
   "codeFenceRenderers",
@@ -472,6 +479,7 @@ function flattenRegistrations(
     fileOpeners: stamp(set.fileOpeners),
     sourceCodeRenderers: stamp(set.sourceCodeRenderers),
     diffRenderers: stamp(set.diffRenderers),
+    diffLineAnnotations: stamp(set.diffLineAnnotations),
     composers: stamp(set.composers),
     messageDirectives: stamp(set.messageDirectives),
     codeFenceRenderers: stamp(set.codeFenceRenderers),

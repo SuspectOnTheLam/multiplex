@@ -199,7 +199,10 @@ const unavailableSchema = z
 
 export const gitStatusResultSchema = z.discriminatedUnion("outcome", [
   z
-    .object({ outcome: z.literal("available"), workspace: workspaceStatusSchema })
+    .object({
+      outcome: z.literal("available"),
+      workspace: workspaceStatusSchema,
+    })
     .strict(),
   notApplicableSchema,
   unavailableSchema,
@@ -216,7 +219,10 @@ export type GitStatusRow = z.infer<typeof gitStatusRowSchema>;
 
 export const gitDiffResultSchema = z.discriminatedUnion("outcome", [
   z
-    .object({ outcome: z.literal("available"), diff: threadGitDiffResponseSchema })
+    .object({
+      outcome: z.literal("available"),
+      diff: threadGitDiffResponseSchema,
+    })
     .strict(),
   notApplicableSchema,
   unavailableSchema,
@@ -360,9 +366,13 @@ export function parseGitPatchKey(key: string): GitPatchKey | null {
   return { environmentId, target, ignoreWhitespace, path, revision };
 }
 
+export const gitDiffTabScopeSchema = z.enum(["uncommitted", "branch", "all"]);
+export type GitDiffTabScope = z.infer<typeof gitDiffTabScopeSchema>;
+
 export const gitDiffTabTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("file"), path: z.string().min(1) }).strict(),
   z.object({ kind: z.literal("commit"), sha: z.string().min(1) }).strict(),
+  z.object({ kind: z.literal("scope"), scope: gitDiffTabScopeSchema }).strict(),
 ]);
 export type GitDiffTabTarget = z.infer<typeof gitDiffTabTargetSchema>;
 
@@ -380,7 +390,11 @@ export const gitFileSideQuerySchema = z.discriminatedUnion("target", [
     })
     .strict(),
   z
-    .object({ target: z.literal("commit"), sha: gitObjectIdSchema, ...fileSideShape })
+    .object({
+      target: z.literal("commit"),
+      sha: gitObjectIdSchema,
+      ...fileSideShape,
+    })
     .strict(),
 ]);
 export type GitFileSideQuery = z.infer<typeof gitFileSideQuerySchema>;

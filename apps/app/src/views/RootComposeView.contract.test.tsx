@@ -213,6 +213,7 @@ vi.mock("@/hooks/mutations/project-mutations", () => ({
   useUploadPromptAttachment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/useQuickCreateProject", () => ({
+  useOptionalQuickCreateProjectController: () => null,
   useQuickCreateProjectController: () => ({
     hostId: null,
     hostName: null,

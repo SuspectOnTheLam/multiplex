@@ -79,6 +79,7 @@ export function makePluginListItem(
     logoUrl: null,
     logoDarkUrl: null,
     hasSettings: false,
+    hasProjectSettings: false,
     provenance: "direct",
     isOrphanedBuiltin: false,
     offeredBy: null,

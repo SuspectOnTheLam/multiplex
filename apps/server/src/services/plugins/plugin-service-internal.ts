@@ -6,6 +6,7 @@ import type {
   DynamicTool,
   PendingInteraction,
   Thread,
+  ThreadEventTurnStatus,
   ThreadQueuedMessage,
 } from "@bb/domain";
 import type {
@@ -271,6 +272,17 @@ export interface PluginThreadEventEmitter {
    * and only when a plugin is listening.
    */
   emitTurnFailed(threadId: string): void;
+  /**
+   * A top-level turn's `turn/started` or `turn/completed` event was stored at
+   * `sequence`. The payload is built only when a plugin is listening.
+   */
+  emitTurnStarted(threadId: string, turnId: string, sequence: number): void;
+  emitTurnCompleted(
+    threadId: string,
+    turnId: string,
+    sequence: number,
+    status: ThreadEventTurnStatus,
+  ): void;
 }
 
 export type PluginWireLookup<T> =

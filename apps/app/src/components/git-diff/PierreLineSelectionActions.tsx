@@ -19,8 +19,11 @@ import {
 } from "@/components/thread/timeline/SelectableMessageProse.js";
 import { TimelineSelectionMenu } from "@/components/thread/timeline/TimelineSelectionMenu.js";
 import { getDiffShadowRoots } from "@bb/shared-ui/git-diff/patch-text";
+import type { ThreadTimelineMessageAction } from "@/components/thread/timeline/types.js";
+import type { DiffLineMenuAction } from "@/components/code/diff-line-annotations";
 
 const LINE_SELECTION_MENU_INLINE_OFFSET_PX = 72;
+const EMPTY_LINE_ACTIONS: readonly DiffLineMenuAction[] = [];
 
 let documentPointerStartPoint: SelectionAnchorPoint | null = null;
 let documentPointerReleaseAnchor: SelectionAnchor | null = null;
@@ -34,6 +37,7 @@ interface UsePierreLineSelectionActionsArgs {
   containerRef: RefObject<HTMLElement | null>;
   enabled: boolean;
   onSelectionAddToChat?: (text: string) => void;
+  lineActions?: readonly DiffLineMenuAction[];
 }
 
 export interface PierreLineSelectionActions {
@@ -267,6 +271,7 @@ export function usePierreLineSelectionActions({
   containerRef,
   enabled,
   onSelectionAddToChat,
+  lineActions = EMPTY_LINE_ACTIONS,
 }: UsePierreLineSelectionActionsArgs): PierreLineSelectionActions {
   const [activeRange, setActiveRange] = useState<SelectedLineRange | null>(
     null,
@@ -557,6 +562,23 @@ export function usePierreLineSelectionActions({
     [dismissSelection, onSelectionAddToChat],
   );
 
+  const selectionActions = useMemo(
+    (): ThreadTimelineMessageAction[] =>
+      lineActions.map((action) => ({
+        key: action.key,
+        pluginId: action.pluginId,
+        icon: action.icon,
+        label: action.label,
+        placement: "selection",
+        disabled: activeRange === null,
+        run: async () => {
+          if (activeRange === null) return;
+          action.run(activeRange, activeSelection?.text ?? "");
+        },
+      })),
+    [activeRange, activeSelection, lineActions],
+  );
+
   const menu = useMemo(
     () =>
       enabled ? (
@@ -567,6 +589,7 @@ export function usePierreLineSelectionActions({
               ? undefined
               : handleSelectionAddToChat
           }
+          actions={selectionActions}
           onDismiss={dismissSelection}
         />
       ) : null,
@@ -576,6 +599,7 @@ export function usePierreLineSelectionActions({
       enabled,
       handleSelectionAddToChat,
       onSelectionAddToChat,
+      selectionActions,
     ],
   );
 

@@ -46,8 +46,22 @@ navigate.experimental_toSettings({ section: "appearance" }); // a bb section
 ```
 
 `section` is an `ExperimentalSettingsSection`; an unknown one throws
-`RangeError`. Settings replaces the whole window, split panes included, and
-Back returns to them.
+`RangeError`. `{ section: "projects", experimental_projectId }` opens that
+project's own settings page, where `settingsSection` registrations with
+`experimental_page: "project"` render (they receive `experimental_projectId`).
+Settings replaces the whole window, split panes included, and Back returns to
+them.
+
+## Add a project
+
+```ts
+navigate.experimental_addProject(); // bb's Add project dialog, then New thread in it
+navigate.experimental_addProject({ onCreated: (projectId) => pick(projectId) });
+```
+
+Opens the dialog bb's own Add project buttons open. With `onCreated`, bb hands
+over the new project's id and does not navigate. Returns false when no machine
+can add a project. Experimental: see `docs/api_to_audit.md`.
 
 ## Installed plugin management
 

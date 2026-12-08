@@ -11,6 +11,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createPluginsClient } from "./plugin-client";
 import {
   pluginListQueryKey,
+  pluginProjectSettingsViewQueryKey,
   pluginSafeModeQueryKey,
   pluginSettingsViewQueryKey,
 } from "./query-keys";
@@ -41,6 +42,7 @@ export interface PluginUpdateState {
 
 export interface PluginListItem {
   id: string;
+  hasProjectSettings: boolean;
   rootDir: string;
   version: string;
   enabled: boolean;
@@ -117,6 +119,7 @@ export function toPluginListItem(plugin: InstalledPlugin): PluginListItem {
     logoUrl: plugin.logoUrl,
     logoDarkUrl: plugin.logoDarkUrl,
     hasSettings: plugin.hasSettings,
+    hasProjectSettings: plugin.hasProjectSettings ?? false,
     handlerStats: plugin.handlerStats,
     services: plugin.services,
     schedules: plugin.schedules,
@@ -169,17 +172,32 @@ export type PluginSettingFieldDescriptor = PluginSettingDescriptor;
 export interface PluginSettingsView {
   schema: Record<string, PluginSettingFieldDescriptor>;
   values: PluginSettingsResponse["values"];
+  projectOverrides?: readonly string[];
+}
+
+function toPluginSettingsView(
+  result: PluginSettingsResponse,
+): PluginSettingsView {
+  return {
+    schema: result.schema,
+    values: result.values,
+    ...(result.projectOverrides !== undefined
+      ? { projectOverrides: result.projectOverrides }
+      : {}),
+  };
 }
 
 async function fetchPluginSettingsView(
   fetchImpl: FetchLike,
   pluginId: string,
+  projectId?: string,
 ): Promise<PluginSettingsView | null> {
   try {
     const result = await createPluginsClient(fetchImpl).getSettings({
       pluginId,
+      ...(projectId !== undefined ? { projectId } : {}),
     });
-    return { schema: result.schema, values: result.values };
+    return toPluginSettingsView(result);
   } catch {
     return null;
   }
@@ -189,13 +207,15 @@ export async function updatePluginSettings(
   fetchImpl: FetchLike,
   pluginId: string,
   values: Record<string, unknown>,
+  projectId?: string,
 ): Promise<PluginSettingsView> {
   const request = pluginSettingsUpdateRequestSchema.parse({ values });
   const result = await createPluginsClient(fetchImpl).updateSettings({
     pluginId,
     values: request.values,
+    ...(projectId !== undefined ? { projectId } : {}),
   });
-  return { schema: result.schema, values: result.values };
+  return toPluginSettingsView(result);
 }
 
 export async function setPluginEnabled(
@@ -279,4 +299,22 @@ export function usePluginSettingsView(
     ...pluginSettingsViewQueryOptions(pluginId),
     enabled: options.enabled,
   });
+}
+
+export function pluginProjectSettingsViewQueryOptions(
+  pluginId: string,
+  projectId: string,
+) {
+  return queryOptions({
+    queryKey: pluginProjectSettingsViewQueryKey(pluginId, projectId),
+    queryFn: () => fetchPluginSettingsView(fetch, pluginId, projectId),
+    staleTime: 30_000,
+  });
+}
+
+export function usePluginProjectSettingsView(
+  pluginId: string,
+  projectId: string,
+) {
+  return useQuery(pluginProjectSettingsViewQueryOptions(pluginId, projectId));
 }

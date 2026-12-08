@@ -1,6 +1,10 @@
 import type { EnvironmentRemoval } from "@bb/domain";
 import type { HostRow } from "@bb/db";
-import type { PendingInteraction, Thread } from "@bb/domain";
+import type {
+  PendingInteraction,
+  Thread,
+  ThreadEventTurnStatus,
+} from "@bb/domain";
 import type { ThreadQueuedMessage } from "@bb/domain";
 import type { PluginThreadEventEmitter } from "./plugin-service.js";
 
@@ -74,6 +78,25 @@ export function emitPluginMessageCancelled(entry: ThreadQueuedMessage): void {
 
 export function emitPluginTurnFailed(threadId: string): void {
   emitter?.emitTurnFailed(threadId);
+}
+
+/** Called after a top-level turn's `turn/started` event is stored. */
+export function emitPluginTurnStarted(
+  threadId: string,
+  turnId: string,
+  sequence: number,
+): void {
+  emitter?.emitTurnStarted(threadId, turnId, sequence);
+}
+
+/** Called after a top-level turn's `turn/completed` event is stored. */
+export function emitPluginTurnCompleted(
+  threadId: string,
+  turnId: string,
+  sequence: number,
+  status: ThreadEventTurnStatus,
+): void {
+  emitter?.emitTurnCompleted(threadId, turnId, sequence, status);
 }
 
 export function emitPluginThreadStatusEntered(thread: Thread): void {

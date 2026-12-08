@@ -71,6 +71,7 @@ import {
   type PluginMessageDirectiveRegistration,
   type ExperimentalCodeFenceRendererRegistration,
   type PluginDiffRendererRegistration,
+  type ExperimentalDiffLineAnnotationsRegistration,
   type ExperimentalComposerRegistration,
   type ExperimentalComposerRendererApi,
   type ExperimentalComposerCommandSearch,
@@ -304,7 +305,8 @@ export type NavigateCall =
   | {
       method: "experimental_toSettings";
       target?: ExperimentalSettingsTarget;
-    };
+    }
+  | { method: "experimental_addProject"; withOnCreated: boolean };
 
 interface RetiredActionTabOpenOptions {
   actionId: string;
@@ -1696,11 +1698,17 @@ function TestDiff({
   overflow = "scroll",
   showLineNumbers = true,
   experimental_fullFileContents,
+  experimental_annotationSource,
   className,
 }: DiffProps) {
   return (
     <pre
       data-testid="bb-diff"
+      data-annotation-source={
+        experimental_annotationSource === undefined
+          ? undefined
+          : JSON.stringify(experimental_annotationSource)
+      }
       data-path={path}
       data-view={view}
       data-overflow={overflow}
@@ -2374,6 +2382,13 @@ const testPluginSdkApp = {
     const env = useSlotEnv("useSidebarThreadShortcut");
     return env.sidebarShortcuts.get(threadId) ?? null;
   },
+  experimental_sidebarThreadNavigationProps({ threadId, projectId }) {
+    return {
+      "data-sidebar-thread-shortcut-target": "",
+      "data-sidebar-thread-id": threadId,
+      ...(projectId ? { "data-sidebar-thread-project-id": projectId } : {}),
+    };
+  },
   ThreadTitle: TestThreadTitle,
   experimental_ThreadStatusGlyph: TestThreadStatusGlyph,
   experimental_resolveThreadStatus,
@@ -2500,6 +2515,7 @@ export interface CapturedPluginApp {
   fileOpeners: PluginFileOpenerRegistration[];
   sourceCodeRenderers: PluginSourceCodeRendererRegistration[];
   diffRenderers: PluginDiffRendererRegistration[];
+  diffLineAnnotations: ExperimentalDiffLineAnnotationsRegistration[];
   composers: ExperimentalComposerRegistration[];
   messageDirectives: PluginMessageDirectiveRegistration[];
   codeFenceRenderers: ExperimentalCodeFenceRendererRegistration[];
@@ -2946,6 +2962,13 @@ export interface RenderSlotOptions<
    * act as bb Desktop or the mobile app.
    */
   servers?: ExperimentalServers | null;
+  /**
+   * What `useBbNavigate().experimental_addProject` does: return false to act
+   * as a client with no machine to add a project on, null for a dialog the
+   * user cancels, or the id of the project the user added, which is passed
+   * to `onCreated`. Omitted → the dialog opens and the user cancels it.
+   */
+  experimental_addProject?: () => string | null | false;
   /** Host acceptance for `useBbNavigate().experimental_openTerminal`. */
   openTerminal?: (
     options: Parameters<BbNavigate["experimental_openTerminal"]>[0],
@@ -3606,6 +3629,16 @@ export function renderSlot<
     },
     experimental_settingsHref(target) {
       return testSettingsHref(target, options.pluginId ?? "test-plugin");
+    },
+    experimental_addProject(addOptions) {
+      navigateCalls.push({
+        method: "experimental_addProject",
+        withOnCreated: addOptions?.onCreated !== undefined,
+      });
+      const added = options.experimental_addProject?.() ?? null;
+      if (added === false) return false;
+      if (added !== null) addOptions?.onCreated?.(added);
+      return true;
     },
   };
 

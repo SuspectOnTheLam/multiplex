@@ -87,12 +87,17 @@ export interface PluginHomepageSectionProps {
 }
 
 /**
- * Props passed to a `settingsSection` component.
- *
- * Deliberately empty while sections read live app state through SDK hooks;
- * versioned additive like the other slot props.
+ * Props passed to a `settingsSection` component. Sections read live app
+ * state through SDK hooks; props grow additively like the other slot props.
  */
-export interface PluginSettingsSectionProps {}
+export interface PluginSettingsSectionProps {
+  /**
+   * The project whose settings page renders the section: set only for a
+   * registration with `experimental_page: "project"`. Experimental: see
+   * docs/api_to_audit.md.
+   */
+  experimental_projectId?: string;
+}
 
 /**
  * Stage of a setup guide section's setup attempt that failed.
@@ -828,8 +833,108 @@ export interface DiffProps {
    * loading these contents; omit the field to render from the patch alone.
    */
   experimental_fullFileContents?: ExperimentalDiffFullFileContents;
+  /**
+   * Where this diff comes from. When set, `experimental_diffLineAnnotations`
+   * registrations draw their annotations and line actions on it; omit it and
+   * the diff shows none. Experimental: see docs/api_to_audit.md.
+   */
+  experimental_annotationSource?: ExperimentalDiffAnnotationSource;
   /** Applied to the renderer's root element. */
   className?: string;
+}
+
+/**
+ * What a diff compares, as far as its caller knows: bb's Diff tab passes the
+ * view it shows. Branch views carry the branch the merge base was taken from.
+ */
+export type ExperimentalDiffAnnotationTarget =
+  | { kind: "uncommitted" }
+  | { kind: "branch"; mergeBaseBranch: string }
+  | { kind: "all"; mergeBaseBranch: string }
+  | { kind: "commit"; sha: string };
+
+/** The context a diff renders in, passed to diff line annotation hooks. */
+export interface ExperimentalDiffAnnotationSource {
+  /** The environment whose workspace the diff is of, or null (a GitHub patch, say). */
+  environmentId: string | null;
+  /** The thread whose view shows the diff, or null outside a thread. */
+  threadId: string | null;
+  /** What the diff compares, or null when the caller does not say. */
+  target: ExperimentalDiffAnnotationTarget | null;
+}
+
+/** One file's diff, as a diff line annotation registration sees it. */
+export interface ExperimentalDiffLineAnnotationsInput extends ExperimentalDiffAnnotationSource {
+  /** The file's path, relative to the workspace for workspace diffs. */
+  path: string;
+}
+
+/**
+ * Content drawn under one line of a diff. `side: "old"` is a line number of
+ * the file before the change (a deleted or context line), `"new"` one after
+ * it (an added or context line).
+ */
+export interface ExperimentalDiffLineAnnotation {
+  /** Unique within the registration for this file; keeps the row's state. */
+  id: string;
+  side: "old" | "new";
+  /** 1-based line number on `side`. */
+  lineNumber: number;
+  /** Passed back to the component unchanged. */
+  data?: JsonValue;
+}
+
+/** Props of an `experimental_diffLineAnnotations` component. */
+export interface ExperimentalDiffLineAnnotationProps {
+  annotation: ExperimentalDiffLineAnnotation;
+  input: ExperimentalDiffLineAnnotationsInput;
+}
+
+/** The lines a user picked when they chose a diff line action. */
+export interface ExperimentalDiffLineActionInput extends ExperimentalDiffLineAnnotationsInput {
+  side: "old" | "new";
+  /** First picked line on `side`, 1-based. */
+  lineNumber: number;
+  /** Last picked line on `side`; equal to `lineNumber` for one line. */
+  endLineNumber: number;
+  /** The picked lines' text, as Add to chat would quote it. */
+  selectedText: string;
+}
+
+/**
+ * Draw content under lines of bb's diff viewer (comments, review notes) and
+ * offer an action on lines a user picks (Add comment). Applies to every diff
+ * whose caller passes `experimental_annotationSource`: bb's Diff tab and any
+ * plugin's `experimental_Diff`.
+ *
+ * `useAnnotations` is a React hook bb calls once per rendered file diff with
+ * that file's input; return the annotations to draw, keep the array stable
+ * between renders when nothing changed, and read data in batches (for
+ * example one keyed RPC query per file). bb draws `component` once per
+ * annotation, full width under its line, inside the diff's own scrolling.
+ *
+ * `lineAction` adds a button to the menu bb opens from the line gutter's `+`
+ * and from a line selection, next to Add to chat; `onSelect` receives the
+ * picked lines. A plugin usually answers it by adding a draft annotation that
+ * `useAnnotations` then returns. The `+` shows wherever a line action is
+ * registered, also outside a thread. A crash in any part hides only that
+ * registration's annotations. A replacement diff renderer
+ * (`experimental_diffRenderer`) receives no annotations; its `Original` does.
+ */
+export interface ExperimentalDiffLineAnnotationsRegistration {
+  /** Unique within the plugin; letters, digits, `-`, `_`. */
+  id: string;
+  useAnnotations?(
+    input: ExperimentalDiffLineAnnotationsInput,
+  ): readonly ExperimentalDiffLineAnnotation[];
+  component: ComponentType<ExperimentalDiffLineAnnotationProps>;
+  lineAction?: {
+    /** Button label, e.g. "Add comment". */
+    label: string;
+    /** A Lucide icon name; defaults to the plugin's icon. */
+    icon?: string;
+    onSelect(input: ExperimentalDiffLineActionInput): void;
+  };
 }
 
 /**
@@ -970,8 +1075,15 @@ export interface PluginHomepageSectionRegistration {
 }
 
 export interface PluginSettingsSectionRegistration {
-  /** Render on Mobile settings instead of the plugin configuration page. */
-  experimental_page?: "mobile";
+  /**
+   * Render somewhere other than the plugin configuration page: `"mobile"` on
+   * Mobile settings, `"project"` on every project's settings page, under the
+   * plugin's name in its Plugins group, with `experimental_projectId` set to
+   * that project. Read and write per-project values with the backend's
+   * `experimental_getForProject` / `experimental_setForProject` through the
+   * plugin's own RPC. Experimental: see docs/api_to_audit.md.
+   */
+  experimental_page?: "mobile" | "project";
   /** Unique within the plugin; letters, digits, `-`, `_`. */
   id: string;
   /** Optional host-rendered section heading. */
@@ -1938,6 +2050,23 @@ export interface PluginSidebarThreadShortcut {
   label: string;
   /** Value for the row's `aria-keyshortcuts` attribute. */
   ariaKeyshortcuts: string;
+}
+
+/** Which thread a plugin-drawn sidebar row opens; see {@link PluginSdkApp.experimental_sidebarThreadNavigationProps}. */
+export interface ExperimentalSidebarThreadNavigationInput {
+  threadId: string;
+  /** The thread's project, when the list knows it; bb looks it up otherwise. */
+  projectId?: string | null;
+}
+
+/**
+ * DOM attributes that enroll a plugin-drawn row in bb's sidebar keyboard
+ * navigation. Spread them onto the row's focusable element.
+ */
+export interface ExperimentalSidebarThreadNavigationProps {
+  readonly "data-sidebar-thread-shortcut-target": "";
+  readonly "data-sidebar-thread-id": string;
+  readonly "data-sidebar-thread-project-id"?: string;
 }
 
 /**
@@ -4844,6 +4973,14 @@ export interface PluginAppSlots {
    */
   experimental_diffRenderer(registration: PluginDiffRendererRegistration): void;
   /**
+   * Draw content under diff lines and offer a line action (see
+   * {@link ExperimentalDiffLineAnnotationsRegistration}). Experimental: see
+   * docs/api_to_audit.md.
+   */
+  experimental_diffLineAnnotations(
+    registration: ExperimentalDiffLineAnnotationsRegistration,
+  ): void;
+  /**
    * Replace the input box of bb's thread composer (see
    * {@link ExperimentalComposerRegistration}). Experimental: see
    * docs/api_to_audit.md.
@@ -6399,6 +6536,12 @@ export type ExperimentalSettingsSection =
 /** A bb settings page; omit it to mean the calling plugin's own settings page. */
 export interface ExperimentalSettingsTarget {
   section: ExperimentalSettingsSection;
+  /**
+   * With `section: "projects"`, open this project's own settings page
+   * instead of the project list. Any other section refuses it.
+   * Experimental: see docs/api_to_audit.md.
+   */
+  experimental_projectId?: string;
 }
 
 export interface BbNavigate {
@@ -6529,6 +6672,19 @@ export interface BbNavigate {
    * opens. Experimental: see docs/api_to_audit.md.
    */
   experimental_settingsHref(target?: ExperimentalSettingsTarget): string;
+  /**
+   * Open bb's Add project dialog, the one Settings > Projects and the
+   * new-thread screen's project picker open: the user picks a folder on a
+   * machine and bb creates the project. Without `onCreated`, bb then opens
+   * the new-thread screen in the new project, as its own Add project does;
+   * with it, bb calls `onCreated` with the new project's id instead and stays
+   * where it is. Cancelling the dialog calls nothing. Returns false when no
+   * machine can add a project right now (no connected machine), true when
+   * the dialog opened. Experimental: see docs/api_to_audit.md.
+   */
+  experimental_addProject(options?: {
+    onCreated?: (projectId: string) => void;
+  }): boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -7178,6 +7334,19 @@ export interface PluginSdkApp {
   useSidebarThreadShortcut(
     threadId: string,
   ): PluginSidebarThreadShortcut | null;
+  /**
+   * The attributes that make a row of a plugin's own thread list (an
+   * `experimental_threadList`, or a custom sidebar) a target of bb's thread
+   * keys: jump to thread 1-9 with the app command modifier, and previous and
+   * next thread. bb numbers enrolled rows in DOM order, skips rows that are
+   * hidden or inside a collapsed overflow, and reports each row's key through
+   * {@link PluginSdkApp.useSidebarThreadShortcut}. Spread the result onto the
+   * row's focusable element. A pure function, not a hook. Experimental: see
+   * docs/api_to_audit.md.
+   */
+  experimental_sidebarThreadNavigationProps(
+    input: ExperimentalSidebarThreadNavigationInput,
+  ): ExperimentalSidebarThreadNavigationProps;
   /**
    * A thread's display title with `@project:`, `@section:`, and `@thread:`
    * mentions rendered as bb's chips (see {@link PluginThreadTitleProps}).

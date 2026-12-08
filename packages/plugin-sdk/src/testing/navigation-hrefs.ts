@@ -35,6 +35,17 @@ export function assertTestSettingsTarget(
       `Unknown settings section "${String(target.section)}"`,
     );
   }
+  const projectId = target?.experimental_projectId;
+  if (projectId !== undefined) {
+    if (target?.section !== "projects") {
+      throw new RangeError(
+        `experimental_projectId needs section "projects", got "${String(target?.section)}"`,
+      );
+    }
+    if (typeof projectId !== "string" || projectId.length === 0) {
+      throw new RangeError("experimental_projectId must be a project id");
+    }
+  }
 }
 
 export function assertTestMessageSeq(messageSeq: number | undefined): void {
@@ -65,6 +76,9 @@ export function testSettingsHref(
   assertTestSettingsTarget(target);
   if (target === undefined) {
     return `/settings/plugins/${encodeURIComponent(pluginId)}`;
+  }
+  if (target.experimental_projectId !== undefined) {
+    return `/settings/projects/${encodeURIComponent(target.experimental_projectId)}`;
   }
   return target.section === "general"
     ? "/settings"

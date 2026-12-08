@@ -17,6 +17,8 @@ bb pull-request show <environment-id> [--json]
 bb pull-request ready <environment-id> [--json]
 bb pull-request draft <environment-id> [--json]
 bb pull-request merge <environment-id> [--method merge|squash|rebase] [--json]
+bb pull-request checks <environment-id> [--json]
+bb pull-request link <environment-id> <pull-request-url|none|auto> [--json]
 ```
 
 - `show` prints the PR number, state, branch, attention, checks, review and
@@ -25,6 +27,11 @@ bb pull-request merge <environment-id> [--method merge|squash|rebase] [--json]
 - `ready` needs a draft PR, `draft` needs an open PR and `merge` needs an open
   PR GitHub reports as mergeable. Each re-reads the PR first and fails with
   the reason otherwise.
+- `checks` lists every check on the PR's head commit (a `*` marks a required
+  one) with its result, duration and link, then the commit's deployments.
+- `link` pins the environment to a PR URL (also one from another branch or
+  repository), `none` shows no PR for it, and `auto` finds it from the branch
+  again. The choice survives restarts and is dropped with the environment.
 - bb never wakes a machine for PR work. When the environment's machine is
   suspended or offline, `show` reports the last pull request bb saw for
   the environment, or `unavailable` when it has none, and the actions fail
@@ -50,5 +57,14 @@ experimental_useRpcKeyedQuery({
 });
 ```
 
+`checks` is a keyed read like `pullRequests` (it is invalidated with it): per
+environment, `{ outcome: "available", url, headRefOid, checks, deployments,
+truncated }` with each check's `required` flag, `url`, `startedAt`,
+`completedAt` and `durationMs`. It asks the machine on every read, so read it
+for the PR a user is looking at, not for a whole list. `pullRequestLink` and
+`setPullRequestLink` read and set the link (`{ kind: "automatic" }`,
+`{ kind: "url", url }` or `{ kind: "none" }`).
+
 `bb plugin rpc inspect bb--github-pr-status` prints the input and output schemas
-for `pullRequests`, `markReady`, `markDraft` and `merge`.
+for `pullRequests`, `checks`, `markReady`, `markDraft`, `merge`,
+`pullRequestLink` and `setPullRequestLink`.

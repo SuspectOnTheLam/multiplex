@@ -22,6 +22,8 @@ bb.events.on("message.dispatched", ({ entry }) => { ... });
 bb.events.on("turn.failed", (event) => { ... });                           // ids + failure facts
 bb.events.on("message.cancelled", ({ entry }) => { ... });                 // row deleted before dispatch
 bb.events.on("experimental_thread.settled", (event) => { ... });           // one terminal outcome, below
+bb.events.on("experimental_turn.started", ({ thread, turnId, sequence }) => { ... }); // top-level turns only, after core stored turn/started at sequence; asynchronous, so capture pre-turn state in the message.dispatch hook
+bb.events.on("experimental_turn.completed", ({ thread, turnId, sequence, startedSequence, status }) => { ... }); // the turn's events lie in (startedSequence, sequence]
 ```
 
 **Events are announcements core makes.** Handlers run fire-and-forget after
@@ -37,7 +39,7 @@ still exists (`"cancelled"`, `entry`; check `entry.originPluginId` to see
 whether it was your message). `switch` on `event.outcome` with no default so a
 new outcome fails your typecheck instead of leaving a run open.
 
-Nineteen events. The seven `thread.*` ones are thread lifecycle.
+Twenty-one events. The seven `thread.*` ones are thread lifecycle.
 `interaction.pending` fires after core commits a pending interaction row. The
 three `message.*` ones fire once per row: when a dispatch is queued behind a
 wait (again when its wait or `sendAt` is rewritten), when a row's waits clear
@@ -111,9 +113,7 @@ at most once per second per thread, with the latest sequence and thread DTO
 (and a final pending update after continuous output). Reading history does not
 notify. Read contents with `bb.sdk.threads.events.list`.
 
-`experimental_terminal.input` fires after nonempty real user input is forwarded to a
-terminal. Its public terminal DTO includes hostId; keystrokes are not included. Output,
-keepalives and opening a terminal do not count.
+`experimental_terminal.input` fires after nonempty real user input is forwarded to a terminal. Its public terminal DTO includes hostId; keystrokes are not included. Output, keepalives and opening a terminal do not count.
 
 `experimental_host.deleted` fires once after a machine is removed, whether a user
 removed it or its machine provider finished tearing it down. `host` is the public

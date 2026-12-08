@@ -8,8 +8,15 @@ import {
 import { Button } from "@bb/shared-ui/button";
 import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
 import { useMeasuredValue } from "@bb/shared-ui/hooks/use-measured-value";
-import type { DiffPresentation } from "@bb/shared-ui/git-diff/renderers";
-import type { DiffFileEntry } from "../../contract.js";
+import {
+  GitDiffAnnotationSourceProvider,
+  type DiffPresentation,
+} from "@bb/shared-ui/git-diff/renderers";
+import type {
+  ExperimentalDiffAnnotationSource,
+  ExperimentalDiffAnnotationTarget,
+} from "@get-bb/plugin-sdk";
+import type { DiffFileEntry, WorkspaceDiffTarget } from "../../contract.js";
 import { resolveGitFileTarget } from "../file-target.js";
 import { GIT_DIFF_TAB_REFERENCE } from "../diff-tab-target.js";
 import { useMergeBase } from "../merge-base.js";
@@ -59,17 +66,44 @@ function readBorderBoxWidth(element: HTMLElement): number {
 
 const diffFiltersByEnvironment = new Map<string, DiffFileFilters>();
 
-export function DiffTab({ environment }: ExperimentalThreadTabProps) {
+export function DiffTab({ environment, threadId }: ExperimentalThreadTabProps) {
   if (environment === null) return null;
   return (
     <EnvironmentDiffTabGate
       key={environment.id}
       environmentId={environment.id}
+      threadId={threadId}
     />
   );
 }
 
-function EnvironmentDiffTabGate({ environmentId }: { environmentId: string }) {
+export function toDiffAnnotationTarget(
+  target: WorkspaceDiffTarget | undefined,
+): ExperimentalDiffAnnotationTarget | null {
+  if (target === undefined) return null;
+  switch (target.type) {
+    case "uncommitted":
+      return { kind: "uncommitted" };
+    case "branch_committed":
+      return { kind: "branch", mergeBaseBranch: target.mergeBaseBranch };
+    case "all":
+      return { kind: "all", mergeBaseBranch: target.mergeBaseBranch };
+    case "commit":
+      return { kind: "commit", sha: target.sha };
+    default: {
+      const _exhaustive: never = target;
+      return _exhaustive;
+    }
+  }
+}
+
+function EnvironmentDiffTabGate({
+  environmentId,
+  threadId,
+}: {
+  environmentId: string;
+  threadId: string;
+}) {
   const status = useGitStatus(environmentId);
   const notApplicable = status.result?.outcome === "not_applicable";
   const repoCount = useGitRepoCount(environmentId, notApplicable);
@@ -91,6 +125,7 @@ function EnvironmentDiffTabGate({ environmentId }: { environmentId: string }) {
     return (
       <EnvironmentDiffTab
         environmentId={environmentId}
+        threadId={threadId}
         reposOnly={status.workspace === undefined}
         gitDiffFilters={gitDiffFilters}
         onGitDiffFiltersChange={changeGitDiffFilters}
@@ -123,11 +158,13 @@ function EnvironmentDiffTabGate({ environmentId }: { environmentId: string }) {
 
 function EnvironmentDiffTab({
   environmentId,
+  threadId,
   reposOnly,
   gitDiffFilters,
   onGitDiffFiltersChange: setGitDiffFilters,
 }: {
   environmentId: string;
+  threadId: string;
   reposOnly: boolean;
   gitDiffFilters: DiffFileFilters;
   onGitDiffFiltersChange: (filters: DiffFileFilters) => void;
@@ -158,6 +195,8 @@ function EnvironmentDiffTab({
     tabTarget?.target.kind === "file" ? tabTarget.target.path : null;
   const pendingCommitSha =
     tabTarget?.target.kind === "commit" ? tabTarget.target.sha : null;
+  const pendingScope =
+    tabTarget?.target.kind === "scope" ? tabTarget.target.scope : null;
 
   const panelState = useGitDiffPanelState({
     environmentId,
@@ -165,6 +204,7 @@ function EnvironmentDiffTab({
     workspaceStatus: status.workspace,
     pendingScrollPath,
     pendingCommitSha,
+    pendingScope,
     pendingSequence: tabTarget?.sequence ?? null,
     onClearPendingIntent: clearPendingIntent,
   });
@@ -252,6 +292,14 @@ function EnvironmentDiffTab({
     shownFiles,
   ]);
   const shownTarget = filesQuery.shown?.target ?? gitDiffTarget;
+  const annotationSource = useMemo<ExperimentalDiffAnnotationSource>(
+    () => ({
+      environmentId,
+      threadId,
+      target: toDiffAnnotationTarget(shownTarget),
+    }),
+    [environmentId, shownTarget, threadId],
+  );
   const shownIgnoreWhitespace =
     filesQuery.shown?.ignoreWhitespace ?? gitDiffIgnoreWhitespace;
   const isDiffFilesLoading = filesQuery.isLoading;
@@ -357,30 +405,32 @@ function EnvironmentDiffTab({
         />
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <GitDiffTabContent
-          environmentId={environmentId}
-          target={shownTarget}
-          diffIdentity={diffIdentity}
-          files={{
-            result: diffFilesResponse,
-            error: filesQuery.error,
-            isLoading: isDiffFilesLoading,
-            isPlaceholder: filesQuery.isPlaceholder,
-          }}
-          gitDiffPresentation={gitDiffPresentation}
-          ignoreWhitespace={shownIgnoreWhitespace}
-          isLive={isLive}
-          fileFilter={gitDiffFileFilter ?? ""}
-          filters={gitDiffFilters}
-          onClearPendingGitDiffIntent={clearPendingIntent}
-          onOpenFileInEditor={
-            workspacePath === null ? undefined : openFileInEditor
-          }
-          onOpenFilePreview={openFilePreview}
-          pendingGitDiffScrollPath={pendingScrollPath}
-          workspaceRootPath={workspacePath}
-          resolveFileTarget={resolveFileTarget}
-        />
+        <GitDiffAnnotationSourceProvider source={annotationSource}>
+          <GitDiffTabContent
+            environmentId={environmentId}
+            target={shownTarget}
+            diffIdentity={diffIdentity}
+            files={{
+              result: diffFilesResponse,
+              error: filesQuery.error,
+              isLoading: isDiffFilesLoading,
+              isPlaceholder: filesQuery.isPlaceholder,
+            }}
+            gitDiffPresentation={gitDiffPresentation}
+            ignoreWhitespace={shownIgnoreWhitespace}
+            isLive={isLive}
+            fileFilter={gitDiffFileFilter ?? ""}
+            filters={gitDiffFilters}
+            onClearPendingGitDiffIntent={clearPendingIntent}
+            onOpenFileInEditor={
+              workspacePath === null ? undefined : openFileInEditor
+            }
+            onOpenFilePreview={openFilePreview}
+            pendingGitDiffScrollPath={pendingScrollPath}
+            workspaceRootPath={workspacePath}
+            resolveFileTarget={resolveFileTarget}
+          />
+        </GitDiffAnnotationSourceProvider>
       </div>
     </div>
   );

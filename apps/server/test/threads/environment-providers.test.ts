@@ -3104,6 +3104,8 @@ describe("a provider-produced environment over its life", () => {
         emitMessageCancelled: () => {},
         emitInteractionPending: () => {},
         emitTurnFailed: () => 0,
+        emitTurnStarted: () => {},
+        emitTurnCompleted: () => {},
       });
       try {
         const { environment, host, project, session } = seedTargetFixture(

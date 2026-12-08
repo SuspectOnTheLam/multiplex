@@ -1,8 +1,14 @@
 import { createContext, useContext } from "react";
 import type { AppShortcutPresentation } from "@/lib/app-keybindings";
 
-const SIDEBAR_THREAD_SHORTCUT_TARGET_SELECTOR =
-  "[data-sidebar-thread-shortcut-target]";
+import type {
+  ExperimentalSidebarThreadNavigationInput,
+  ExperimentalSidebarThreadNavigationProps,
+} from "@get-bb/plugin-sdk";
+
+const SIDEBAR_THREAD_SHORTCUT_TARGET_ATTRIBUTE =
+  "data-sidebar-thread-shortcut-target";
+const SIDEBAR_THREAD_SHORTCUT_TARGET_SELECTOR = `[${SIDEBAR_THREAD_SHORTCUT_TARGET_ATTRIBUTE}]`;
 
 export const SIDEBAR_WINDOWED_NAV_ATTRIBUTE = "data-sidebar-windowed-nav";
 
@@ -47,7 +53,7 @@ function collectSidebarThreadTargets(
     ) {
       continue;
     }
-    if (element instanceof HTMLAnchorElement) {
+    if (element.hasAttribute(SIDEBAR_THREAD_SHORTCUT_TARGET_ATTRIBUTE)) {
       const threadId = element.dataset.sidebarThreadId;
       if (!threadId) {
         continue;
@@ -55,7 +61,7 @@ function collectSidebarThreadTargets(
       targets.push({
         key: String(targets.length + 1),
         threadId,
-        projectId: null,
+        projectId: element.dataset.sidebarThreadProjectId || null,
       });
     } else {
       const encoded = element.getAttribute(SIDEBAR_WINDOWED_NAV_ATTRIBUTE);
@@ -101,4 +107,15 @@ export function useSidebarThreadShortcut(
   threadId: string,
 ): SidebarThreadShortcutPresentation | undefined {
   return useContext(SidebarThreadShortcutKeysContext).get(threadId);
+}
+
+export function sidebarThreadNavigationProps({
+  threadId,
+  projectId,
+}: ExperimentalSidebarThreadNavigationInput): ExperimentalSidebarThreadNavigationProps {
+  return {
+    [SIDEBAR_THREAD_SHORTCUT_TARGET_ATTRIBUTE]: "",
+    "data-sidebar-thread-id": threadId,
+    ...(projectId ? { "data-sidebar-thread-project-id": projectId } : {}),
+  };
 }

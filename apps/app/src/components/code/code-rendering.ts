@@ -1,6 +1,7 @@
 import type {
   CodeOverflowMode,
   DiffViewMode,
+  ExperimentalDiffAnnotationSource,
   ExperimentalDiffFullFileContents,
   SourceCodeLineRange,
 } from "@get-bb/plugin-sdk";
@@ -30,4 +31,5 @@ export interface BbDiffProps extends DiffPresentation {
   fullFileContents: ExperimentalDiffFullFileContents | null;
   className?: string;
   onSelectionAddToChat?: (text: string) => void;
+  annotationSource?: ExperimentalDiffAnnotationSource;
 }

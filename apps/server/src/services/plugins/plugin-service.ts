@@ -46,6 +46,7 @@ import {
   adoptHttpRouteResponse,
   validatePluginProviderEnvEntries,
   validateRpcValue,
+  validateProjectSettingsUpdate,
   validateSettingsUpdate,
 } from "@get-bb/plugin-sdk/internal/host-policy";
 import { buildPluginApp, createPluginDevLoop } from "@bb/plugin-build";
@@ -78,6 +79,8 @@ import {
   getPluginSafeMode,
   getThread,
   getLatestThreadSequence,
+  getStoredTurnStartedSequence,
+  hasRootStoredTurnStarted,
   listDuePluginSchedules,
   pluginScheduleKey,
   listInstalledPlugins,
@@ -159,10 +162,13 @@ import {
 import { logPluginBuildWarnings, readPluginLogTail } from "./plugin-log.js";
 import {
   buildPluginSettingsView,
+  buildProjectPluginSettingsView,
   readPluginSettingsValues,
   writePluginSettingsUpdate,
+  writeProjectPluginSettingsUpdate,
   PluginSettingsValidationError,
   type PluginSettingsView,
+  type ProjectPluginSettingsView,
 } from "./plugin-settings.js";
 import { createPluginActivation } from "./plugin-activation.js";
 import { pluginDirectory } from "./plugin-directory.js";
@@ -424,6 +430,17 @@ export interface PluginService {
     id: string,
     values: Record<string, unknown>,
   ): Promise<PluginSettingsUpdateOutcome | undefined>;
+  /** One project's values of the plugin's project-scoped settings. */
+  getProjectSettings(
+    id: string,
+    projectId: string,
+  ): Promise<ProjectPluginSettingsView | undefined>;
+  /** Set or clear (`null`) one project's values of project-scoped settings. */
+  updateProjectSettings(
+    id: string,
+    projectId: string,
+    values: Record<string, unknown>,
+  ): Promise<ProjectPluginSettingsView | undefined>;
   getHttpRoute(
     id: string,
     method: string,
@@ -1218,6 +1235,11 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
           hasSettings:
             loadedPlugin !== undefined &&
             Object.keys(loadedPlugin.handle.settings.descriptors).length > 0,
+          hasProjectSettings:
+            loadedPlugin !== undefined &&
+            Object.values(loadedPlugin.handle.settings.descriptors).some(
+              (descriptor) => descriptor.experimental_projectScope === true,
+            ),
           app: appBundles.get(row.id)?.state ?? { hasApp: false, bundle: null },
           logoUrl: brandingSet?.logo?.url ?? null,
           logoDarkUrl: brandingSet?.logoDark?.url ?? null,
@@ -1622,6 +1644,32 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
           return thread === null || thread.deletedAt !== null
             ? null
             : { outcome: "cancelled", thread: buildThreadDto(thread), entry };
+        });
+      },
+      emitTurnStarted(threadId, turnId, sequence) {
+        emitThreadEvent("experimental_turn.started", () => {
+          const thread = getThread(deps.db, threadId);
+          return thread === null
+            ? null
+            : { thread: buildThreadDto(thread), turnId, sequence };
+        });
+      },
+      emitTurnCompleted(threadId, turnId, sequence, status) {
+        emitThreadEvent("experimental_turn.completed", () => {
+          const thread = getThread(deps.db, threadId);
+          return thread === null ||
+            !hasRootStoredTurnStarted(deps.db, { threadId, turnId })
+            ? null
+            : {
+                thread: buildThreadDto(thread),
+                turnId,
+                sequence,
+                startedSequence: getStoredTurnStartedSequence(deps.db, {
+                  threadId,
+                  turnId,
+                }),
+                status,
+              };
         });
       },
       emitTurnFailed(threadId) {
@@ -2274,6 +2322,42 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
             error: `plugin "${id}" did not start: ${problem}`,
             view,
           };
+    },
+
+    async getProjectSettings(id, projectId) {
+      const plugin = loaded.get(id);
+      if (!plugin) return undefined;
+      return buildProjectPluginSettingsView({
+        db: deps.db,
+        dataDir: deps.dataDir,
+        pluginId: id,
+        descriptors: plugin.handle.settings.descriptors,
+        projectId,
+      });
+    },
+
+    async updateProjectSettings(id, projectId, values) {
+      const plugin = loaded.get(id);
+      if (!plugin) return undefined;
+      const storeArgs = {
+        db: deps.db,
+        dataDir: deps.dataDir,
+        pluginId: id,
+        descriptors: plugin.handle.settings.descriptors,
+        projectId,
+      };
+      const errors = validateProjectSettingsUpdate(
+        storeArgs.descriptors,
+        projectId,
+        values,
+      );
+      if (errors.length > 0) {
+        throw new PluginSettingsValidationError(errors.join("; "));
+      }
+      writeProjectPluginSettingsUpdate({ ...storeArgs, values });
+      deps.onSettingsChanged?.(id);
+      notifyPluginsChanged();
+      return buildProjectPluginSettingsView(storeArgs);
     },
 
     getHttpRoute(id, method, path) {

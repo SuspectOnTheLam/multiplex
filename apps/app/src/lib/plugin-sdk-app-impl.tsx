@@ -103,6 +103,7 @@ import {
 } from "./plugin-sidebar-hooks";
 import { useSidebarSplitLayout } from "./plugin-split-layout";
 import { useSidebarThreadSplit } from "./plugin-sidebar-split";
+import { sidebarThreadNavigationProps } from "@/components/sidebar/sidebarThreadShortcuts";
 import { useThreadState } from "./thread-state";
 import { useEnvironmentState } from "./environment-state";
 import { useThreadStorageFilesState } from "./thread-storage-files-state";
@@ -282,6 +283,7 @@ export const pluginSdkAppImplementation = {
   useSidebarThreadRowStatuses,
   useSidebarSplitLayout,
   useSidebarThreadShortcut,
+  experimental_sidebarThreadNavigationProps: sidebarThreadNavigationProps,
   ThreadTitle: PluginThreadTitle,
   experimental_ThreadStatusGlyph: ThreadStatusGlyph,
   experimental_resolveThreadStatus,

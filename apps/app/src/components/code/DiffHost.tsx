@@ -1,5 +1,8 @@
 import { useMemo } from "react";
-import type { ExperimentalDiffFullFileContents } from "@get-bb/plugin-sdk";
+import type {
+  ExperimentalDiffAnnotationSource,
+  ExperimentalDiffFullFileContents,
+} from "@get-bb/plugin-sdk";
 import { PluginReplacementSlot } from "@/components/plugin/PluginReplacementSlot";
 import type { ParsedGitDiffFile } from "@bb/shared-ui/git-diff/parsing";
 import { buildFileDiffPatchText } from "@bb/shared-ui/git-diff/patch-text";
@@ -16,6 +19,7 @@ interface DiffHostProps extends Partial<DiffPresentation> {
   fullFileContents: ExperimentalDiffFullFileContents | null;
   className?: string;
   onSelectionAddToChat?: (text: string) => void;
+  annotationSource?: ExperimentalDiffAnnotationSource;
 }
 
 export function DiffHost({
@@ -27,6 +31,7 @@ export function DiffHost({
   showLineNumbers = true,
   className,
   onSelectionAddToChat,
+  annotationSource,
 }: DiffHostProps) {
   const replacement = useDiffRendererReplacement();
   const isReplaced = replacement.kind === "plugin";
@@ -45,6 +50,7 @@ export function DiffHost({
       showLineNumbers={showLineNumbers}
       className={className}
       onSelectionAddToChat={onSelectionAddToChat}
+      {...(annotationSource === undefined ? {} : { annotationSource })}
     />
   );
 

@@ -6801,3 +6801,108 @@ roots retain their manual order. Other sort modes retain their existing behavior
 Before stabilizing, confirm that durable status transitions are the right
 activity boundary for sidebar consumers, whether background activity should be
 represented separately, and whether the legacy-zero sentinel should remain.
+
+## Diff line annotations (`app.slots.experimental_diffLineAnnotations`, `DiffProps.experimental_annotationSource`)
+
+A registration draws plugin content under lines of bb's diff viewer and adds
+a line action next to Add to chat in the menu the gutter `+` and a line
+selection open. `useAnnotations(input)` is a React hook bb calls once per
+rendered file diff with `{ environmentId, threadId, target, path }`; it
+returns `{ id, side: "old" | "new", lineNumber, data? }` items, and bb draws
+`component` full width under each line (Pierre's `lineAnnotations` /
+`renderAnnotation`). `lineAction.onSelect` receives the picked range as
+`{ ...input, side, lineNumber, endLineNumber, selectedText }`. Annotations
+apply only to diffs whose caller passes `experimental_annotationSource`; bb's
+Diff tab (bundled Git plugin) passes its environment, its thread and the view
+it shows (`uncommitted`, `branch`, `all` or `commit`) through
+`GitDiffAnnotationSourceProvider` in `@bb/shared-ui/git-diff/renderers`.
+Malformed items (line 0, unknown side) are skipped; a crash hides only that
+registration. Host code: `apps/app/src/components/code/diff-line-annotations.tsx`
+and `BbDiff.tsx`. A replacement diff renderer receives no annotations.
+
+Docs: `frontend-renderer-slots.md`.
+
+Before stabilization: decide whether replacement renderers
+(`experimental_diffRenderer`) receive annotations, whether bb's timeline file
+diffs should pass a source, how annotations on lines outside the shown hunks
+are surfaced (they are dropped today), and whether `target` should carry the
+merge-base commit so comments anchor to an exact revision.
+
+## Sidebar thread navigation (`experimental_sidebarThreadNavigationProps`)
+
+A pure function returning the attributes (`data-sidebar-thread-shortcut-target`,
+`data-sidebar-thread-id`, optional `data-sidebar-thread-project-id`) that make
+a plugin-drawn thread row a target of bb's thread keys: jump to thread 1-9
+and previous/next thread. The host collector
+(`apps/app/src/components/sidebar/sidebarThreadShortcuts.ts`) accepts any
+element carrying the target attribute, not only links, and reads the project
+id from the row when present. The key a row gets is reported by the existing
+`useSidebarThreadShortcut`. Core callers: bb's sidebar shortcut collector
+reads the same attributes; the bundled Thread list plugin still writes them by
+hand.
+
+Docs: `frontend-thread-list.md`.
+
+Before stabilization: move the Thread list plugin onto the helper, and decide
+whether windowed lists need a helper for the `data-sidebar-windowed-nav`
+placeholders.
+
+## Add project (`BbNavigate.experimental_addProject`)
+
+Opens bb's Add project dialog through the same controller Settings >
+Projects, the new-thread screen and onboarding use
+(`apps/app/src/hooks/useQuickCreateProject.tsx`). Without `onCreated` bb then
+opens the new-thread screen in the new project; with it bb calls
+`onCreated(projectId)` instead. Returns false when no machine can add a
+project. The test fake records `{ method: "experimental_addProject",
+withOnCreated }` and answers through the `experimental_addProject` render
+option.
+
+Docs: `frontend-navigation.md`.
+
+Before stabilization: decide whether plugins need the clone-from-URL and
+remote-machine flows as separate entry points, and whether `onCreated`
+should also report a cancelled dialog.
+
+## Project-scoped plugin settings (`experimental_projectScope`, `experimental_getForProject`, `experimental_setForProject`, `settingsSection.experimental_page: "project"`, `ExperimentalSettingsTarget.experimental_projectId`)
+
+A setting descriptor marked `experimental_projectScope: true` can be
+overridden per project. Project values live in the plugin's settings rows
+under `@project/<projectId>/<key>` (setting keys cannot contain `@` or `/`),
+so no schema change. `experimental_getForProject(projectId)` returns the
+project's value, else the global effective value; `experimental_setForProject`
+accepts only project-scoped keys, `null` clears. Secrets cannot be
+project-scoped. `GET/PUT /api/v1/plugins/:id/settings?projectId=` serve and
+write one project's view (`projectOverrides` lists the keys the project sets),
+and `InstalledPlugin.hasProjectSettings` tells the app which plugins have any.
+A project's settings page shows a Plugins group with those fields (each with
+"Use the global value") and any `settingsSection` registered with
+`experimental_page: "project"`, rendered with `experimental_projectId`.
+`experimental_toSettings({ section: "projects", experimental_projectId })`
+opens one project's page. `onChange` fires only for global values. Shared
+validation: `packages/plugin-sdk/src/internal/host-policy.ts`
+(`validateProjectSettingsUpdate`, `overlayProjectSettingsValues`), used by the
+server and the fake host.
+
+Docs: `backend-foundation.md`, `frontend-navigation.md`.
+
+Before stabilization: decide on a change listener for project values, delete
+a project's rows when the project is deleted (they are left behind today), add
+a `bb plugin config --project` CLI form, and decide whether the CLI and
+`bb.settings` should list which projects override a key.
+
+## Turn boundaries (`experimental_turn.started`, `experimental_turn.completed`)
+
+Fired for top-level turns (no `parentToolCallId`; completions are checked
+with `hasRootStoredTurnStarted`) after core stores the turn's `turn/started`
+or `turn/completed` event, from `ingestThreadEvents`
+(`apps/server/src/internal/events.ts`). Payloads carry the thread DTO,
+`turnId`, the stored `sequence`, and on completion `startedSequence` and
+`status` (`completed`, `failed`, `interrupted`). Delivery is asynchronous
+like every thread event, so state that must predate a turn belongs in the
+`message.dispatch` hook. Payloads are built only when a plugin listens.
+
+Docs: `backend-events.md`.
+
+Before stabilization: decide whether subagent turns need their own events,
+and whether `thread.idle` should carry the last turn's id instead.

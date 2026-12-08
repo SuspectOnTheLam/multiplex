@@ -73,6 +73,10 @@ import { getAuthenticatedDaemon } from "./auth.js";
 import { validateExtensionPayloads } from "./extension-payloads.js";
 import { validatePresentationIcons } from "./presentation-icons.js";
 import {
+  emitPluginTurnCompleted,
+  emitPluginTurnStarted,
+} from "../services/plugins/plugin-thread-events.js";
+import {
   observeStreamTraceEventBatch,
   observeTurnTraceEventBatch,
 } from "../services/system/turn-trace.js";
@@ -285,6 +289,43 @@ function toStoredEvent(args: ToStoredEventArgs): AppendDaemonEventInput {
     ...deriveStoredEventItemFields(envelope.event),
     data: JSON.stringify(data),
   };
+}
+
+interface EmitInsertedTurnBoundariesArgs {
+  acceptedEvents: AcceptedDaemonEvent[];
+  events: HostDaemonEventEnvelope[];
+  insertedEventIndexes: number[];
+}
+
+function emitInsertedTurnBoundaries(
+  args: EmitInsertedTurnBoundariesArgs,
+): void {
+  args.insertedEventIndexes.forEach((inputIndex, acceptedIndex) => {
+    const entry = args.events[inputIndex];
+    const accepted = args.acceptedEvents[acceptedIndex];
+    if (entry === undefined || accepted === undefined) return;
+    const event = entry.event;
+    if (event.type === "turn/started") {
+      if (!isRootTurnStartedEvent(event)) return;
+      emitPluginTurnStarted(
+        entry.threadId,
+        requireThreadEventScopeTurnId({ type: event.type, scope: event.scope }),
+        accepted.sequence,
+      );
+      return;
+    }
+    if (event.type !== "turn/completed") return;
+    const turnId = requireThreadEventScopeTurnId({
+      type: event.type,
+      scope: event.scope,
+    });
+    emitPluginTurnCompleted(
+      entry.threadId,
+      turnId,
+      accepted.sequence,
+      event.status,
+    );
+  });
 }
 
 function notifyInsertedEventThreads(
@@ -887,6 +928,11 @@ export async function ingestThreadEvents(
     acceptedEvents: appendResult.acceptedEvents,
     eventInputs,
     insertedInputIndexes: appendResult.insertedInputIndexes,
+  });
+  emitInsertedTurnBoundaries({
+    acceptedEvents: appendResult.acceptedEvents,
+    events: postableEvents,
+    insertedEventIndexes: appendResult.insertedInputIndexes,
   });
   const turnTraceBatch = {
     committedAt,

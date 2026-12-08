@@ -5,6 +5,7 @@ import {
   buildGitDiffSelectionOptions,
   buildGitDiffTarget,
   COMMITTED_GIT_DIFF_SELECTION,
+  gitDiffSelectionForScope,
   shouldResetSelectedGitDiffSelection,
   UNCOMMITTED_GIT_DIFF_SELECTION,
 } from "./gitDiffPanelHelpers.js";
@@ -204,5 +205,17 @@ describe("gitDiffPanelHelpers", () => {
     it("matches a renamed file by its previous path", () => {
       expect(paths("*.txt")).toEqual(["docs/new-name.md"]);
     });
+  });
+});
+
+describe("gitDiffSelectionForScope", () => {
+  it.each([
+    ["uncommitted", { type: "uncommitted" }],
+    ["branch", { type: "branch_committed", mergeBaseBranch: "main" }],
+    ["all", { type: "all", mergeBaseBranch: "main" }],
+  ] as const)("opens the %s scope as its diff target", (scope, target) => {
+    expect(buildGitDiffTarget(gitDiffSelectionForScope(scope), "main")).toEqual(
+      target,
+    );
   });
 });

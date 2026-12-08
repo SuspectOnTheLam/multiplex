@@ -545,6 +545,80 @@ On conflicts, take upstream's code and re-apply the call (one line each in the r
   docs: `docs/configuration.md` keyboard table. On conflicts, keep upstream's list and delete the
   desktop `thread.new` `Mod+N` entry again.
 
+**8l. Wave F4 (core-sdk-1): diff line annotations (G1)**
+- New slot `app.slots.experimental_diffLineAnnotations` and `DiffProps.experimental_annotationSource`
+  (`packages/plugin-sdk/src/app-contract.ts`, collector `internal/plugin-app-registration-collector.ts`,
+  `internal/plugin-app-component-fields.ts`, testing `testing/app.tsx`: `CapturedPluginApp.diffLineAnnotations`
+  and `data-annotation-source` on the fake `experimental_Diff`).
+- Host: `apps/app/src/components/code/diff-line-annotations.tsx` (new: per-registration collectors calling
+  `useAnnotations`, Pierre `lineAnnotations`/`renderAnnotation`, line actions), `BbDiff.tsx` (gutter `+`
+  and line selection also on when a line action exists), `code-rendering.ts`, `DiffHost.tsx`,
+  `apps/app/src/components/plugin/PluginDiff.tsx`, `apps/app/src/components/git-diff/PierreLineSelectionActions.tsx`
+  (extra selection-menu actions), `apps/app/src/lib/plugin-slots.ts` (`diffLineAnnotations` kind),
+  `apps/app/src/components/tools/PluginCapabilities.tsx`.
+- `packages/shared-ui/src/components/git-diff/renderers.tsx`: `GitDiffAnnotationSourceProvider`, read by the SDK
+  diff renderer; `plugins/git/ui/diff/DiffTab.tsx` provides environment, thread and view.
+- Tests: `apps/app/src/components/code/BbDiff.annotations.test.tsx`, `plugins/git/ui/diff/DiffTab.test.tsx`,
+  `packages/plugin-sdk/src/testing/__tests__/app-harness.test.tsx`. On conflicts in `BbDiff.tsx`, keep
+  upstream's options and re-add the `useDiffLineAnnotations` call, `selectionEnabled` and the two `DiffView` props.
+
+**8m. Wave F4 (core-sdk-1): Git Diff tab scope target (G2)**
+- `plugins/git/contract.ts` `gitDiffTabTargetSchema` gains `{ kind: "scope", scope: "uncommitted" | "branch" | "all" }`;
+  `ui/diff/{DiffTab.tsx,useGitDiffPanelState.ts,gitDiffPanelHelpers.ts}` select that view; README notes it.
+  Tests: `ui/diff/{DiffTab,gitDiffPanelHelpers}.test.ts(x)`.
+
+**8n. Wave F4 (core-sdk-1): github-pr-status full checks and manual link (G3)**
+- `plugins/github-pr-status`: keyed RPC `checks` (every check with `required`, links, start, end and duration,
+  plus the head commit's deployments, via one `gh api graphql` query on the machine: new `host/check-details.ts`,
+  host method `checks`), RPCs `pullRequestLink` / `setPullRequestLink` (automatic, a pinned URL read by URL
+  whatever the branch, or none; saved in a new `overrides` table appended to the plugin's migrations),
+  CLI `bb pull-request checks|link`. Files: `contract.ts`, `server.ts`, `host.ts`, `host/git-host.ts` (exports
+  its normalizers and `runPullRequestGraphQL`), `persistence.ts`, `README.md`, the skill. Tests:
+  `server.test.ts`, `host/check-details.test.ts`. The existing `pullRequests` read and its polling are unchanged.
+
+**8o. Wave F4 (core-sdk-1): project-scoped plugin settings (G4)**
+- SDK: descriptor flag `experimental_projectScope`, handle `experimental_getForProject` /
+  `experimental_setForProject`, `settingsSection.experimental_page: "project"` with
+  `PluginSettingsSectionProps.experimental_projectId`, `ExperimentalSettingsTarget.experimental_projectId`
+  (`app-contract.ts`, `backend-contract.ts`, `internal/host-policy.ts` shared validation and the
+  `@project/<projectId>/<key>` storage key, collector, fake host `experimental_setProjectSettings`,
+  `testing/navigation-hrefs.ts`).
+- Server: `apps/server/src/services/plugins/{plugin-settings,plugin-service,plugin-api}.ts`,
+  `apps/server/src/routes/plugins.ts` (`?projectId=` on GET/PUT `/plugins/:id/settings`);
+  `packages/server-contract/src/api/plugins.ts` (`experimental_projectScope`, `projectOverrides`,
+  `hasProjectSettings`); `packages/sdk/src/areas/plugins.ts` (`projectId` on `getSettings`/`updateSettings`).
+  No DB schema change: project values are extra `plugin_settings` rows.
+- App: `apps/app/src/components/plugin/PluginProjectSettings.tsx` (new), `PluginSettings.tsx` (project mode
+  with "Use the global value"), `PluginSettingsSections.tsx`, `apps/app/src/views/ProjectDetailSettingsView.tsx`
+  (one line), `hooks/queries/{plugin-settings-queries,query-keys}.ts`, `hooks/cache-owners/plugin-cache-owner.ts`,
+  `lib/plugin-navigation-hooks.ts` (project settings target), `test/fixtures/plugins.ts`.
+- Tests: `apps/server/test/services/plugins/plugin-project-settings.test.ts`,
+  `apps/app/src/components/plugin/PluginProjectSettings.test.tsx`, `apps/app/src/lib/plugin-navigation-hooks.test.tsx`,
+  `packages/plugin-sdk/src/testing/__tests__/{fake-plugin-host,app-harness}.test.ts(x)`.
+
+**8p. Wave F4 (core-sdk-1): turn boundary events (G26)**
+- `experimental_turn.started` / `experimental_turn.completed` (`backend-contract.ts`,
+  `internal/thread-event-gate.ts`, fake host); emitted from `apps/server/src/internal/events.ts`
+  (`emitInsertedTurnBoundaries` after the append) through `plugin-thread-events.ts`,
+  `plugin-service-internal.ts` (two emitter methods) and `plugin-service.ts`; `plugin-api.ts` handler lists.
+  Test emitters in `apps/server/test/**` gained the two no-op methods. Test:
+  `apps/server/test/internal/internal-events-turn-boundaries.test.ts`.
+
+**8q. Wave F4 (core-sdk-1): sidebar thread navigation helper (G27)**
+- `experimental_sidebarThreadNavigationProps` (`app-contract.ts`, `app.ts`, testing fake,
+  `apps/app/src/lib/plugin-sdk-app-impl.tsx`); `apps/app/src/components/sidebar/sidebarThreadShortcuts.ts`
+  now accepts any element with the target attribute and reads `data-sidebar-thread-project-id`.
+  Test: `sidebarThreadShortcuts.test.ts`.
+
+**8r. Wave F4 (core-sdk-1): open Add project from a plugin (G30)**
+- `BbNavigate.experimental_addProject` (`app-contract.ts`, testing fake and render option),
+  `apps/app/src/lib/plugin-navigation-hooks.ts`, `apps/app/src/hooks/useQuickCreateProject.tsx`
+  (exports the context, the controller type and `useOptionalQuickCreateProjectController`).
+  Test: `plugin-navigation-hooks.test.tsx`.
+- Docs for 8l-8r: `docs/api_to_audit.md` (five entries at the end) and the plugin authoring references
+  (`frontend-renderer-slots.md`, `frontend-core-slots.md`, `frontend-navigation.md`, `frontend-thread-list.md`,
+  `backend-foundation.md`, `backend-events.md`).
+
 **9. Tests that assert the values above**
 - Updated expectations in `packages/config/test`, `packages/bb-app/test`, `apps/cli/src/__tests__`,
   `packages/{domain,server-archive}/test`, `packages/provider-bridge-acp/src/**/*.test.ts`,

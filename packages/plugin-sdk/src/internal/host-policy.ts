@@ -200,6 +200,7 @@ export const SETTING_KEY_PATTERN = /^[a-zA-Z0-9_-]+$/;
 const settingsBaseFields = {
   label: z.string().min(1),
   description: z.string().min(1).optional(),
+  experimental_projectScope: z.literal(true).optional(),
 };
 
 const stringSettingSchemaSchema = z.custom<StandardSchemaV1<string, string>>(
@@ -234,6 +235,17 @@ const settingDescriptorSchema = z.discriminatedUnion("type", [
       {
         message: "a secret setting cannot be experimental_multiline",
         path: ["experimental_multiline"],
+      },
+    )
+    .refine(
+      (descriptor) =>
+        !(
+          descriptor.secret === true &&
+          descriptor.experimental_projectScope === true
+        ),
+      {
+        message: "a secret setting cannot be experimental_projectScope",
+        path: ["experimental_projectScope"],
       },
     ),
   z
@@ -434,6 +446,106 @@ export function validateSettingsUpdate(
     }
   }
   return errors;
+}
+
+const PROJECT_SETTING_KEY_PREFIX = "@project/";
+
+/**
+ * Where a project's value of a project-scoped setting is stored, next to the
+ * plugin's global values. Setting keys cannot contain `@` or `/`, so these
+ * never collide with a global key.
+ */
+export function projectSettingStorageKey(
+  projectId: string,
+  key: string,
+): string {
+  return `${PROJECT_SETTING_KEY_PREFIX}${projectId}/${key}`;
+}
+
+export function projectSettingStorageKeyPrefix(projectId: string): string {
+  return `${PROJECT_SETTING_KEY_PREFIX}${projectId}/`;
+}
+
+export function validateSettingsProjectId(projectId: unknown): string | null {
+  if (typeof projectId !== "string" || projectId.length === 0) {
+    return "projectId must be a non-empty string";
+  }
+  if (
+    projectId.length > 200 ||
+    [...projectId].some((character) => character.charCodeAt(0) < 0x20)
+  ) {
+    return "projectId is not a valid project id";
+  }
+  return null;
+}
+
+/** The descriptors a project can override (`experimental_projectScope`). */
+export function projectScopedSettingDescriptors(
+  descriptors: PluginSettingDescriptors,
+): PluginSettingDescriptors {
+  const scoped: PluginSettingDescriptors = {};
+  for (const [key, descriptor] of Object.entries(descriptors)) {
+    if (descriptor.experimental_projectScope === true) {
+      scoped[key] = descriptor;
+    }
+  }
+  return scoped;
+}
+
+/** Validate one project's settings update. `null` clears the project value. */
+export function validateProjectSettingsUpdate(
+  descriptors: PluginSettingDescriptors,
+  projectId: unknown,
+  values: Record<string, unknown>,
+): string[] {
+  const projectError = validateSettingsProjectId(projectId);
+  if (projectError !== null) return [projectError];
+  const errors: string[] = [];
+  for (const key of Object.keys(values)) {
+    const descriptor = Object.hasOwn(descriptors, key)
+      ? descriptors[key]
+      : undefined;
+    if (
+      descriptor !== undefined &&
+      descriptor.experimental_projectScope !== true
+    ) {
+      errors.push(`setting "${key}" is not project-scoped`);
+    }
+  }
+  return [...errors, ...validateSettingsUpdate(descriptors, values)];
+}
+
+/**
+ * A project's effective values: its own value of each project-scoped
+ * setting, else the global effective value. `overrides` lists the keys the
+ * project sets itself.
+ */
+export function overlayProjectSettingsValues(
+  descriptors: PluginSettingDescriptors,
+  globalValues: Readonly<Record<string, PluginSettingValue | undefined>>,
+  readProjectValue: (key: string) => unknown,
+): {
+  values: Record<string, PluginSettingValue | undefined>;
+  overrides: string[];
+} {
+  const values = { ...globalValues };
+  const overrides: string[] = [];
+  for (const [key, descriptor] of Object.entries(descriptors)) {
+    if (descriptor.experimental_projectScope !== true) continue;
+    const stored = readProjectValue(key);
+    if (
+      (typeof stored !== "string" &&
+        typeof stored !== "number" &&
+        typeof stored !== "boolean") ||
+      validateSettingsUpdate({ [key]: descriptor }, { [key]: stored }).length >
+        0
+    ) {
+      continue;
+    }
+    values[key] = stored;
+    overrides.push(key);
+  }
+  return { values, overrides };
 }
 
 export function coerceStoredPluginSettingValue(
