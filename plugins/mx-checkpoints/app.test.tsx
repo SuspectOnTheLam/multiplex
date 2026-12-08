@@ -231,7 +231,12 @@ describe("turn footer", () => {
     const chip = await screen.findByRole("button", {
       name: "Turn 1: 2 files changed, 12 added, 1 removed. Show changes",
     });
-    expect(chip.textContent).toBe("2 files+12-1");
+    expect(chip.getAttribute("aria-label")).toBeNull();
+    expect(
+      [...chip.querySelectorAll('[aria-hidden="true"]')]
+        .map((node) => node.textContent)
+        .join(""),
+    ).toBe("2 files+12-1");
     fireEvent.click(chip);
     expect(view.inspection.experimental_panelCalls).toEqual([
       {

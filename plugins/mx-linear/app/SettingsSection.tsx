@@ -70,7 +70,8 @@ function KeyForm({
         >
           Linear settings, Security &amp; access
         </UrlLink>
-        . The key stays on this machine in the plugin&apos;s secret storage.
+        . The key stays on this machine, in a file only your user account can
+        read inside the plugin&apos;s data folder.
       </p>
       {error !== null ? (
         <p role="alert" className="text-xs text-destructive-text">

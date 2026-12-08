@@ -40,7 +40,6 @@ export function TurnFooter({ message }: ExperimentalMessageMetadataProps) {
           <button
             type="button"
             data-mx-checkpoints-footer={checkpoint.turn}
-            aria-label={`Turn ${checkpoint.turn}: ${changeSummary(checkpoint.files)}. Show changes`}
             className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground"
             onClick={() => {
               panel.openTab({
@@ -50,14 +49,17 @@ export function TurnFooter({ message }: ExperimentalMessageMetadataProps) {
             }}
           >
             <Icon name="FileDiff" aria-hidden="true" className="size-3.5" />
-            <span>{filesLabel(checkpoint.files.length)}</span>
+            <span className="sr-only">{`Turn ${checkpoint.turn}: ${changeSummary(checkpoint.files)}. Show changes`}</span>
+            <span aria-hidden="true">
+              {filesLabel(checkpoint.files.length)}
+            </span>
             {additions > 0 ? (
-              <span className="text-diff-added">
+              <span aria-hidden="true" className="text-diff-added">
                 +{compactCount(additions)}
               </span>
             ) : null}
             {deletions > 0 ? (
-              <span className="text-diff-removed">
+              <span aria-hidden="true" className="text-diff-removed">
                 -{compactCount(deletions)}
               </span>
             ) : null}
