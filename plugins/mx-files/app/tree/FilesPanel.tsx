@@ -315,15 +315,19 @@ function ChangeMark({ change }: { change: FileChange | null }) {
   if (change === null) return null;
   const mark = CHANGE_MARKS[change];
   return (
-    <span
-      title={mark.label}
-      className={cn(
-        "ml-auto shrink-0 text-2xs font-medium tabular-nums",
-        mark.className,
-      )}
-    >
-      {mark.letter}
-    </span>
+    <>
+      <span
+        aria-hidden="true"
+        title={mark.label}
+        className={cn(
+          "ml-auto shrink-0 text-2xs font-medium tabular-nums",
+          mark.className,
+        )}
+      >
+        {mark.letter}
+      </span>
+      <span className="sr-only">{`, ${mark.label}`}</span>
+    </>
   );
 }
 
@@ -379,13 +383,6 @@ function TreeRows({
           );
         }
         const { node } = row;
-        const label = [
-          node.name,
-          node.change === null ? null : CHANGE_MARKS[node.change].label,
-          node.ignored ? "ignored" : null,
-        ]
-          .filter((part) => part !== null)
-          .join(", ");
         return (
           <li
             key={node.path}
@@ -404,7 +401,6 @@ function TreeRows({
             >
               <button
                 type="button"
-                aria-label={label}
                 title={node.path}
                 data-mx-files-path={node.path}
                 style={indent}
@@ -443,6 +439,9 @@ function TreeRows({
                 ) : (
                   <ChangeMark change={node.change} />
                 )}
+                {node.ignored ? (
+                  <span className="sr-only">, ignored</span>
+                ) : null}
               </button>
             </FileContextMenu>
           </li>

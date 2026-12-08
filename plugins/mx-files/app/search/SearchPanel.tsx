@@ -204,33 +204,33 @@ function SearchView({ environmentId }: { environmentId: string }) {
           />
           <button
             type="button"
-            aria-label="Match case"
             title="Match case"
             aria-pressed={form.caseSensitive}
             className={TOGGLE_CLASS}
             onClick={() => update({ caseSensitive: !form.caseSensitive })}
           >
-            Aa
+            <span aria-hidden="true">Aa</span>
+            <span className="sr-only">Match case</span>
           </button>
           <button
             type="button"
-            aria-label="Match whole word"
             title="Match whole word"
             aria-pressed={form.wholeWord}
             className={cn(TOGGLE_CLASS, "underline")}
             onClick={() => update({ wholeWord: !form.wholeWord })}
           >
-            ab
+            <span aria-hidden="true">ab</span>
+            <span className="sr-only">Match whole word</span>
           </button>
           <button
             type="button"
-            aria-label="Use regular expression"
             title="Use regular expression"
             aria-pressed={form.regex}
             className={TOGGLE_CLASS}
             onClick={() => update({ regex: !form.regex })}
           >
-            .*
+            <span aria-hidden="true">.*</span>
+            <span className="sr-only">Use regular expression</span>
           </button>
           <button
             type="button"
@@ -402,14 +402,20 @@ function ResultFile({
             <li key={`${match.line}:${match.column}`}>
               <button
                 type="button"
-                aria-label={`${file.path} line ${match.line}: ${match.preview}`}
                 className="flex w-full min-w-0 items-baseline gap-2 rounded-md py-0.5 pl-6 pr-1 text-left font-mono text-2xs leading-relaxed outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => onOpen(match.line, match.column)}
               >
-                <span className="w-8 shrink-0 text-right tabular-nums text-subtle-foreground">
+                <span className="sr-only">{`${file.path} line ${match.line}: ${match.preview}`}</span>
+                <span
+                  aria-hidden="true"
+                  className="w-8 shrink-0 text-right tabular-nums text-subtle-foreground"
+                >
                   {match.line}
                 </span>
-                <span className="min-w-0 truncate whitespace-pre text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className="min-w-0 truncate whitespace-pre text-muted-foreground"
+                >
                   {highlightSegments(match.preview, match.ranges).map(
                     (segment, index) =>
                       segment.match ? (

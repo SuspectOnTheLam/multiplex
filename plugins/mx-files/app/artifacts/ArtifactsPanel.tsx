@@ -85,7 +85,6 @@ function Card({
     <button
       type="button"
       title={name}
-      aria-label={`${name}, ${KIND_LABELS[kind]}, ${detail}`}
       className="flex min-w-0 flex-col gap-1.5 rounded-md border border-border-hairline bg-background p-2 text-left outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-ring"
       onClick={onOpen}
     >
@@ -95,7 +94,13 @@ function Card({
         className="size-4 text-muted-foreground"
       />
       <span className="truncate text-xs text-foreground">{name}</span>
-      <span className="truncate text-2xs text-muted-foreground">{detail}</span>
+      <span className="sr-only">{`, ${KIND_LABELS[kind]}, ${detail}`}</span>
+      <span
+        aria-hidden="true"
+        className="truncate text-2xs text-muted-foreground"
+      >
+        {detail}
+      </span>
     </button>
   );
 }

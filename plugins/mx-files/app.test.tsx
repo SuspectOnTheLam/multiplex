@@ -27,6 +27,29 @@ afterEach(() => {
   resetExpandedForTest();
 });
 
+function visibleText(element: Element): string {
+  let text = "";
+  for (const node of element.childNodes) {
+    if (node.nodeType === node.TEXT_NODE) text += node.textContent ?? "";
+    if (!(node instanceof Element)) continue;
+    if (node.getAttribute("aria-hidden") === "true") continue;
+    if (node.classList.contains("sr-only")) continue;
+    text += visibleText(node);
+  }
+  return text;
+}
+
+function expectNamesHoldVisibleText(container: Element): void {
+  const buttons = [...container.querySelectorAll("button")];
+  expect(buttons.length).toBeGreaterThan(0);
+  for (const button of buttons) {
+    const label = button.getAttribute("aria-label");
+    if (label === null) continue;
+    const visible = visibleText(button).replace(/\s+/gu, " ").trim();
+    expect(label.toLowerCase()).toContain(visible.toLowerCase());
+  }
+}
+
 function environmentState(phase = "active"): ExperimentalEnvironmentState {
   return {
     status: "ready",
@@ -218,6 +241,12 @@ describe("Search tab", () => {
       ),
     ).toEqual(["hello", "hello", "hello"]);
     expect(screen.getByText("1+ more in this file")).toBeTruthy();
+    expectNamesHoldVisibleText(view.container);
+    expect(
+      screen
+        .getByRole("button", { name: "Match whole word" })
+        .getAttribute("aria-label"),
+    ).toBeNull();
     fireEvent.click(
       screen.getByRole("button", {
         name: "src/app.ts line 12: const hello = 1;",
@@ -343,6 +372,7 @@ describe("All files tab", () => {
       screen.getByRole("button", { name: "notes.txt, Untracked" }),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "src" }));
+    expectNamesHoldVisibleText(view.container);
     fireEvent.click(screen.getByRole("button", { name: "app.ts, Modified" }));
     expect(view.navigateCalls).toContainEqual({
       method: "experimental_openFilePreview",
@@ -475,6 +505,7 @@ describe("Artifacts tab", () => {
       name: "chart.png, Image, Workspace",
     });
     expect(screen.queryByText("nested")).toBeNull();
+    expectNamesHoldVisibleText(view.container);
     fireEvent.click(card);
     fireEvent.click(
       screen.getByRole("button", { name: "plan.md, Document, Chat storage" }),
