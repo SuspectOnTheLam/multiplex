@@ -1,10 +1,12 @@
+import { readFileSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createFakePluginHost,
   makeThreadResponse,
   type FakePluginHost,
 } from "@get-bb/plugin-sdk/testing";
-import plugin from "./server";
+import plugin, { API_KEY_FILE } from "./server";
 import {
   BAD_KEY,
   GOOD_KEY,
@@ -27,11 +29,17 @@ const issues = [
 let linear: FakeLinear;
 const hosts: FakePluginHost[] = [];
 
-async function load(
-  settings: Record<string, string> = {},
-): Promise<FakePluginHost> {
+function keyFile(host: FakePluginHost): string {
+  return path.join(host.bb.storage.experimental_directory(), API_KEY_FILE);
+}
+
+async function load({
+  apiKey,
+  ...settings
+}: Record<string, string> = {}): Promise<FakePluginHost> {
   const host = createFakePluginHost({ pluginId: "mx-linear", settings });
   hosts.push(host);
+  if (apiKey !== undefined) writeFileSync(keyFile(host), apiKey);
   plugin(host.bb);
   return host;
 }
@@ -53,13 +61,13 @@ afterEach(async () => {
 });
 
 describe("registration", () => {
-  it("stores the key as a secret setting and registers its surfaces", async () => {
+  it("keeps the key out of the generic settings form and registers its surfaces", async () => {
     const host = await load();
     const registrations = host.harness.inspection.registrations;
-    expect(registrations.settingsDescriptors.apiKey).toMatchObject({
-      type: "string",
-      secret: true,
-    });
+    expect(Object.keys(registrations.settingsDescriptors).sort()).toEqual([
+      "defaultProject",
+      "linkBack",
+    ]);
     expect(registrations.rpcMethods).toEqual(
       expect.arrayContaining([
         "status",
@@ -106,6 +114,7 @@ describe("connection", () => {
     await expect(
       host.harness.behavior.callRpc("status", null),
     ).resolves.toMatchObject({ state: "disconnected" });
+    expect(() => statSync(keyFile(host))).toThrow();
     expect(allLogText(host)).not.toContain(BAD_KEY);
   });
 
@@ -127,9 +136,12 @@ describe("connection", () => {
     expect(linear.calls.every((call) => call.authorization === GOOD_KEY)).toBe(
       true,
     );
+    expect(readFileSync(keyFile(host), "utf8")).toBe(GOOD_KEY);
+    expect(statSync(keyFile(host)).mode & 0o777).toBe(0o600);
     await expect(
       host.harness.behavior.callRpc("disconnect", null),
     ).resolves.toMatchObject({ state: "disconnected" });
+    expect(() => statSync(keyFile(host))).toThrow();
     await expect(
       host.harness.behavior.callRpc("status", null),
     ).resolves.toMatchObject({

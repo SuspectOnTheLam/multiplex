@@ -22,12 +22,16 @@ account** section has:
 
 Create the key in Linear under Settings, Account, Security & access.
 
-The key is a `secret: true` plugin setting. bb keeps it in a `0600` file under
-`<dataDir>/plugins/mx-linear/secrets/`, never in the database and never sent
-to the app; the settings page only learns whether it is set. The key is only
-sent to `https://api.linear.app/graphql`, from the server side, and it never
-appears in logs or error messages. The generic settings form shows the same
-field, so pasting the key there works too.
+The key is not an ordinary plugin setting, so the generic settings form does
+not show a second field for it and there is no way to store it without the
+check above. The plugin keeps it in a `0600` file,
+`<dataDir>/plugins/mx-linear/files/linear-api-key`, in the plugin's own `0700`
+folder: never in the database and never sent to the app; the settings page
+only learns whether a key is stored and whom it belongs to. bb backs that
+folder up with the plugin's other data before an update and deletes it when
+the plugin is uninstalled. The key is only sent to
+`https://api.linear.app/graphql`, from the server side, and it never appears in
+logs or error messages.
 
 Other settings:
 

@@ -160,27 +160,39 @@ export function LinearSettingsSection() {
         {status.state === "error" ? (
           <SettingsListItem
             title="The stored key does not work"
-            description={status.error ?? "Linear refused the key."}
+            description={
+              <div className="flex flex-col gap-2">
+                <p>{status.error ?? "Linear refused the key."}</p>
+                <KeyForm
+                  label="Replace key"
+                  onConnected={() => setNotice(null)}
+                />
+              </div>
+            }
             control={actions}
-          >
-            <KeyForm label="Replace key" onConnected={() => setNotice(null)} />
-          </SettingsListItem>
+          />
         ) : null}
         {status.state === "disconnected" ? (
           <SettingsListItem
             title="Not connected"
-            description="Paste a personal API key to browse your issues, mention them in chats and start workspaces from them."
-          >
-            <KeyForm
-              label="Connect"
-              onConnected={(next) =>
-                setNotice({
-                  tone: "muted",
-                  text: `Connected as ${next.viewer?.name ?? "a Linear user"}.`,
-                })
-              }
-            />
-          </SettingsListItem>
+            description={
+              <div className="flex flex-col gap-2">
+                <p>
+                  Paste a personal API key to browse your issues, mention them
+                  in chats and start workspaces from them.
+                </p>
+                <KeyForm
+                  label="Connect"
+                  onConnected={(next) =>
+                    setNotice({
+                      tone: "muted",
+                      text: `Connected as ${next.viewer?.name ?? "a Linear user"}.`,
+                    })
+                  }
+                />
+              </div>
+            }
+          />
         ) : null}
       </SettingsList>
       {notice !== null ? (

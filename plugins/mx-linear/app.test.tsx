@@ -149,6 +149,12 @@ describe("settings section", () => {
     );
     const input = await screen.findByLabelText("Linear API key");
     expect(input.getAttribute("type")).toBe("password");
+    expect(screen.getAllByLabelText("Linear API key")).toHaveLength(1);
+    for (const list of view.container.querySelectorAll('[role="list"]')) {
+      for (const child of list.children) {
+        expect(child.getAttribute("role")).toBe("listitem");
+      }
+    }
     fireEvent.change(input, { target: { value: " lin_api_ok " } });
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
     await screen.findByText("Connected as wil.");

@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import {
   cliCommand,
   defineCli,
@@ -49,6 +52,7 @@ const VIEWER_TTL_MS = 10 * 60_000;
 const MENTION_TTL_MS = 20_000;
 const MENTION_LIMIT = 8;
 const LIST_LIMIT = 50;
+export const API_KEY_FILE = "linear-api-key";
 const NOT_CONNECTED =
   "Linear is not connected. Paste a personal API key on the Linear plugin's settings page.";
 
@@ -95,13 +99,6 @@ function parseLinkBackMode(value: unknown): LinkBackMode {
 
 export default function plugin(bb: BbPluginApi): void {
   const settings = bb.settings.define({
-    apiKey: {
-      type: "string",
-      secret: true,
-      label: "Linear API key",
-      description:
-        "A personal API key from Linear (Settings, Account, Security & access). Kept in this plugin's secret storage and only sent to api.linear.app.",
-    },
     linkBack: {
       type: "select",
       label: "Link work back to the issue",
@@ -130,10 +127,48 @@ export default function plugin(bb: BbPluginApi): void {
   >();
   const linkBackRuns = new Map<string, Promise<LinkBackResult>>();
 
+  function keyPath(): string {
+    return path.join(bb.storage.experimental_directory(), API_KEY_FILE);
+  }
+
+  let keyRead: Promise<string | null> | null = null;
+
+  async function readKeyFile(): Promise<string | null> {
+    try {
+      const key = (await fs.readFile(keyPath(), "utf8")).trim();
+      return key.length > 0 ? key : null;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
+  }
+
   async function storedKey(): Promise<string | null> {
-    const { apiKey } = await settings.get();
-    const key = typeof apiKey === "string" ? apiKey.trim() : "";
-    return key.length > 0 ? key : null;
+    keyRead ??= readKeyFile().catch((error: unknown) => {
+      keyRead = null;
+      throw error;
+    });
+    return keyRead;
+  }
+
+  async function writeKey(key: string | null): Promise<void> {
+    const destination = keyPath();
+    if (key === null) {
+      await fs.rm(destination, { force: true });
+    } else {
+      const temporary = `${destination}.${randomUUID()}.tmp`;
+      try {
+        await fs.writeFile(temporary, key, { encoding: "utf8", mode: 0o600 });
+        await fs.rename(temporary, destination);
+      } finally {
+        await fs.rm(temporary, { force: true });
+      }
+      await fs.chmod(destination, 0o600);
+    }
+    keyRead = Promise.resolve(key);
+    viewerCache = null;
+    mentionCache.clear();
+    invalidate([STATUS_TAG, ISSUES_TAG]);
   }
 
   async function linkBackMode(): Promise<LinkBackMode> {
@@ -156,13 +191,7 @@ export default function plugin(bb: BbPluginApi): void {
   }
 
   settings.onChange((next, prev) => {
-    if (next.apiKey !== prev.apiKey) {
-      viewerCache = null;
-      mentionCache.clear();
-      invalidate([STATUS_TAG, ISSUES_TAG]);
-    } else if (next.linkBack !== prev.linkBack) {
-      invalidate([STATUS_TAG]);
-    }
+    if (next.linkBack !== prev.linkBack) invalidate([STATUS_TAG]);
   });
 
   async function checkKey(key: string): Promise<ViewerCache> {
@@ -465,17 +494,12 @@ export default function plugin(bb: BbPluginApi): void {
       if (checked.viewer === null) {
         throw new Error(checked.error ?? "Linear did not accept the key.");
       }
-      await settings.experimental_set({ apiKey });
+      await writeKey(apiKey);
       viewerCache = checked;
-      mentionCache.clear();
-      invalidate([STATUS_TAG, ISSUES_TAG]);
       return statusFrom(checked, await linkBackMode());
     },
     async disconnect() {
-      await settings.experimental_set({ apiKey: null });
-      viewerCache = null;
-      mentionCache.clear();
-      invalidate([STATUS_TAG, ISSUES_TAG]);
+      await writeKey(null);
       return statusFrom(null, await linkBackMode());
     },
     async issues({ scope, query, first }, context) {
