@@ -12,9 +12,11 @@
     "name": "Checkpoints",
     "description": "Per-turn file checkpoints for every chat: see what each turn changed, roll a workspace back to any turn, and fork a new workspace from a checkpoint.",
     "branding": {
-      "icon": "History"
+      "icon": "RotateCcw"
     },
-    "server": "./server.ts"
+    "server": "./server.ts",
+    "app": "./app.tsx",
+    "host": "./host.ts"
   },
   "keywords": [
     "bb-plugin"
